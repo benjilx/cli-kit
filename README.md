@@ -4,7 +4,7 @@
 
 <p>
 <img src="previews/bars-1.gif" width="49%" alt="Twelve loading states: smooth, fade, water, bricks, snake, train, domino, zip, mow, lights, fuse, and almost">
-<img src="previews/bars-2.gif" width="49%" alt="Twelve loading states: pacman, boring, pong, decode, fish, hearts, barcode, battery, disco, bowling, popcorn, and volume">
+<img src="previews/bars-2.gif" width="49%" alt="Twelve loading states: pacman, classic, pong, decode, fish, hearts, barcode, battery, disco, bowling, popcorn, and volume">
 </p>
 <p>
 <img src="previews/spinners-1.gif" width="49%" alt="Agent spinners: thinking, searching, reading, writing, installing, compiling, running tests, retrying, thinking deeper, waiting for you, deploying, and done">
@@ -41,7 +41,7 @@ process.stdout.write('\r' + bar('hearts', done / total));
 
 `bar(name, progress, width)` takes progress from 0 to 1. The width is 26 characters unless you pass another one. Use 20 or more. `almost` and `decode` spell out a sentence, so they look best at 26.
 
-Names: `smooth`, `fade`, `water`, `bricks`, `snake`, `train`, `domino`, `zip`, `mow`, `lights`, `fuse`, `almost`, `pacman`, `boring`, `pong`, `decode`, `fish`, `hearts`, `barcode`, `battery`, `disco`, `bowling`, `popcorn`, and `volume`.
+Names: `smooth`, `fade`, `water`, `bricks`, `snake`, `train`, `domino`, `zip`, `mow`, `lights`, `fuse`, `almost`, `pacman`, `classic`, `pong`, `decode`, `fish`, `hearts`, `barcode`, `battery`, `disco`, `bowling`, `popcorn`, and `volume`.
 
 ## Use a spinner
 

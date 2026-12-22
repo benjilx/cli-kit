@@ -41,8 +41,8 @@
     // set two
     // eats the dots
     pacman(p, w, f) { const x = Math.min(w - 1, Math.floor(p * w)); let r = ''; for (let i = x + 1; i < w; i++) r += i % 3 === 1 ? '•' : ' '; return p >= 1 ? [[rep('-', w - 1), 0], ['C', 1]] : [[rep('-', x), 0], [(f >> 2) % 2 ? 'C' : 'c', 1], [r, 1]]; },
-    // the one everybody types first
-    boring(p, w) { const x = Math.round(p * (w - 2)); return [['[' + rep('#', x), 1], [rep('-', w - 2 - x), 0], [']', 1]]; },
+    // the one everybody knows
+    classic(p, w) { const x = Math.round(p * (w - 2)); return [['[' + rep('#', x), 1], [rep('-', w - 2 - x), 0], [']', 1]]; },
     // the ball gets less and less room
     pong(p, w, f) { const x = Math.floor(p * (w - 1)), room = w - 1 - x; if (room < 1) return [[rep('█', w - 1) + '|', 1]]; const span = Math.max(1, room - 1), q = (f * .55) % (2 * span), b = Math.min(room - 1, Math.round(q < span ? q : 2 * span - q)); return [[rep('█', x) + rep(' ', b) + 'o' + rep(' ', room - 1 - b) + '|', 1]]; },
     // noise turns into words
@@ -70,7 +70,7 @@
 
   // the timing used in the videos: seconds for one run, and how far along it is at the start
   const RUN = { smooth: [12, .50], fade: [4, .30], water: [12, .44], bricks: [12, .36], snake: [6, .52], train: [6, .60], domino: [4, .42], zip: [6, .30], mow: [6, .24], lights: [12, .62], fuse: [12, .46], almost: [12, .56],
-    pacman: [12, .42], boring: [12, .30], pong: [12, .36], decode: [6, .40], fish: [12, .52], hearts: [6, .48], barcode: [6, .42], battery: [6, .56], disco: [12, .60], bowling: [4, .34], popcorn: [6, .30], volume: [4, .50] };
+    pacman: [12, .42], classic: [12, .30], pong: [12, .36], decode: [6, .40], fish: [12, .52], hearts: [6, .48], barcode: [6, .42], battery: [6, .56], disco: [12, .60], bowling: [4, .34], popcorn: [6, .30], volume: [4, .50] };
   const at = (name, t) => { const [secs, off] = RUN[name], u = (t / secs + off) % 1; return { p: Math.min(1, u / .86), h: Math.max(0, (u - .86) / .14) }; };
 
   root.BARS = BARS; root.BAR_RUN = RUN; root.barAt = at;

@@ -119,7 +119,7 @@ echo
 ## Good to know
 
 - Bars are 26 characters wide unless you pass a width. Use 20 or more. `almost` and `decode` spell out a sentence, so they look best at 26.
-- In a log file or a CI run, nothing animates, so your logs stay clean.
+- In a log file or a CI run, `track`, `spin`, and `cli-kit run` don't animate, so your logs stay clean. tqdm still prints its progress, as it always does.
 - Python 3.8 or newer. Tested with Python 3.9 and Node 26.
 
 ## 24 loading states

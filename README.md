@@ -1,5 +1,7 @@
 # CLI kit
 
+<p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
+
 24 loading states and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, and shell scripts.
 
 <p>

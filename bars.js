@@ -66,16 +66,26 @@
   };
 
   // one bar as a string, ready to print
-  const bar = (name, p, w = 26, f = Math.floor(Date.now() / 1000 * 30), h = 0) => BARS[name](Math.max(0, Math.min(1, p)), w, f, h).map(([s, on]) => (on === 'red' ? `\x1b[31m${s}\x1b[39m` : on ? s : `\x1b[2m${s}\x1b[22m`)).join('');
+  const bar = (name, p, w = 26, f = Math.floor(Date.now() / 1000 * 30), h = 0) => BARS[name](Math.max(0, Math.min(1, p)), w, f, h).map(([s, on]) => (!s ? '' : on === 'red' ? `\x1b[31m${s}\x1b[39m` : on ? s : `\x1b[2m${s}\x1b[22m`)).join('');
 
   // the timing used in the videos: seconds for one run, and how far along it is at the start
   const RUN = { smooth: [12, .50], fade: [4, .30], water: [12, .44], bricks: [12, .36], snake: [6, .52], train: [6, .60], domino: [4, .42], zip: [6, .30], mow: [6, .24], lights: [12, .62], fuse: [12, .46], almost: [12, .56],
     pacman: [12, .42], classic: [12, .30], pong: [12, .36], decode: [6, .40], fish: [12, .52], hearts: [6, .48], barcode: [6, .42], battery: [6, .56], disco: [12, .60], bowling: [4, .34], popcorn: [6, .30], volume: [4, .50] };
   const at = (name, t) => { const [secs, off] = RUN[name], u = (t / secs + off) % 1; return { p: Math.min(1, u / .86), h: Math.max(0, (u - .86) / .14) }; };
 
+  // loops over items and draws a bar while it goes:  for await (const x of track(items, 'hearts')) ...
+  async function* track(items, name = 'classic', width = 26) {
+    const list = Array.isArray(items) ? items : [...items], out = process.stderr;
+    if (!BARS[name]) throw new Error(`No loading state called "${name}". Try one of these: ${Object.keys(BARS).join(', ')}`);
+    if (!out.isTTY) { yield* list; return; }
+    const show = n => { const p = list.length ? n / list.length : 1; out.write(`\r\x1b[2K${bar(name, p, width)} ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`); };
+    let n = 0; out.write('\x1b[?25l'); show(0);
+    try { for (const x of list) { yield x; show(++n); } } finally { out.write('\n\x1b[?25h'); }
+  }
+
   root.BARS = BARS; root.BAR_RUN = RUN; root.barAt = at;
   if (typeof module !== 'undefined') {
-    module.exports = { BARS, bar };
+    module.exports = { BARS, bar, track };
     if (require.main === module) {
       const all = Object.keys(BARS), pick = process.argv[2], out = process.stdout;
       if (pick && !BARS[pick]) { console.log(`No bar called "${pick}". Try one of these:\n${all.join(', ')}`); process.exit(1); }

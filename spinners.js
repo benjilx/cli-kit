@@ -11,12 +11,13 @@ const frame = (name, ms) => { const { frames, interval } = spinners[name]; retur
 
 // starts a spinner and gives back a function that stops it
 function spin(name, detail = '') {
+  if (!spinners[name]) throw new Error(`No spinner called "${name}". Try one of these: ${Object.keys(spinners).join(', ')}`);
   const { verb, interval } = spinners[name], t0 = Date.now();
   if (!out.isTTY) { console.log(`${verb} ${detail}`); return (said = 'Done') => console.log(said); }
   const show = () => out.write(`\r\x1b[2K${frame(name, Date.now() - t0)}  ${verb} ${dim(detail)}`);
   out.write('\x1b[?25l'); show();
   const id = setInterval(show, interval);
-  return (said = 'Done') => { clearInterval(id); out.write(`\r\x1b[2K${spinners.done.frames[0]}  ${said}\n\x1b[?25h`); };
+  return (said = 'Done', mark = '✔') => { clearInterval(id); out.write(`\r\x1b[2K${mark}  ${said}\n\x1b[?25h`); };
 }
 
 module.exports = { spinners, frame, spin };

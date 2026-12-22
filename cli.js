@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+// npx github:benjilx/cli-kit            the loading states
+// npx github:benjilx/cli-kit spinners   the agent spinners
+// npx github:benjilx/cli-kit hearts     just one
+// cli-kit run installing -- npm install   a spinner while a command runs
+// cli-kit bar hearts 40                   one bar at 40%, for shell scripts
+const { BARS, bar } = require('./bars.js');
+const { spinners, spin } = require('./spinners.js');
+const { spawn } = require('child_process');
+
+const [name, a, b, ...more] = process.argv.slice(2);
+if (name === 'bar') {
+  if (!BARS[a] || isNaN(parseFloat(b))) { console.log(`Like this:  cli-kit bar hearts 40\nLoading states: ${Object.keys(BARS).join(', ')}`); process.exit(1); }
+  console.log(bar(a, parseFloat(b) / 100, Number(more[0]) || 26));
+  process.exit(0);
+}
+if (name === 'run') {
+  const command = b === '--' ? more : [b, ...more].filter(x => x !== undefined);
+  if (!spinners[a] || !command.length) { console.log(`Like this:  cli-kit run installing -- npm install\nSpinners: ${Object.keys(spinners).join(', ')}`); process.exit(1); }
+  const stop = spin(a, command.join(' ')), said = [];
+  const child = spawn(command[0], command.slice(1), { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
+  child.stdout.on('data', d => said.push(d)); child.stderr.on('data', d => said.push(d));
+  let ended = false;
+  const end = (text, mark, code) => { if (ended) return; ended = true; stop(text, mark); process.stdout.write(Buffer.concat(said), () => process.exit(code)); };
+  process.on('SIGINT', () => { child.kill('SIGINT'); end('Stopped', '✘', 130); });
+  child.on('error', e => end(e.message, '✘', 127));
+  child.on('close', code => (code === 0 ? end('Done', '✔', 0) : end('Failed', '✘', code || 1)));
+  return;
+}
+const all = !name || name === 'bars' || name === 'spinners';
+if (!all && !BARS[name] && !spinners[name]) {
+  console.log(`Nothing called "${name}".\nLoading states: ${Object.keys(BARS).join(', ')}\nSpinners: ${Object.keys(spinners).join(', ')}`);
+  process.exit(1);
+}
+const file = name === 'spinners' || spinners[name] ? 'spinners.js' : 'bars.js';
+process.on('SIGINT', () => {}); // the player cleans up after itself
+spawn(process.execPath, [require('path').join(__dirname, file), ...(all ? [] : [name])], { stdio: 'inherit' }).on('exit', code => process.exit(code || 0));

@@ -1,6 +1,6 @@
 # CLI kit
 
-24 loading states and 23 agent spinners, made only of typed characters. Nothing to install besides [Node](https://nodejs.org).
+24 loading states and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, and shell scripts.
 
 <p>
 <img src="previews/bars-1.gif" width="49%" alt="Twelve loading states: smooth, fade, water, bricks, snake, train, domino, zip, mow, lights, fuse, and almost">
@@ -11,39 +11,120 @@
 <img src="previews/spinners-2.gif" width="49%" alt="Agent spinners: planning, random selection, streaming, spinning up, undoing, handing off, compacting, reviewing, connecting, finding the bug, rate limited, and done">
 </p>
 
+Browse them one by one: [24 loading states](#24-loading-states) and [23 agent spinners](#23-agent-spinners).
+
 ## Watch them
 
 ```bash
 git clone https://github.com/benjilx/cli-kit
 cd cli-kit
-node bars.js
-node spinners.js
+python3 cli_kit.py
 ```
 
-Add a name to watch just one:
+`python3 cli_kit.py spinners` shows the spinners, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js` and `node spinners.js`. Press Ctrl-C to stop.
+
+## Python
+
+Copy `cli_kit.py` into your project, or install it:
 
 ```bash
-node bars.js hearts
-node spinners.js searching
+python3 -m pip install git+https://github.com/benjilx/cli-kit
 ```
 
-A small window shows twelve at a time. Make it bigger to see them all.
+If that says the environment is externally managed, make one first with `python3 -m venv .venv && source .venv/bin/activate`, or copy the file.
 
-Or browse them one by one here: [24 loading states](#all-24) and [23 agent spinners](#all-23).
+**With tqdm.** It takes everything tqdm takes, plus a `style`:
 
-## Use a loading state
+```python
+from cli_kit import tqdm
 
-Copy `bars.js` into your project.
+for x in tqdm(items, style='hearts'):
+    work(x)
+```
+
+**Without tqdm:**
+
+```python
+from cli_kit import track
+
+for x in track(items, 'popcorn'):
+    work(x)
+```
+
+**A spinner while something runs:**
+
+```python
+from cli_kit import spin
+
+with spin('searching', 'the docs', done='Found it'):
+    search()
+```
+
+**Only the text,** to print yourself:
+
+```python
+from cli_kit import bar
+
+print('\r' + bar('battery', done / total), end='', flush=True)
+```
+
+## Node
+
+```bash
+npm install benjilx/cli-kit
+```
 
 ```js
-const { bar } = require('./bars.js');
+import { track, spin, bar } from 'cli-kit';
+// or: const { track, spin, bar } = require('cli-kit');
 
-process.stdout.write('\r' + bar('hearts', done / total));
+// a bar around a loop
+for await (const file of track(files, 'hearts')) await upload(file);
+
+// a spinner while something runs
+const stop = spin('searching', 'the docs');
+await search();
+stop('Found it');
+
+// only the text, to print yourself
+process.stdout.write('\r' + bar('battery', done / total));
 ```
 
-`bar(name, progress, width)` takes progress from 0 to 1. The width is 26 characters unless you pass another one. Use 20 or more. `almost` and `decode` spell out a sentence, so they look best at 26.
+It isn't on the npm or PyPI sites, so use the install lines above exactly as they are.
 
-### All 24
+## Terminal and shell scripts
+
+After either install, put a spinner around any command. It shows the command's output at the end, and passes on whether it worked:
+
+```bash
+cli-kit run installing -- brew install ffmpeg
+```
+
+With npm, write `npx cli-kit` instead of `cli-kit`. With nothing installed, `python3 cli_kit.py` works the same way.
+
+A bar in a shell script:
+
+```bash
+for i in $(seq 0 5 100); do
+  printf '\r%s %s%%' "$(cli-kit bar hearts $i)" "$i"
+  sleep 0.1
+done
+echo
+```
+
+## Anything else
+
+`spinners.json` has every frame and its speed in milliseconds, so the spinners work in any language.
+
+## Good to know
+
+- Bars are 26 characters wide unless you pass a width. Use 20 or more. `almost` and `decode` spell out a sentence, so they look best at 26.
+- In a log file or a CI run, nothing animates, so your logs stay clean.
+- Python 3.8 or newer. Tested with Python 3.9 and Node 26.
+
+## 24 loading states
+
+Use the name anywhere above.
 
 | Preview | Code |
 | :-- | :-- |
@@ -72,21 +153,7 @@ process.stdout.write('\r' + bar('hearts', done / total));
 | <img src="previews/bars/popcorn.gif" width="320" alt="popcorn loading state"> | `bar('popcorn', progress)` |
 | <img src="previews/bars/volume.gif" width="320" alt="volume loading state"> | `bar('volume', progress)` |
 
-## Use a spinner
-
-Copy `spinners.js` and `spinners.json` into your project.
-
-```js
-const { spin } = require('./spinners.js');
-
-const stop = spin('searching', 'the docs');
-// when the work is done
-stop('Found it');
-```
-
-Not using Node? `spinners.json` has every frame and its speed in milliseconds, so it works in any language.
-
-### All 23
+## 23 agent spinners
 
 | Preview | Code |
 | :-- | :-- |

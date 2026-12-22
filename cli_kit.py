@@ -1,0 +1,494 @@
+#!/usr/bin/env python3
+"""24 loading states and 23 agent spinners, made only of typed characters. Nothing to install besides Python 3.8.
+
+Watch them:        python3 cli_kit.py
+Watch one:         python3 cli_kit.py hearts
+Around a command:  python3 cli_kit.py run installing -- npm install
+In a shell script: python3 cli_kit.py bar hearts 40
+
+In your code:
+    from cli_kit import track, tqdm, bar, spin
+    for x in track(items, 'hearts'): ...
+    for x in tqdm(items, style='hearts'): ...      # needs tqdm
+    with spin('searching', 'the docs'): ...
+"""
+import math
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+__all__ = ['BARS', 'SPINNERS', 'bar', 'spin', 'track', 'tqdm']
+
+# Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
+# p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
+BARS = {}
+FULL, LEFT, UP, NOISE = '█', ' ▏▎▍▌▋▊▉', '▁▂▃▄▅▆▇█', '#%&$?!/<>*+='
+
+
+def _add(fn):
+    BARS[fn.__name__] = fn
+    return fn
+
+
+def _round(x):
+    return math.floor(x + .5)
+
+
+def _hash(a, b=0):
+    s = math.sin(a * 127.1 + b * 311.7) * 43758.5453
+    return s - math.floor(s)
+
+
+@_add
+def smooth(p, w, f, h):
+    n = _round(p * w * 8)
+    full, part = n >> 3, n & 7
+    return [(FULL * full + (LEFT[part] if part else ''), 1), ('·' * (w - full - (1 if part else 0)), 0)]
+
+
+@_add
+def fade(p, w, f, h):
+    x, s = p * (w + 3), ''
+    for i in range(w):
+        d = x - i
+        if d >= 4 or p >= 1: s += '█'
+        elif d >= 3: s += '▓'
+        elif d >= 2: s += '▒'
+        elif d >= 1: s += '░'
+        else: break
+    return [(s, 1), ('·' * (w - len(s)), 0)]
+
+
+@_add
+def water(p, w, f, h):
+    a, s = 1.7 * min(1, p * 5) * min(1, (1 - p) * 4), ''
+    for i in range(w):
+        v = p * 7 + 1 + a * math.sin(i * .62 - f * math.pi * 2 / 40) + a * .5 * math.sin(i * .29 + f * math.pi * 2 / 60)
+        s += UP[max(0, min(7, _round(v) - 1))]
+    return [(s, 1)]
+
+
+@_add
+def bricks(p, w, f, h):
+    n = w // 2
+    q = p * n
+    k = min(n, math.floor(q))
+    r, start = q - k, 2 * n - 2
+    at = _round(start + (2 * k - start) * min(1, r * 1.25) ** 2)
+    return [(('█▌' * k + (' ' * (at - 2 * k) + '█▌' if k < n else ''))[:w].ljust(w), 1)]
+
+
+@_add
+def snake(p, w, f, h):
+    x = min(w - 1, math.floor(p * w))
+    body = ''.join('~' if (i + f // 9) % 2 else '-' for i in range(x))
+    return [(body + '@', 1), (''.join('•' if i % 3 == 2 else ' ' for i in range(x + 1, w)), 0)]
+
+
+@_add
+def train(p, w, f, h):
+    x = _round(p * w)
+    t = ('[oo]-' if f // 9 % 2 else '[••]-') * (w // 5 + 2) + '[##>'
+    return [(t[len(t) - x:], 1), ('─' * (w - x), 0)]
+
+
+@_add
+def domino(p, w, f, h):
+    x = math.floor(p * (w + 2))
+    down = max(0, x - 2)
+    lean = min(w, x) - down
+    return [('▁' * down + '/' * lean, 1), ('|' * (w - down - lean), 0)]
+
+
+@_add
+def zip(p, w, f, h):
+    x = math.floor(p * w)
+    return [('╪' * x + ('◆' if x < w else ''), 1), (':' * (w - x - 1), 0)]
+
+
+@_add
+def mow(p, w, f, h):
+    x = math.floor(p * w)
+    body = '\\o=o'[max(0, 4 - x):]
+    n = x - len(body)
+    clip = ("'" if p < 1 and (f >> 2) % 2 else '.') if n > 0 else ''
+    return [('.' * max(0, n - 1) + clip + ('....' if p >= 1 else body), 1), ('"' * (w - x), 0)]
+
+
+@_add
+def lights(p, w, f, h):
+    n, out = w // 2, []
+    on = math.floor(p * n + 1e-9)
+    for i in range(n):
+        out.append(('─', 0))
+        out.append(('○' if h > 0 and (i + (f >> 2)) % 3 == 0 else '●', 1) if i < on else ('○', 0))
+    return out + [(' ' * (w % 2), 0)]
+
+
+@_add
+def fuse(p, w, f, h):
+    if p >= 1:
+        m = '*' if h < .18 else '* *' if h < .34 else '*  ·  *' if h < .5 else '*  · boom ·  *'
+        a = (w - len(m)) // 2
+        return [(' ' * a + m + ' ' * (w - a - len(m)), 1)]
+    x = math.floor(p * (w - 1))
+    return [(' ' * x, 1), ('*+x+'[(f >> 1) % 4], 1), ('─' * (w - x - 2), 0), ('●', 1)]
+
+
+@_add
+def almost(p, w, f, h):
+    x = _round(p * w)
+    s = 'i said i was almost there.'.ljust(w)[:x]
+    return [(s + '█', 1), ('·' * (w - x - 1), 0)] if x < w else [(s, 1)]
+
+
+@_add
+def pacman(p, w, f, h):
+    if p >= 1:
+        return [('-' * (w - 1), 0), ('C', 1)]
+    x = min(w - 1, math.floor(p * w))
+    return [('-' * x, 0), ('C' if (f >> 2) % 2 else 'c', 1), (''.join('•' if i % 3 == 1 else ' ' for i in range(x + 1, w)), 1)]
+
+
+@_add
+def classic(p, w, f, h):
+    x = _round(p * (w - 2))
+    return [('[' + '#' * x, 1), ('-' * (w - 2 - x), 0), (']', 1)]
+
+
+@_add
+def pong(p, w, f, h):
+    x = math.floor(p * (w - 1))
+    room = w - 1 - x
+    if room < 1:
+        return [('█' * (w - 1) + '|', 1)]
+    span = max(1, room - 1)
+    q = (f * .55) % (2 * span)
+    b = min(room - 1, _round(q if q < span else 2 * span - q))
+    return [('█' * x + ' ' * b + 'o' + ' ' * (room - 1 - b) + '|', 1)]
+
+
+@_add
+def decode(p, w, f, h):
+    x = math.floor(p * w)
+    noise = ''.join(NOISE[math.floor(_hash(i, f >> 1) * 12)] for i in range(x, w))
+    return [('worth every second of it..'.ljust(w, '.')[:x], 1), (noise, 0)]
+
+
+@_add
+def fish(p, w, f, h):
+    x = _round(p * w)
+    body = ('><(((º>' if (f >> 3) % 2 else '>-(((º>')[max(0, 7 - x):]
+    sea = ''.join('~' if (i + (f >> 2)) % 6 < 3 else '-' for i in range(w))
+    return [(sea[:x - len(body)], 0), (body, 1), (sea[x:], 0)]
+
+
+@_add
+def hearts(p, w, f, h):
+    n = math.floor(p * (w // 2) + 1e-6)
+    return [('♥ ' * n, 1), ('♡ ' * (w // 2 - n) + ' ' * (w % 2), 0)]
+
+
+@_add
+def barcode(p, w, f, h):
+    x = math.floor(p * w)
+    at = math.floor((h - .1) / .65 * w) if .1 < h < .75 else -1
+    code = '▌▏█▌▎▌▏██▌▏▎█▌▌▏█▎▌██▏▌▎█▌'
+    return [('│', 'red') if i == at else (code[i % 26], 1) if i < x else ('·', 0) for i in range(w)]
+
+
+@_add
+def battery(p, w, f, h):
+    cells = (w - 2) // 3
+    n, out = math.floor(p * cells + 1e-6), [('[', 1)]
+    for i in range(cells):
+        on = i < n or (i == n and (f >> 3) % 2)
+        out.append(('██', 1) if on else ('░░', 0))
+        if i < cells - 1:
+            out.append((' ', 0))
+    return out + [(']▪', 1), (' ' * (w - cells * 3 - 2), 0)]
+
+
+@_add
+def disco(p, w, f, h):
+    x, s = _round(p * w), ''
+    for i in range(x):
+        v = (math.sin(f * math.pi * 2 / 20 + i * 1.9) + math.sin(f * math.pi * 2 / 30 + i * .8) + 2) / 4
+        s += UP[min(7, math.floor(v * 8))]
+    return [(s, 1), ('▁' * (w - x), 0)]
+
+
+@_add
+def bowling(p, w, f, h):
+    lane = w - 5
+    if p >= 1:
+        if h < .45:
+            return [('_' * lane, 0), ('\\/i\\/' if h < .15 else '_\\_/_' if h < .3 else '_____', 1)]
+        a = (w - 9) // 2
+        return [('_' * a, 0), (' strike! ', 1), ('_' * (w - 9 - a), 0)]
+    x = min(lane - 1, math.floor(p * lane))
+    return [('_' * x, 0), ('●', 1), ('_' * (lane - x - 1), 0), ('iiiii', 1)]
+
+
+@_add
+def popcorn(p, w, f, h):
+    n, rank = math.floor(p * w + 1e-6), {}
+    for r, i in enumerate(sorted(range(w), key=lambda i: _hash(i, 4))):
+        rank[i] = r
+    return [('.', 0) if rank[i] >= n else ('*' if p < 1 and rank[i] == n - 1 else 'O' if _hash(i, 9) > .5 else 'o', 1) for i in range(w)]
+
+
+@_add
+def volume(p, w, f, h):
+    x = _round(p * w)
+    s = ''.join(UP[min(7, math.floor(i / w * 8))] for i in range(w))
+    return [(s[:x], 1), (s[x:], 0)]
+
+
+# name: (what it says, milliseconds per frame, frames)
+SPINNERS = {
+    'thinking': ('Thinking', 200, ["◌", "○", "◎", "◉", "◉", "◎", "○", "◌"]),
+    'searching': ('Searching', 100, ["●···", "·●··", "··●·", "···●", "···●", "··●·", "·●··", "●···"]),
+    'reading': ('Reading', 200, ["▬╍╍╍", "╍▬╍╍", "╍╍▬╍", "╍╍╍▬", "╍╍╍╍"]),
+    'writing': ('Writing', 100, ["█   ", "█   ", "▪█  ", "▪█  ", "▪▪█ ", "▪▪█ ", "▪▪▪█", "▪▪▪█", "▪▪▪ ", "▪▪▪ ", "▪▪▪ ", "▪▪▪ ", "▪▪▪█", "▪▪▪█", "▪▪▪█", "▪▪▪█"]),
+    'installing': ('Installing', 100, ["▁▁▁▁", "▔▁▁▁", "▀▁▁▁", "▄▁▁▁", "▄▔▁▁", "▄▀▁▁", "▄▄▁▁", "▄▄▔▁", "▄▄▀▁", "▄▄▄▁", "▄▄▄▔", "▄▄▄▀", "▄▄▄▄", "▄▄▄▄", "▄▄▄▄", "▄▄▄▄"]),
+    'compiling': ('Compiling', 100, ["▌  ▐", "▌  ▐", "▌  ▐", "▐  ▌", " ▌▐ ", " ▐▌ ", " ▐▌ ", " ▐▌ "]),
+    'runningTests': ('Running tests', 200, ["○○○○", "○○○○", "○●○○", "○●○●", "●●○●", "●●●●", "●●●●", "●●●●"]),
+    'retrying': ('Retrying', 100, ["●··▕", "●··▕", "●··▕", "●··▕", "●··▕", "●··▕", "·●·▕", "··●▕", "··●▐", "··●▐", "··●▕", "··●▕", "··●▕", "··●▕", "··●▕", "··●▕"]),
+    'thinkingDeeper': ('Thinking deeper', 400, ["◐", "◓", "◑", "◒"]),
+    'waitingForYou': ('Waiting for you', 500, ["◉", "○"]),
+    'deploying': ('Deploying', 100, ["▁▁▁", "▁▁▁", "▂▁▁", "▃▁▁", "▄▁▁", "▅▂▁", "▆▃▁", "▇▄▁", "█▅▂", "▀▆▃", "▔▇▄", " █▅", "▁▀▆", "▁▔▇", "▁ █", "▁▁▀", "▁▁▔", "▁▁ ", "▁▁▁", "▁▁▁"]),
+    'planning': ('Planning', 100, ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]),
+    'randomSelection': ('Random selection', 100, ["○○○●", "○○●○", "○●○○", "○○●○", "○○○●", "○○●○", "●○○○", "○●○○", "○○○●", "○○○●", "○●○○", "○●○○", "○○○●", "○○○●", "○○●○", "○○●○", "●○○○", "●○○○", "●○○○", "○●○○", "○●○○", "○●○○", "○○●○", "○○●○", "○○●○", "○○●○", "○○●○", "○○●○", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "●○○○", "○○●○", "○○○●", "○○●○", "○●○○", "●○○○", "○○○●", "○●○○", "○○●○", "○○●○", "○●○○", "○●○○", "●○○○", "●○○○", "○●○○", "○●○○", "●○○○", "●○○○", "●○○○", "○○●○", "○○●○", "○○●○", "●○○○", "●○○○", "●○○○", "●○○○", "●○○○", "●○○○", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···"]),
+    'streaming': ('Streaming', 100, ["▁▃▅▇", "▃▅▇█", "▅▇█▇", "▇█▇▅", "█▇▅▃", "▇▅▃▁", "▅▃▁▃", "▃▁▃▅"]),
+    'spinningUp': ('Spinning up', 100, ["|", "/", "-", "\\"]),
+    'undoing': ('Undoing', 100, ["···◀", "··◀◀", "·◀◀·", "◀◀··", "◀···"]),
+    'handingOff': ('Handing off', 100, ["◉···", "◉···", "◉···", "◉›··", "◉·›·", "◉··›", "◉··●", "◉›·●", "◉·›●", "◉·●●", "◉›●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●"]),
+    'compacting': ('Compacting', 100, ["░░░░", "░░░░", "░░░░", "░░░░", "░░░░", "▒░░ ", "▒░░ ", "▒▒  ", "▒▒  ", "▓░  ", "▓░  ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   "]),
+    'reviewing': ('Reviewing', 200, ["····", "✔···", "✔✔··", "✔✔✘·", "✔✔✘✔", "✔✔✘✔", "✔✔✘✔", "✔✔✘✔", "✔✔✘✔", "····"]),
+    'connecting': ('Connecting', 100, ["●──○", "○•─○", "○─•○", "○──●", "○──●", "○─•○", "○•─○", "●──○"]),
+    'findingTheBug': ('Finding the bug', 100, ["████", "████", "████", "██··", "██··", "██··", "·█··", "·█··", "·█··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··"]),
+    'rateLimited': ('Rate limited', 500, ["◷", "◶", "◵", "◴"]),
+    'done': ('Done', 1000, ["✔"]),
+}
+
+def _check(name, table):
+    if name not in table:
+        raise ValueError('No {} called "{}". Try one of these: {}'.format('loading state' if table is BARS else 'spinner', name, ', '.join(table)))
+
+
+def _tick():
+    return int(time.time() * 30)
+
+
+def _live(out):
+    return bool(getattr(out, 'isatty', lambda: False)())
+
+
+def bar(name, progress, width=26, tick=None, after=0, color=True):
+    """One bar as text. progress goes from 0 to 1."""
+    _check(name, BARS)
+    pieces = BARS[name](max(0, min(1, progress)), width, _tick() if tick is None else tick, after)
+    if not color:
+        return ''.join(s for s, _ in pieces)
+    return ''.join('\x1b[31m' + s + '\x1b[39m' if on == 'red' else s if on else '\x1b[2m' + s + '\x1b[22m' for s, on in pieces if s)
+
+
+class spin:
+    """A spinner that runs until the block ends:  with spin('searching', 'the docs'): ..."""
+
+    def __init__(self, name, detail='', done='Done', out=None):
+        _check(name, SPINNERS)
+        self.name, self.detail, self.done, self.out = name, detail, done, out or sys.stderr
+        self._stop = threading.Event()
+        self._thread = None
+
+    def start(self):
+        verb, ms, frames = SPINNERS[self.name]
+        if not _live(self.out):
+            self.out.write((verb + ' ' + self.detail).rstrip() + '\n')
+            return self
+
+        def loop():
+            i = 0
+            while not self._stop.is_set():
+                self.out.write('\r\x1b[2K{}  {} \x1b[2m{}\x1b[22m'.format(frames[i % len(frames)], verb, self.detail))
+                self.out.flush()
+                i += 1
+                self._stop.wait(ms / 1000)
+        self.out.write('\x1b[?25l')
+        self._thread = threading.Thread(target=loop, daemon=True)
+        self._thread.start()
+        return self
+
+    def stop(self, said=None, mark='✔'):
+        said = self.done if said is None else said
+        self._stop.set()
+        if self._thread:
+            self._thread.join()
+            self._thread = None
+            self.out.write('\r\x1b[2K{}  {}\n\x1b[?25h'.format(mark, said))
+        else:
+            self.out.write(said + '\n')
+        self.out.flush()
+
+    __enter__ = start
+
+    def __exit__(self, kind, *_):
+        self.stop('Stopped', '✘') if kind else self.stop()
+
+
+def track(items, name='classic', total=None, width=26, out=None):
+    """Loops over items and draws a bar while it goes:  for x in track(items, 'hearts'): ..."""
+    _check(name, BARS)
+    out = out or sys.stderr
+    if total is None:
+        items = items if hasattr(items, '__len__') else list(items)
+        total = len(items)
+    if not _live(out):
+        for x in items:
+            yield x
+        return
+
+    def show(n):
+        p = min(1, n / total) if total else 1
+        out.write('\r\x1b[2K{} {:>4}'.format(bar(name, p, width), str(int(p * 100 + 1e-9)) + '%'))
+        out.flush()
+    last, n = 0, 0
+    out.write('\x1b[?25l')
+    try:
+        show(0)
+        for x in items:
+            yield x
+            n += 1
+            if time.time() - last > 1 / 30:
+                show(n)
+                last = time.time()
+        show(n)
+    finally:
+        out.write('\n\x1b[?25h')
+        out.flush()
+
+
+def tqdm(*args, **kwargs):
+    """The real tqdm with one of these bars in it. Takes everything tqdm takes, plus style='hearts' and width=26."""
+    try:
+        from tqdm import tqdm as real
+    except ImportError:
+        raise ImportError('This one needs tqdm:  pip install tqdm') from None
+    name, width = kwargs.pop('style', 'classic'), kwargs.pop('width', 26)
+    _check(name, BARS)
+
+    class Styled(real):
+        def __str__(self):
+            d = self.format_dict
+            if d.get('total') and not d.get('bar_format'):
+                text = bar(name, d['n'] / d['total'], width, color=_live(getattr(self, 'fp', sys.stderr)))
+                text = '{l_bar}' + text.replace('{', '{{').replace('}', '}}')
+                line = self.format_meter(**dict(d, bar_format=text + '{r_bar}'))
+                # in a small window, leave out the times instead of wrapping onto a second line
+                if not d.get('ncols') or len(re.sub('\x1b\\[[0-9;]*m', '', line)) <= d['ncols']:
+                    return line
+                d = dict(d, bar_format=text + '|')
+            return self.format_meter(**d)
+    return Styled(*args, **kwargs)
+
+
+# seconds for one run, and how far along it is at the start
+_RUN = dict(smooth=(12, .50), fade=(4, .30), water=(12, .44), bricks=(12, .36), snake=(6, .52), train=(6, .60), domino=(4, .42), zip=(6, .30), mow=(6, .24), lights=(12, .62), fuse=(12, .46), almost=(12, .56), pacman=(12, .42), classic=(12, .30), pong=(12, .36), decode=(6, .40), fish=(12, .52), hearts=(6, .48), barcode=(6, .42), battery=(6, .56), disco=(12, .60), bowling=(4, .34), popcorn=(6, .30), volume=(4, .50))
+
+
+def _row(name, t):
+    if name in BARS:
+        secs, off = _RUN[name]
+        u = (t / secs + off) % 1
+        p = min(1, u / .86)
+        return '{:<8} {} {:>4}'.format(name, bar(name, p, 26, int(t * 30), max(0, (u - .86) / .14)), str(int(p * 100 + 1e-9)) + '%')
+    verb, ms, frames = SPINNERS[name]
+    return '{:<6}{:<18}\x1b[2m{}\x1b[22m'.format(frames[int(t * 1000 / ms) % len(frames)], verb, name)
+
+
+def _watch(names):
+    out = sys.stdout
+    if not _live(out):
+        print('\n'.join(_row(n, 0) for n in names))
+        return
+    t0, up, stop = time.time(), 0, []
+    before = signal.signal(signal.SIGINT, lambda *_: stop.append(1))  # finish the frame, then stop
+    out.write('\x1b[?25l\n')
+    try:
+        while True:
+            last = bool(stop)
+            t, rows = time.time() - t0, os.get_terminal_size().lines - 2
+            per = 12 if len(names) > rows else len(names)
+            start = int(t / 12) * per % (-(-len(names) // per) * per)
+            lines = [_row(n, t) for n in names[start:start + per]]
+            out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(s + '\x1b[K\n' for s in lines) + '\x1b[J')
+            out.flush()
+            up = len(lines)
+            if last:
+                break
+            time.sleep(1 / 30)
+    finally:
+        signal.signal(signal.SIGINT, before)
+        out.write('\x1b[?25h')
+        out.flush()
+
+
+def _run(args):
+    if len(args) < 2 or args[0] not in SPINNERS or (args[1] == '--' and len(args) < 3):
+        print('Like this:  cli-kit run installing -- npm install\nSpinners: ' + ', '.join(SPINNERS))
+        return 1
+    command = args[2:] if args[1] == '--' else args[1:]
+    s = spin(args[0], ' '.join(command)).start()
+    try:
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except KeyboardInterrupt:
+        s.stop('Stopped', '✘')
+        return 130
+    except OSError as e:
+        s.stop(str(e), '✘')
+        return 127
+    s.stop('Done' if done.returncode == 0 else 'Failed', '✔' if done.returncode == 0 else '✘')
+    sys.stdout.flush()
+    sys.stdout.buffer.write(done.stdout)
+    return done.returncode
+
+
+def _print(args):
+    try:
+        text = bar(args[0], float(args[1].rstrip('%')) / 100, int(args[2]) if len(args) > 2 else 26)
+    except (IndexError, ValueError):
+        print('Like this:  cli-kit bar hearts 40\nLoading states: ' + ', '.join(BARS))
+        return 1
+    print(text)
+    return 0
+
+
+def main():
+    if os.name == 'nt':
+        os.system('')  # turns on colors in the Windows terminal
+    for s in (sys.stdout, sys.stderr):
+        if hasattr(s, 'reconfigure'):
+            s.reconfigure(encoding='utf-8')
+    args = sys.argv[1:]
+    if args[:1] == ['run']:
+        return _run(args[1:])
+    if args[:1] == ['bar']:
+        return _print(args[1:])
+    if not args or args[0] in ('bars', 'spinners'):
+        _watch(list(SPINNERS if args[:1] == ['spinners'] else BARS))
+        return 0
+    if args[0] not in BARS and args[0] not in SPINNERS:
+        print('Nothing called "{}".\nLoading states: {}\nSpinners: {}'.format(args[0], ', '.join(BARS), ', '.join(SPINNERS)))
+        return 1
+    _watch([args[0]])
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

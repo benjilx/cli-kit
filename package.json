@@ -4,6 +4,18 @@
   "private": true,
   "description": "24 loading states and 23 agent spinners made only of typed characters",
   "type": "commonjs",
-  "main": "bars.js",
-  "license": "MIT"
+  "main": "index.js",
+  "license": "MIT",
+  "bin": {
+    "cli-kit": "cli.js"
+  },
+  "files": [
+    "index.js",
+    "cli.js",
+    "bars.js",
+    "spinners.js",
+    "spinners.json",
+    "index.d.ts"
+  ],
+  "types": "index.d.ts"
 }

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cli-kit"
+version = "1.0.0"
+description = "24 loading states and 23 agent spinners made only of typed characters"
+readme = "README.md"
+requires-python = ">=3.8"
+
+[project.scripts]
+cli-kit = "cli_kit:main"
+
+[tool.setuptools]
+py-modules = ["cli_kit"]

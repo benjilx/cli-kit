@@ -45,32 +45,32 @@ process.stdout.write('\r' + bar('hearts', done / total));
 
 ### All 24
 
-| Name | Preview | Code |
-| :-- | :-- | :-- |
-| smooth | <img src="previews/bars/smooth.gif" width="365" alt="smooth loading state"> | `bar('smooth', progress)` |
-| fade | <img src="previews/bars/fade.gif" width="365" alt="fade loading state"> | `bar('fade', progress)` |
-| water | <img src="previews/bars/water.gif" width="365" alt="water loading state"> | `bar('water', progress)` |
-| bricks | <img src="previews/bars/bricks.gif" width="365" alt="bricks loading state"> | `bar('bricks', progress)` |
-| snake | <img src="previews/bars/snake.gif" width="365" alt="snake loading state"> | `bar('snake', progress)` |
-| train | <img src="previews/bars/train.gif" width="365" alt="train loading state"> | `bar('train', progress)` |
-| domino | <img src="previews/bars/domino.gif" width="365" alt="domino loading state"> | `bar('domino', progress)` |
-| zip | <img src="previews/bars/zip.gif" width="365" alt="zip loading state"> | `bar('zip', progress)` |
-| mow | <img src="previews/bars/mow.gif" width="365" alt="mow loading state"> | `bar('mow', progress)` |
-| lights | <img src="previews/bars/lights.gif" width="365" alt="lights loading state"> | `bar('lights', progress)` |
-| fuse | <img src="previews/bars/fuse.gif" width="365" alt="fuse loading state"> | `bar('fuse', progress)` |
-| almost | <img src="previews/bars/almost.gif" width="365" alt="almost loading state"> | `bar('almost', progress)` |
-| pacman | <img src="previews/bars/pacman.gif" width="365" alt="pacman loading state"> | `bar('pacman', progress)` |
-| classic | <img src="previews/bars/classic.gif" width="365" alt="classic loading state"> | `bar('classic', progress)` |
-| pong | <img src="previews/bars/pong.gif" width="365" alt="pong loading state"> | `bar('pong', progress)` |
-| decode | <img src="previews/bars/decode.gif" width="365" alt="decode loading state"> | `bar('decode', progress)` |
-| fish | <img src="previews/bars/fish.gif" width="365" alt="fish loading state"> | `bar('fish', progress)` |
-| hearts | <img src="previews/bars/hearts.gif" width="365" alt="hearts loading state"> | `bar('hearts', progress)` |
-| barcode | <img src="previews/bars/barcode.gif" width="365" alt="barcode loading state"> | `bar('barcode', progress)` |
-| battery | <img src="previews/bars/battery.gif" width="365" alt="battery loading state"> | `bar('battery', progress)` |
-| disco | <img src="previews/bars/disco.gif" width="365" alt="disco loading state"> | `bar('disco', progress)` |
-| bowling | <img src="previews/bars/bowling.gif" width="365" alt="bowling loading state"> | `bar('bowling', progress)` |
-| popcorn | <img src="previews/bars/popcorn.gif" width="365" alt="popcorn loading state"> | `bar('popcorn', progress)` |
-| volume | <img src="previews/bars/volume.gif" width="365" alt="volume loading state"> | `bar('volume', progress)` |
+| Preview | Code |
+| :-- | :-- |
+| <img src="previews/bars/smooth.gif" width="320" alt="smooth loading state"> | `bar('smooth', progress)` |
+| <img src="previews/bars/fade.gif" width="320" alt="fade loading state"> | `bar('fade', progress)` |
+| <img src="previews/bars/water.gif" width="320" alt="water loading state"> | `bar('water', progress)` |
+| <img src="previews/bars/bricks.gif" width="320" alt="bricks loading state"> | `bar('bricks', progress)` |
+| <img src="previews/bars/snake.gif" width="320" alt="snake loading state"> | `bar('snake', progress)` |
+| <img src="previews/bars/train.gif" width="320" alt="train loading state"> | `bar('train', progress)` |
+| <img src="previews/bars/domino.gif" width="320" alt="domino loading state"> | `bar('domino', progress)` |
+| <img src="previews/bars/zip.gif" width="320" alt="zip loading state"> | `bar('zip', progress)` |
+| <img src="previews/bars/mow.gif" width="320" alt="mow loading state"> | `bar('mow', progress)` |
+| <img src="previews/bars/lights.gif" width="320" alt="lights loading state"> | `bar('lights', progress)` |
+| <img src="previews/bars/fuse.gif" width="320" alt="fuse loading state"> | `bar('fuse', progress)` |
+| <img src="previews/bars/almost.gif" width="320" alt="almost loading state"> | `bar('almost', progress)` |
+| <img src="previews/bars/pacman.gif" width="320" alt="pacman loading state"> | `bar('pacman', progress)` |
+| <img src="previews/bars/classic.gif" width="320" alt="classic loading state"> | `bar('classic', progress)` |
+| <img src="previews/bars/pong.gif" width="320" alt="pong loading state"> | `bar('pong', progress)` |
+| <img src="previews/bars/decode.gif" width="320" alt="decode loading state"> | `bar('decode', progress)` |
+| <img src="previews/bars/fish.gif" width="320" alt="fish loading state"> | `bar('fish', progress)` |
+| <img src="previews/bars/hearts.gif" width="320" alt="hearts loading state"> | `bar('hearts', progress)` |
+| <img src="previews/bars/barcode.gif" width="320" alt="barcode loading state"> | `bar('barcode', progress)` |
+| <img src="previews/bars/battery.gif" width="320" alt="battery loading state"> | `bar('battery', progress)` |
+| <img src="previews/bars/disco.gif" width="320" alt="disco loading state"> | `bar('disco', progress)` |
+| <img src="previews/bars/bowling.gif" width="320" alt="bowling loading state"> | `bar('bowling', progress)` |
+| <img src="previews/bars/popcorn.gif" width="320" alt="popcorn loading state"> | `bar('popcorn', progress)` |
+| <img src="previews/bars/volume.gif" width="320" alt="volume loading state"> | `bar('volume', progress)` |
 
 ## Use a spinner
 
@@ -88,31 +88,31 @@ Not using Node? `spinners.json` has every frame and its speed in milliseconds, s
 
 ### All 23
 
-| Name | Preview | Code |
-| :-- | :-- | :-- |
-| Thinking | <img src="previews/spinners/thinking.gif" width="270" alt="Thinking spinner"> | `spin('thinking')` |
-| Searching | <img src="previews/spinners/searching.gif" width="270" alt="Searching spinner"> | `spin('searching')` |
-| Reading | <img src="previews/spinners/reading.gif" width="270" alt="Reading spinner"> | `spin('reading')` |
-| Writing | <img src="previews/spinners/writing.gif" width="270" alt="Writing spinner"> | `spin('writing')` |
-| Installing | <img src="previews/spinners/installing.gif" width="270" alt="Installing spinner"> | `spin('installing')` |
-| Compiling | <img src="previews/spinners/compiling.gif" width="270" alt="Compiling spinner"> | `spin('compiling')` |
-| Running tests | <img src="previews/spinners/runningTests.gif" width="270" alt="Running tests spinner"> | `spin('runningTests')` |
-| Retrying | <img src="previews/spinners/retrying.gif" width="270" alt="Retrying spinner"> | `spin('retrying')` |
-| Thinking deeper | <img src="previews/spinners/thinkingDeeper.gif" width="270" alt="Thinking deeper spinner"> | `spin('thinkingDeeper')` |
-| Waiting for you | <img src="previews/spinners/waitingForYou.gif" width="270" alt="Waiting for you spinner"> | `spin('waitingForYou')` |
-| Deploying | <img src="previews/spinners/deploying.gif" width="270" alt="Deploying spinner"> | `spin('deploying')` |
-| Planning | <img src="previews/spinners/planning.gif" width="270" alt="Planning spinner"> | `spin('planning')` |
-| Random selection | <img src="previews/spinners/randomSelection.gif" width="270" alt="Random selection spinner"> | `spin('randomSelection')` |
-| Streaming | <img src="previews/spinners/streaming.gif" width="270" alt="Streaming spinner"> | `spin('streaming')` |
-| Spinning up | <img src="previews/spinners/spinningUp.gif" width="270" alt="Spinning up spinner"> | `spin('spinningUp')` |
-| Undoing | <img src="previews/spinners/undoing.gif" width="270" alt="Undoing spinner"> | `spin('undoing')` |
-| Handing off | <img src="previews/spinners/handingOff.gif" width="270" alt="Handing off spinner"> | `spin('handingOff')` |
-| Compacting | <img src="previews/spinners/compacting.gif" width="270" alt="Compacting spinner"> | `spin('compacting')` |
-| Reviewing | <img src="previews/spinners/reviewing.gif" width="270" alt="Reviewing spinner"> | `spin('reviewing')` |
-| Connecting | <img src="previews/spinners/connecting.gif" width="270" alt="Connecting spinner"> | `spin('connecting')` |
-| Finding the bug | <img src="previews/spinners/findingTheBug.gif" width="270" alt="Finding the bug spinner"> | `spin('findingTheBug')` |
-| Rate limited | <img src="previews/spinners/rateLimited.gif" width="270" alt="Rate limited spinner"> | `spin('rateLimited')` |
-| Done | <img src="previews/spinners/done.gif" width="270" alt="Done spinner"> | `spin('done')` |
+| Preview | Code |
+| :-- | :-- |
+| <img src="previews/spinners/thinking.gif" width="237" alt="Thinking spinner"> | `spin('thinking')` |
+| <img src="previews/spinners/searching.gif" width="237" alt="Searching spinner"> | `spin('searching')` |
+| <img src="previews/spinners/reading.gif" width="237" alt="Reading spinner"> | `spin('reading')` |
+| <img src="previews/spinners/writing.gif" width="237" alt="Writing spinner"> | `spin('writing')` |
+| <img src="previews/spinners/installing.gif" width="237" alt="Installing spinner"> | `spin('installing')` |
+| <img src="previews/spinners/compiling.gif" width="237" alt="Compiling spinner"> | `spin('compiling')` |
+| <img src="previews/spinners/runningTests.gif" width="237" alt="Running tests spinner"> | `spin('runningTests')` |
+| <img src="previews/spinners/retrying.gif" width="237" alt="Retrying spinner"> | `spin('retrying')` |
+| <img src="previews/spinners/thinkingDeeper.gif" width="237" alt="Thinking deeper spinner"> | `spin('thinkingDeeper')` |
+| <img src="previews/spinners/waitingForYou.gif" width="237" alt="Waiting for you spinner"> | `spin('waitingForYou')` |
+| <img src="previews/spinners/deploying.gif" width="237" alt="Deploying spinner"> | `spin('deploying')` |
+| <img src="previews/spinners/planning.gif" width="237" alt="Planning spinner"> | `spin('planning')` |
+| <img src="previews/spinners/randomSelection.gif" width="237" alt="Random selection spinner"> | `spin('randomSelection')` |
+| <img src="previews/spinners/streaming.gif" width="237" alt="Streaming spinner"> | `spin('streaming')` |
+| <img src="previews/spinners/spinningUp.gif" width="237" alt="Spinning up spinner"> | `spin('spinningUp')` |
+| <img src="previews/spinners/undoing.gif" width="237" alt="Undoing spinner"> | `spin('undoing')` |
+| <img src="previews/spinners/handingOff.gif" width="237" alt="Handing off spinner"> | `spin('handingOff')` |
+| <img src="previews/spinners/compacting.gif" width="237" alt="Compacting spinner"> | `spin('compacting')` |
+| <img src="previews/spinners/reviewing.gif" width="237" alt="Reviewing spinner"> | `spin('reviewing')` |
+| <img src="previews/spinners/connecting.gif" width="237" alt="Connecting spinner"> | `spin('connecting')` |
+| <img src="previews/spinners/findingTheBug.gif" width="237" alt="Finding the bug spinner"> | `spin('findingTheBug')` |
+| <img src="previews/spinners/rateLimited.gif" width="237" alt="Rate limited spinner"> | `spin('rateLimited')` |
+| <img src="previews/spinners/done.gif" width="237" alt="Done spinner"> | `spin('done')` |
 
 ## License
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Twenty-four progress bars made only of typed characters.
+// Twenty-four loading states made only of typed characters.
 // Watch them:  node bars.js
 // Watch one:   node bars.js hearts
 // Use one:     const { bar } = require('./bars.js'); process.stdout.write('\r' + bar('hearts', done / total))

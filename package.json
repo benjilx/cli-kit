@@ -1,8 +1,8 @@
 {
-  "name": "cli-loading-states",
+  "name": "cli-kit",
   "version": "1.0.0",
   "private": true,
-  "description": "24 progress bars and 23 agent spinners made only of typed characters",
+  "description": "24 loading states and 23 agent spinners made only of typed characters",
   "type": "commonjs",
   "main": "bars.js",
   "license": "MIT"

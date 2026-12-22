@@ -1,10 +1,10 @@
-# CLI loading states
+# CLI kit
 
-24 progress bars and 23 agent spinners, made only of typed characters. Nothing to install besides [Node](https://nodejs.org).
+24 loading states and 23 agent spinners, made only of typed characters. Nothing to install besides [Node](https://nodejs.org).
 
 <p>
-<img src="previews/bars-1.gif" width="49%" alt="Twelve progress bars: smooth, fade, water, bricks, snake, train, domino, zip, mow, lights, fuse, and almost">
-<img src="previews/bars-2.gif" width="49%" alt="Twelve progress bars: pacman, boring, pong, decode, fish, hearts, barcode, battery, disco, bowling, popcorn, and volume">
+<img src="previews/bars-1.gif" width="49%" alt="Twelve loading states: smooth, fade, water, bricks, snake, train, domino, zip, mow, lights, fuse, and almost">
+<img src="previews/bars-2.gif" width="49%" alt="Twelve loading states: pacman, boring, pong, decode, fish, hearts, barcode, battery, disco, bowling, popcorn, and volume">
 </p>
 <p>
 <img src="previews/spinners-1.gif" width="49%" alt="Agent spinners: thinking, searching, reading, writing, installing, compiling, running tests, retrying, thinking deeper, waiting for you, deploying, and done">
@@ -14,8 +14,8 @@
 ## Watch them
 
 ```bash
-git clone https://github.com/benjilx/cli-loading-states
-cd cli-loading-states
+git clone https://github.com/benjilx/cli-kit
+cd cli-kit
 node bars.js
 node spinners.js
 ```
@@ -29,7 +29,7 @@ node spinners.js searching
 
 A small window shows twelve at a time. Make it bigger to see them all.
 
-## Use a progress bar
+## Use a loading state
 
 Copy `bars.js` into your project.
 

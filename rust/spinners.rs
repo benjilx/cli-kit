@@ -1,0 +1,27 @@
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
+// Made from spinners.json. Change that file, then make this one again.
+pub static SPINNERS: [Spinner; 23] = [
+    Spinner { name: "thinking", verb: "Thinking", interval: 200, frames: &["◌", "○", "◎", "◉", "◉", "◎", "○", "◌"] },
+    Spinner { name: "searching", verb: "Searching", interval: 100, frames: &["●···", "·●··", "··●·", "···●", "···●", "··●·", "·●··", "●···"] },
+    Spinner { name: "reading", verb: "Reading", interval: 200, frames: &["▬╍╍╍", "╍▬╍╍", "╍╍▬╍", "╍╍╍▬", "╍╍╍╍"] },
+    Spinner { name: "writing", verb: "Writing", interval: 100, frames: &["█   ", "█   ", "▪█  ", "▪█  ", "▪▪█ ", "▪▪█ ", "▪▪▪█", "▪▪▪█", "▪▪▪ ", "▪▪▪ ", "▪▪▪ ", "▪▪▪ ", "▪▪▪█", "▪▪▪█", "▪▪▪█", "▪▪▪█"] },
+    Spinner { name: "installing", verb: "Installing", interval: 100, frames: &["▁▁▁▁", "▔▁▁▁", "▀▁▁▁", "▄▁▁▁", "▄▔▁▁", "▄▀▁▁", "▄▄▁▁", "▄▄▔▁", "▄▄▀▁", "▄▄▄▁", "▄▄▄▔", "▄▄▄▀", "▄▄▄▄", "▄▄▄▄", "▄▄▄▄", "▄▄▄▄"] },
+    Spinner { name: "compiling", verb: "Compiling", interval: 100, frames: &["▌  ▐", "▌  ▐", "▌  ▐", "▐  ▌", " ▌▐ ", " ▐▌ ", " ▐▌ ", " ▐▌ "] },
+    Spinner { name: "runningTests", verb: "Running tests", interval: 200, frames: &["○○○○", "○○○○", "○●○○", "○●○●", "●●○●", "●●●●", "●●●●", "●●●●"] },
+    Spinner { name: "retrying", verb: "Retrying", interval: 100, frames: &["●··▕", "●··▕", "●··▕", "●··▕", "●··▕", "●··▕", "·●·▕", "··●▕", "··●▐", "··●▐", "··●▕", "··●▕", "··●▕", "··●▕", "··●▕", "··●▕"] },
+    Spinner { name: "thinkingDeeper", verb: "Thinking deeper", interval: 400, frames: &["◐", "◓", "◑", "◒"] },
+    Spinner { name: "waitingForYou", verb: "Waiting for you", interval: 500, frames: &["◉", "○"] },
+    Spinner { name: "deploying", verb: "Deploying", interval: 100, frames: &["▁▁▁", "▁▁▁", "▂▁▁", "▃▁▁", "▄▁▁", "▅▂▁", "▆▃▁", "▇▄▁", "█▅▂", "▀▆▃", "▔▇▄", " █▅", "▁▀▆", "▁▔▇", "▁ █", "▁▁▀", "▁▁▔", "▁▁ ", "▁▁▁", "▁▁▁"] },
+    Spinner { name: "planning", verb: "Planning", interval: 100, frames: &["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"] },
+    Spinner { name: "randomSelection", verb: "Random selection", interval: 100, frames: &["○○○●", "○○●○", "○●○○", "○○●○", "○○○●", "○○●○", "●○○○", "○●○○", "○○○●", "○○○●", "○●○○", "○●○○", "○○○●", "○○○●", "○○●○", "○○●○", "●○○○", "●○○○", "●○○○", "○●○○", "○●○○", "○●○○", "○○●○", "○○●○", "○○●○", "○○●○", "○○●○", "○○●○", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "··●·", "●○○○", "○○●○", "○○○●", "○○●○", "○●○○", "●○○○", "○○○●", "○●○○", "○○●○", "○○●○", "○●○○", "○●○○", "●○○○", "●○○○", "○●○○", "○●○○", "●○○○", "●○○○", "●○○○", "○○●○", "○○●○", "○○●○", "●○○○", "●○○○", "●○○○", "●○○○", "●○○○", "●○○○", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···", "●···"] },
+    Spinner { name: "streaming", verb: "Streaming", interval: 100, frames: &["▁▃▅▇", "▃▅▇█", "▅▇█▇", "▇█▇▅", "█▇▅▃", "▇▅▃▁", "▅▃▁▃", "▃▁▃▅"] },
+    Spinner { name: "spinningUp", verb: "Spinning up", interval: 100, frames: &["|", "/", "-", "\\"] },
+    Spinner { name: "undoing", verb: "Undoing", interval: 100, frames: &["···◀", "··◀◀", "·◀◀·", "◀◀··", "◀···"] },
+    Spinner { name: "handingOff", verb: "Handing off", interval: 100, frames: &["◉···", "◉···", "◉···", "◉›··", "◉·›·", "◉··›", "◉··●", "◉›·●", "◉·›●", "◉·●●", "◉›●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●", "◉●●●"] },
+    Spinner { name: "compacting", verb: "Compacting", interval: 100, frames: &["░░░░", "░░░░", "░░░░", "░░░░", "░░░░", "▒░░ ", "▒░░ ", "▒▒  ", "▒▒  ", "▓░  ", "▓░  ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   ", "█   "] },
+    Spinner { name: "reviewing", verb: "Reviewing", interval: 200, frames: &["····", "✔···", "✔✔··", "✔✔✘·", "✔✔✘✔", "✔✔✘✔", "✔✔✘✔", "✔✔✘✔", "✔✔✘✔", "····"] },
+    Spinner { name: "connecting", verb: "Connecting", interval: 100, frames: &["●──○", "○•─○", "○─•○", "○──●", "○──●", "○─•○", "○•─○", "●──○"] },
+    Spinner { name: "findingTheBug", verb: "Finding the bug", interval: 100, frames: &["████", "████", "████", "██··", "██··", "██··", "·█··", "·█··", "·█··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··"] },
+    Spinner { name: "rateLimited", verb: "Rate limited", interval: 500, frames: &["◷", "◶", "◵", "◴"] },
+    Spinner { name: "done", verb: "Done", interval: 1000, frames: &["✔"] },
+];

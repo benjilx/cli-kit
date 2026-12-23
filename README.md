@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-24 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Plop, and shell scripts.
+24 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -25,7 +25,7 @@ cd cli-kit
 python3 cli_kit.py
 ```
 
-`python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js` and `node spinners.js`. Press Ctrl-C to stop.
+`python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js` and `node spinners.js`. Got Rust? Use `cargo run --example watch`. Press Ctrl-C to stop.
 
 ## Python
 
@@ -116,6 +116,33 @@ process.stdout.write('\r' + bar('battery', done / total));
 
 It isn't on the npm or PyPI sites, so use the install lines above exactly as they are.
 
+## Rust
+
+```bash
+cargo add --git https://github.com/benjilx/cli-kit
+```
+
+```rust
+use cli_kit::{bar, spin, track};
+
+// a bar around a loop
+for file in track(files, "hearts") {
+    upload(file);
+}
+
+// a spinner while something runs
+let s = spin("searching", "the docs");
+search();
+s.stop("Found it");
+
+// only the text, to print yourself
+eprint!("\r{}", bar("battery", done as f64 / total as f64));
+```
+
+It has no dependencies, and every bar draws the same characters as the Python and Node versions. `s.fail("Not found")` ends a spinner with a cross, and `track(files, "hearts").width(40)` makes a wider bar. To watch them all, clone the repo and run `cargo run --example watch`.
+
+Already using indicatif? Hand it the frames: `cli_kit::spinner("searching").unwrap().frames` goes into `tick_strings`, and `.interval` is the speed in milliseconds.
+
 ## Plop
 
 For [Plop](https://plopjs.com) 3 and 4. In the project with your plopfile:
@@ -183,7 +210,7 @@ echo
 
 - Bars are 26 characters wide unless you pass a width. Use 20 or more. `almost` and `decode` spell out a sentence, so they look best at 26.
 - In a log file or a CI run, `track`, `spin`, and `cli-kit run` don't animate, so your logs stay clean. tqdm still prints its progress, as it always does.
-- Python 3.8 or newer. Tested with Python 3.9 and Node 26.
+- Python 3.8 or newer. Rust 1.70 or newer. Tested with Python 3.9, Node 26, and Rust 1.100.
 
 ## 24 loading states
 

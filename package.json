@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "24 loading states and 23 agent spinners made only of typed characters",
   "type": "commonjs",
@@ -14,8 +14,23 @@
     "cli.js",
     "bars.js",
     "spinners.js",
+    "plop.js",
     "spinners.json",
-    "index.d.ts"
+    "index.d.ts",
+    "plop.d.ts"
   ],
-  "types": "index.d.ts"
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./plop": {
+      "types": "./plop.d.ts",
+      "default": "./plop.js"
+    },
+    "./bars": "./bars.js",
+    "./spinners": "./spinners.js",
+    "./*": "./*"
+  }
 }

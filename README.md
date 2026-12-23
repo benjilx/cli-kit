@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-24 loading states and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, and shell scripts.
+24 loading states and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Plop, and shell scripts.
 
 <p>
 <img src="previews/bars-1.gif" width="49%" alt="Twelve loading states: smooth, fade, water, bricks, snake, train, domino, zip, mow, lights, fuse, and almost">
@@ -93,6 +93,45 @@ process.stdout.write('\r' + bar('battery', done / total));
 ```
 
 It isn't on the npm or PyPI sites, so use the install lines above exactly as they are.
+
+## Plop
+
+For [Plop](https://plopjs.com) 3 and 4. In the project with your plopfile:
+
+```bash
+npm install --save-dev plop benjilx/cli-kit
+```
+
+```js
+// plopfile.mjs
+import cliKit from 'cli-kit/plop';
+
+export default async function (plop) {
+  const { track, spin } = await cliKit(plop, { spinner: 'writing' });
+
+  plop.setGenerator('component', {
+    prompts: [{ type: 'input', name: 'name', message: 'Component name?' }],
+    actions: [
+      { type: 'add', path: 'src/{{name}}.js', template: 'export const {{name}} = () => null;\n' },
+
+      // a loading state during a slow step
+      async () => {
+        for await (const file of track(files, 'hearts')) await copy(file);
+        return 'files copied';
+      },
+
+      // a different spinner from here on
+      async () => {
+        spin('installing', 'packages');
+        await install();
+        return 'packages installed';
+      },
+    ],
+  });
+}
+```
+
+`files`, `copy`, and `install` stand for your own. Plop writes most files instantly, so you'll see the spinner on steps that take a moment. In a CI run, or with `--no-progress`, nothing animates.
 
 ## Terminal and shell scripts
 

@@ -17,7 +17,9 @@ function spin(name, detail = '') {
   const show = () => out.write(`\r\x1b[2K${frame(name, Date.now() - t0)}  ${verb} ${dim(detail)}`);
   out.write('\x1b[?25l'); show();
   const id = setInterval(show, interval);
-  return (said = 'Done', mark = '✔') => { clearInterval(id); out.write(`\r\x1b[2K${mark}  ${said}\n\x1b[?25h`); };
+  const quit = () => { clearInterval(id); out.write('\n\x1b[?25h'); process.removeListener('SIGINT', quit); if (!process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT'); };
+  if (!process.listenerCount('SIGINT')) process.on('SIGINT', quit);
+  return (said = 'Done', mark = '✔') => { clearInterval(id); process.removeListener('SIGINT', quit); out.write(`\r\x1b[2K${mark}  ${said}\n\x1b[?25h`); };
 }
 
 module.exports = { spinners, frame, spin };

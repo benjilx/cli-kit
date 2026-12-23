@@ -79,8 +79,9 @@
     if (!BARS[name]) throw new Error(`No loading state called "${name}". Try one of these: ${Object.keys(BARS).join(', ')}`);
     if (!out.isTTY) { yield* list; return; }
     const show = n => { const p = list.length ? n / list.length : 1; out.write(`\r\x1b[2K${bar(name, p, width)} ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`); };
-    let n = 0; out.write('\x1b[?25l'); show(0);
-    try { for (const x of list) { yield x; show(++n); } } finally { out.write('\n\x1b[?25h'); }
+    const quit = () => { out.write('\n\x1b[?25h'); process.removeListener('SIGINT', quit); if (!process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT'); };
+    let n = 0; if (!process.listenerCount('SIGINT')) process.on('SIGINT', quit); out.write('\x1b[?25l'); show(0);
+    try { for (const x of list) { yield x; show(++n); } } finally { process.removeListener('SIGINT', quit); out.write('\n\x1b[?25h'); }
   }
 
   root.BARS = BARS; root.BAR_RUN = RUN; root.barAt = at;

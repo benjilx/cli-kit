@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-"""24 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters. Nothing to install besides Python 3.8.
+"""34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters. Nothing to install besides Python 3.8.
 
 Watch them:        python3 cli_kit.py
 Watch one:         python3 cli_kit.py hearts
+The two-line ones: python3 cli_kit.py toys
 Around a command:  python3 cli_kit.py run installing -- npm install
 In a shell script: python3 cli_kit.py bar hearts 40
 
 In your code:
     from cli_kit import track, tqdm, bar, spin
     for x in track(items, 'hearts'): ...
+    for x in track(items, 'reindeer'): ...         # one of the 10 two-line ones, see TOYS
     for x in tqdm(items, style='hearts'): ...      # needs tqdm
     for x in tqdm(items, style='stars'): ...       # one of the 12 plain tqdm bars, see TQDM
     with spin('searching', 'the docs'): ...
@@ -23,7 +25,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'SPINNERS', 'bar', 'spin', 'track', 'tqdm']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -270,6 +272,220 @@ def _draw(name):
     return BARS[name] if name in BARS else lambda p, w, f, h: _tq(TQDM[name], p, w)
 
 
+# Ten more that are two lines tall, drawn in braille dots: six for the holidays and four desk toys.
+# Every toy is a function (c, p, f, h) that sets dots on c, a strip 44 dots wide and 8 tall (22 characters by 2).
+# A dot is bright, dim, red, yellow, green, or blue. A character has one color, as in a real terminal.
+TOYS = {}
+_BRIGHT, _DIM, _RED, _YELLOW, _GREEN, _BLUE = range(6)
+_BIT = ((1, 2, 4, 64), (8, 16, 32, 128))
+_TAU = math.pi * 2
+_FIVE = (6, 14, 22, 30, 38)
+_DEER = ('.....#.#.', '......#..', '......##.', '#.....#..', '.######..', '.######..')
+_LEGS = (('.#....#..', '.#....#..'), ('.#....#..', '#......#.'), ('.#....#..', '..#..#...'))
+_SLEIGH = ('##...........', '.##..........', '.##.......##.', '.###.....##..', '.##########..', '..########...', '...#....#...#', '.###########.')
+# a toy train, 37 dots long: three cars and the engine
+_TRAIN = ('...........................####....#.', '...........................####....#.', '...........................####....#.', '#######..#######..#######..####.#####', '#######..#######..#######..##########', '#####################################', '##...##..##...##..##...##...##.##.##.')
+# the candy cane, one character at a time from the straight end to the tip of the hook: (where, which dots)
+_CANE = ((23, 246), (24, 246), (25, 246), (26, 246), (27, 246), (28, 246), (29, 246), (30, 246), (31, 246), (32, 246), (33, 246), (34, 246), (35, 246), (36, 246), (37, 246), (38, 246), (39, 246), (40, 246), (41, 246), (42, 126), (43, 15), (21, 198), (20, 183), (19, 126), (18, 240))
+
+
+def _toy(fn):
+    TOYS[fn.__name__] = fn
+    return fn
+
+
+def _clamp(x):
+    return max(0, min(1, x))
+
+
+def _ease(x):
+    x = _clamp(x)
+    return x * x * (3 - 2 * x)
+
+
+class _Strip:
+    def __init__(self):
+        self.b = [[0] * 44 for _ in range(6)]
+
+    def set(self, l, x, y):
+        x, y = _round(x), _round(y)
+        if 0 <= x < 44 and 0 <= y < 8:
+            self.b[l][(y >> 2) * 22 + (x >> 1)] |= _BIT[x & 1][y & 3]
+
+    def line(self, l, x0, y0, x1, y1):
+        n = max(1, math.ceil(max(abs(x1 - x0), abs(y1 - y0))))
+        for i in range(n + 1):
+            self.set(l, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
+
+    def fill(self, l, cx, cy, r):
+        for y in range(math.floor(cy - r), math.ceil(cy + r) + 1):
+            for x in range(math.floor(cx - r), math.ceil(cx + r) + 1):
+                if (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r + .3:
+                    self.set(l, x, y)
+
+    def art(self, l, x, rows):
+        for y, s in enumerate(rows):
+            for i, ch in enumerate(s):
+                if ch == '#':
+                    self.set(l, x + i, y)
+
+
+@_toy
+def jinglebells(c, p, f, h):
+    """Five bells on strings, and the end ones swing."""
+    th = .7 * (1 - _ease(h)) * math.sin(f / 30 * _TAU / 1.2)
+    c.line(_DIM, 10, 0, 34, 0)
+    for i, x in enumerate((14, 18, 22, 26, 30)):
+        a = th if (i == 0 and th < 0) or (i == 4 and th > 0) else 0
+        bx, by = x + 5.5 * math.sin(a), 5.5 * math.cos(a)
+        c.line(_DIM, x, 1, bx, by - 2)
+        c.fill(_BRIGHT, bx, by, 1.5)
+
+
+@_toy
+def hourglass(c, p, f, h):
+    """Five glasses, and the sand runs through one at a time."""
+    for k, cx in enumerate(_FIVE):
+        left = _round(16 * (1 - _clamp(p * 5 - k)))
+        fell = 16 - left
+        for y in (3, 2, 1, 0):
+            n = min(left, 2 * (3 - y) + 1)
+            for j in range(n):
+                c.set(_BRIGHT, cx - (n >> 1) + j, y)
+            left -= n
+        for y in (7, 6, 5, 4):
+            n = min(fell, 2 * (y - 4) + 1)
+            for j in range(n):
+                c.set(_BRIGHT, cx - (n >> 1) + j, y)
+            fell -= n
+
+
+@_toy
+def toytrain(c, p, f, h):
+    """Three cars and an engine pull in, with smoke over the cars."""
+    x = _round(-27 + 34 * p)
+    for i in range(0, 44, 2):
+        if i < x - 1 or i > x + 37:
+            c.set(_DIM, i, 7)
+    c.art(_BRIGHT, x, _TRAIN)
+    for k in range(3):
+        px = x + 24 - 7 * k - int(f // 5) % 7
+        if k >= 3 * h and px >= 0:
+            c.set(_BRIGHT, px, 0)
+            if k < 2:
+                c.set(_BRIGHT, px + 1, 0)
+
+
+@_toy
+def pendulum(c, p, f, h):
+    """Every pendulum has its own beat, and they all line up at the end."""
+    for i in range(21):
+        c.set(_BRIGHT, 2 + 2 * i, 3.5 + (3.5 * math.sin(_TAU * (p - 1) * (8 + i) * 20 / 21) if p < 1 else .5))
+
+
+@_toy
+def fidget(c, p, f, h):
+    """Five fidget spinners that slow to a stop."""
+    a0 = -math.pi / 2 - 40.5 + (81 * (p - p * p / 2) if p < 1 else 40.5)
+    for i, cx in enumerate(_FIVE):
+        for k in range(3):
+            a = (-1 if i % 2 else 1) * a0 + k * _TAU / 3
+            c.fill(_BRIGHT, cx + 2.9 * math.cos(a), 3.5 + 2.9 * math.sin(a), .8)
+        c.set(_BRIGHT, cx, 3)
+        c.set(_BRIGHT, cx, 4)
+
+
+@_toy
+def snowfall(c, p, f, h):
+    """Flakes fall, and the snow on the ground builds up from the left."""
+    t, w = f / 30, _round(p * 44)
+
+    def top(x):
+        return 8 - min(_round(3.6 + 1.3 * math.sin(x * .45) + .5 * math.sin(x * 1.3 + 1)), w - x)
+
+    for x in range(w):
+        for y in range(top(x), 8):
+            c.set(_BRIGHT, x, y)
+    for i in range(16):
+        x = (i * 7 + 3) % 44 + _round(math.sin(t * 1.3 + i))
+        y = math.floor((t * (3 + i % 3) + i * 2.7) % 10) - 1
+        if y < 9 * h - 1 or x < 0 or x > 43 or (x < w and y >= top(x) - 1):
+            continue
+        c.set(_BRIGHT, x, y)
+
+
+@_toy
+def slinky(c, p, f, h):
+    """A wave runs down the coil until it settles."""
+    r = 1 - _ease(h)
+    for i in range(601):
+        s = i / 600
+        c.set(_BRIGHT, 1.5 + s * 41 + 2.4 * r * math.sin(_TAU * (s * 2.5 - f / 30 / 1.2)) * math.sin(math.pi * s), 3.5 + 3.4 * math.sin(_TAU * 10 * s))
+
+
+@_toy
+def reindeer(c, p, f, h):
+    """Four trot in, a quarter each, and the one in front has a red nose."""
+    for k in range(4):
+        back = max(0, (k + 1) / 4 - p) * 136
+        x = _round(34 - 11 * k - back)
+        if x < -8:
+            continue
+        c.art(_BRIGHT, x, _DEER + _LEGS[1 + (math.floor(back / 3) & 1) if back > 0 else 0])
+        c.set(_RED if k == 0 and back <= 0 else _BRIGHT, x + 8, 2)
+
+
+@_toy
+def candycane(c, p, f, h):
+    """Stripes fill in from the straight end, and the hook comes last."""
+    n, turn = _round(p * len(_CANE)), f // 10 if p < 1 else 0
+    for i, (at, dots) in enumerate(_CANE):
+        c.b[_DIM if i >= n else _RED if (i + turn) % 2 else _BRIGHT][at] |= dots
+
+
+@_toy
+def sleigh(c, p, f, h):
+    """Glides across and leaves a track."""
+    x = _round(31 * _ease(p))
+    for i in range(0, x, 2):
+        c.set(_DIM, i, 7)
+    c.art(_BRIGHT, x, _SLEIGH)
+
+
+_TONE = (1, 0, 'red', 'yellow', 'green', 'blue')
+_CODE = {'red': 31, 'yellow': 33, 'green': 32, 'blue': 34}
+
+
+def _toy_pieces(name, p, f, h):
+    c = _Strip()
+    TOYS[name](c, _clamp(p), f, h)
+    rows = []
+    for row in (0, 1):
+        out = []
+        for i in range(22):
+            at, dots, tone = row * 22 + i, 0, 1
+            for l in (_RED, _YELLOW, _GREEN, _BLUE):
+                if not dots and c.b[l][at]:
+                    dots, tone = c.b[l][at], _TONE[l]
+            if not dots:
+                dots = c.b[_BRIGHT][at] | c.b[_DIM][at]
+                tone = 1 if c.b[_BRIGHT][at] or not dots else 0
+            ch = chr(0x2800 + dots) if dots else ' '
+            if out and out[-1][1] == tone:
+                out[-1][0] += ch
+            else:
+                out.append([ch, tone])
+        rows.append(out)
+    return rows
+
+
+def toy(name, progress, tick=None, after=0, color=True):
+    """One of the two-line loading states as two lines of text:  top, bottom = toy('sleigh', 0.4)"""
+    _check(name, TOYS)
+    rows = _toy_pieces(name, progress, _tick() if tick is None else tick, after)
+    return [''.join(s if not color or on == 1 else '\x1b[2m' + s + '\x1b[22m' if on == 0 else '\x1b[{}m{}\x1b[39m'.format(_CODE[on], s) for s, on in row) for row in rows]
+
+
 SPINNERS = {
     'thinking': ('Thinking', 200, ["◌", "○", "◎", "◉", "◉", "◎", "○", "◌"]),
     'searching': ('Searching', 100, ["●···", "·●··", "··●·", "···●", "···●", "··●·", "·●··", "●···"]),
@@ -301,7 +517,7 @@ _ALL = dict(BARS, **TQDM)
 
 def _check(name, table):
     if name not in table:
-        raise ValueError('No {} called "{}". Try one of these: {}'.format('loading state' if table is not SPINNERS else 'spinner', name, ', '.join(table)))
+        raise ValueError('No {} called "{}". Try one of these: {}'.format('loading state' if table is not SPINNERS else 'spinner', name, ', '.join(list(table) + (list(TOYS) if table is _ALL else []))))
 
 
 def _tick():
@@ -367,7 +583,9 @@ class spin:
 
 def track(items, name='classic', total=None, width=26, out=None):
     """Loops over items and draws a bar while it goes:  for x in track(items, 'hearts'): ..."""
-    _check(name, _ALL)
+    tall = name in TOYS  # the two-line ones
+    if not tall:
+        _check(name, _ALL)
     out = out or sys.stderr
     if total is None:
         items = items if hasattr(items, '__len__') else list(items)
@@ -379,7 +597,12 @@ def track(items, name='classic', total=None, width=26, out=None):
 
     def show(n):
         p = min(1, n / total) if total else 1
-        out.write('\r\x1b[2K{} {:>4}'.format(bar(name, p, width), str(int(p * 100 + 1e-9)) + '%'))
+        pct = str(int(p * 100 + 1e-9)) + '%'
+        if tall:
+            top, bottom = toy(name, p, after=1 if p >= 1 else 0)
+            out.write('\r\x1b[2K{}\n\x1b[2K{} {:>4}\x1b[1A\r'.format(top, bottom, pct))
+        else:
+            out.write('\r\x1b[2K{} {:>4}'.format(bar(name, p, width), pct))
         out.flush()
     last, n = 0, 0
     out.write('\x1b[?25l')
@@ -393,7 +616,7 @@ def track(items, name='classic', total=None, width=26, out=None):
                 last = time.time()
         show(n)
     finally:
-        out.write('\n\x1b[?25h')
+        out.write(('\n\n' if tall else '\n') + '\x1b[?25h')
         out.flush()
 
 
@@ -430,6 +653,11 @@ _RUN = dict(smooth=(12, .50), fade=(4, .30), water=(12, .44), bricks=(12, .36), 
 
 
 def _row(name, t):
+    if name in TOYS:  # nine seconds to load, then a second and a half at rest, as in the video
+        u = t % 10.5
+        p = min(1, u / 9)
+        top, bottom = toy(name, p, int(t * 30), _clamp(u - 9), _live(sys.stdout))
+        return '{:<11} {}\n{:<11} {} {:>4}'.format('', top, name, bottom, str(int(p * 100 + 1e-9)) + '%')
     if name in _ALL:
         secs, off = _RUN[name]
         u = (t / secs + off) % 1
@@ -442,7 +670,7 @@ def _row(name, t):
 def _watch(names):
     out = sys.stdout
     if not _live(out):
-        print('\n'.join(_row(n, 0) for n in names))
+        print('\n'.join(_row(n, 4 if n in TOYS else 0) for n in names))
         return
     t0, up, stop = time.time(), 0, []
     before = signal.signal(signal.SIGINT, lambda *_: stop.append(1))  # finish the frame, then stop
@@ -451,9 +679,10 @@ def _watch(names):
         while True:
             last = bool(stop)
             t, rows = time.time() - t0, os.get_terminal_size().lines - 2
-            per = 12 if len(names) > rows else len(names)
+            tall = 2 if names[0] in TOYS else 1
+            per = 12 // tall if len(names) * tall > rows else len(names)
             start = int(t / 12) * per % (-(-len(names) // per) * per)
-            lines = [_row(n, t) for n in names[start:start + per]]
+            lines = [line for n in names[start:start + per] for line in _row(n, t).split('\n')]
             out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(s + '\x1b[K\n' for s in lines) + '\x1b[J')
             out.flush()
             up = len(lines)
@@ -507,11 +736,11 @@ def main():
         return _run(args[1:])
     if args[:1] == ['bar']:
         return _print(args[1:])
-    if not args or args[0] in ('bars', 'spinners', 'tqdm'):
-        _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else BARS))
+    if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys'):
+        _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else TOYS if args[:1] == ['toys'] else BARS))
         return 0
-    if args[0] not in _ALL and args[0] not in SPINNERS:
-        print('Nothing called "{}".\nLoading states: {}\nSpinners: {}'.format(args[0], ', '.join(_ALL), ', '.join(SPINNERS)))
+    if args[0] not in _ALL and args[0] not in SPINNERS and args[0] not in TOYS:
+        print('Nothing called "{}".\nLoading states: {}\nTwo lines tall: {}\nSpinners: {}'.format(args[0], ', '.join(_ALL), ', '.join(TOYS), ', '.join(SPINNERS)))
         return 1
     _watch([args[0]])
     return 0

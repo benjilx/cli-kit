@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-24 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -15,7 +15,9 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 <img src="previews/spinners-2.gif" width="49%" alt="Agent spinners: planning, random selection, streaming, spinning up, undoing, handing off, compacting, reviewing, connecting, finding the bug, rate limited, and done">
 </p>
 
-Browse them one by one: [24 loading states](#24-loading-states), [12 tqdm bars](#12-tqdm-bars), and [23 agent spinners](#23-agent-spinners).
+<p align="center"><img src="previews/toys.gif" width="560" alt="Ten loading states that are two lines tall: jingle bells, hourglass, toy train, pendulum, fidget, snowfall, slinky, reindeer, candy cane, and sleigh"></p>
+
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), and [23 agent spinners](#23-agent-spinners).
 
 ## Watch them
 
@@ -25,7 +27,7 @@ cd cli-kit
 python3 cli_kit.py
 ```
 
-`python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js` and `node spinners.js`. Got Rust? Use `cargo run --example watch`. Press Ctrl-C to stop.
+`python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, `python3 cli_kit.py toys` shows the two-line ones, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js`, `node toys.js`, and `node spinners.js`. Got Rust? Use `cargo run --example watch`. Press Ctrl-C to stop.
 
 ## Python
 
@@ -209,6 +211,7 @@ echo
 ## Good to know
 
 - Bars are 26 characters wide unless you pass a width. Use 20 or more. `almost` and `decode` spell out a sentence, so they look best at 26.
+- The two-line ones are 22 characters wide and drawn in braille dots, which Terminal, iTerm, VS Code, and Windows Terminal all show. Two of them, the candy cane and the reindeer, use red.
 - In a log file or a CI run, `track`, `spin`, and `cli-kit run` don't animate, so your logs stay clean. tqdm still prints its progress, as it always does.
 - Python 3.8 or newer. Rust 1.70 or newer. Tested with Python 3.9, Node 26, and Rust 1.100.
 
@@ -242,6 +245,41 @@ Use the name anywhere above.
 | <img src="previews/bars/bowling.gif" width="320" alt="bowling loading state"> | `bar('bowling', progress)` |
 | <img src="previews/bars/popcorn.gif" width="320" alt="popcorn loading state"> | `bar('popcorn', progress)` |
 | <img src="previews/bars/volume.gif" width="320" alt="volume loading state"> | `bar('volume', progress)` |
+
+## 10 that are two lines tall
+
+Six for the holidays and four desk toys. Each one is two lines of braille dots, 22 characters wide. Give the name to `track` in Python, Node, or Rust, and it draws both lines and keeps them in place:
+
+```python
+from cli_kit import track
+
+for x in track(items, 'reindeer'):
+    work(x)
+```
+
+To print one yourself, `toy` gives you the two lines as text. Print them, then move the cursor up one line before the next frame:
+
+```python
+from cli_kit import toy
+
+top, bottom = toy('sleigh', done / total)
+print(top + '\n' + bottom, end='\x1b[1A\r', flush=True)
+```
+
+In Node it is `const [top, bottom] = toy('sleigh', done / total)`, and in Rust it is `let [top, bottom] = toy("sleigh", done as f64 / total as f64);`. They don't go inside tqdm, which draws one line.
+
+| Preview | Code |
+| :-- | :-- |
+| <img src="previews/toys/jinglebells.gif" width="320" alt="jinglebells loading state"> | `track(items, 'jinglebells')` |
+| <img src="previews/toys/hourglass.gif" width="320" alt="hourglass loading state"> | `track(items, 'hourglass')` |
+| <img src="previews/toys/toytrain.gif" width="320" alt="toytrain loading state"> | `track(items, 'toytrain')` |
+| <img src="previews/toys/pendulum.gif" width="320" alt="pendulum loading state"> | `track(items, 'pendulum')` |
+| <img src="previews/toys/fidget.gif" width="320" alt="fidget loading state"> | `track(items, 'fidget')` |
+| <img src="previews/toys/snowfall.gif" width="320" alt="snowfall loading state"> | `track(items, 'snowfall')` |
+| <img src="previews/toys/slinky.gif" width="320" alt="slinky loading state"> | `track(items, 'slinky')` |
+| <img src="previews/toys/reindeer.gif" width="320" alt="reindeer loading state"> | `track(items, 'reindeer')` |
+| <img src="previews/toys/candycane.gif" width="320" alt="candycane loading state"> | `track(items, 'candycane')` |
+| <img src="previews/toys/sleigh.gif" width="320" alt="sleigh loading state"> | `track(items, 'sleigh')` |
 
 ## 12 tqdm bars
 

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-//! 24 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters. No dependencies.
+//! 34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters. No dependencies.
 //!
 //! ```no_run
 //! use cli_kit::{bar, spin, track};
@@ -11,12 +11,17 @@
 //! let s = spin("searching", "the docs");
 //! s.stop("Found it");
 //!
+//! // one of the ten that are two lines tall
+//! for file in track(vec!["a", "b", "c"], "reindeer") { /* work */ }
+//!
 //! // only the text, to print yourself
 //! eprint!("\r{}", bar("battery", 0.4));
 //! ```
 //!
 //! Watch them all: `cargo run --example watch`
 
+mod toys;
+pub use toys::{toy, toy_with, TOYS};
 use std::io::{IsTerminal, Write};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::thread::JoinHandle;
@@ -576,7 +581,7 @@ where
     I: IntoIterator,
     I::IntoIter: ExactSizeIterator,
 {
-    if draw(name, 0.0, WIDTH as i64, 0, 0.0).is_none() {
+    if !TOYS.contains(&name) && draw(name, 0.0, WIDTH as i64, 0, 0.0).is_none() {
         unknown(name, false)
     }
     let items = items.into_iter();
@@ -594,7 +599,13 @@ impl<I> Track<I> {
     fn show(&mut self) {
         let p = if self.total > 0 { (self.n as f64 / self.total as f64).min(1.0) } else { 1.0 };
         let mut out = std::io::stderr();
-        let _ = write!(out, "\r\x1b[2K{} {:>4}", bar_with(&self.name, p, self.width, tick(), 0.0, true), format!("{}%", (p * 100.0 + 1e-9) as i64));
+        let pct = format!("{}%", (p * 100.0 + 1e-9) as i64);
+        // the two-line ones
+        if let Some([top, bottom]) = toy_with(&self.name, p, tick(), if p >= 1.0 { 1.0 } else { 0.0 }, true) {
+            let _ = write!(out, "\r\x1b[2K{}\n\x1b[2K{} {:>4}\x1b[1A\r", top, bottom, pct);
+        } else {
+            let _ = write!(out, "\r\x1b[2K{} {:>4}", bar_with(&self.name, p, self.width, tick(), 0.0, true), pct);
+        }
         let _ = out.flush();
         self.last = Some(Instant::now());
     }
@@ -603,7 +614,7 @@ impl<I> Track<I> {
         if self.live && !self.ended && self.last.is_some() {
             self.show();
             let mut out = std::io::stderr();
-            let _ = write!(out, "\n\x1b[?25h");
+            let _ = write!(out, "{}\x1b[?25h", if TOYS.contains(&self.name.as_str()) { "\n\n" } else { "\n" });
             let _ = out.flush();
             ctrl_c::done();
         }

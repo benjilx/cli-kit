@@ -3,12 +3,14 @@
 // npx github:benjilx/cli-kit            the loading states
 // npx github:benjilx/cli-kit spinners   the agent spinners
 // npx github:benjilx/cli-kit tqdm       the twelve tqdm bars
+// npx github:benjilx/cli-kit toys       the ten that are two lines tall
 // npx github:benjilx/cli-kit hearts     just one
 // cli-kit run installing -- npm install   a spinner while a command runs
 // cli-kit bar hearts 40                   one bar at 40%, for shell scripts
 const { BARS, TQDM, bar } = require('./bars.js');
 const known = n => BARS[n] || TQDM[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
 const { spinners, spin } = require('./spinners.js');
+const { TOYS } = require('./toys.js');
 const { spawn } = require('child_process');
 
 const [name, a, b, ...more] = process.argv.slice(2);
@@ -30,11 +32,11 @@ if (name === 'run') {
   child.on('close', code => (code === 0 ? end('Done', '✔', 0) : end('Failed', '✘', code || 1)));
   return;
 }
-const all = !name || name === 'bars' || name === 'spinners';
-if (!all && name !== 'tqdm' && !known(name) && !spinners[name]) {
-  console.log(`Nothing called "${name}".\nLoading states: ${names}\nSpinners: ${Object.keys(spinners).join(', ')}`);
+const all = !name || name === 'bars' || name === 'spinners' || name === 'toys';
+if (!all && name !== 'tqdm' && !known(name) && !spinners[name] && !TOYS[name]) {
+  console.log(`Nothing called "${name}".\nLoading states: ${names}\nTwo lines tall: ${Object.keys(TOYS).join(', ')}\nSpinners: ${Object.keys(spinners).join(', ')}`);
   process.exit(1);
 }
-const file = name === 'spinners' || spinners[name] ? 'spinners.js' : 'bars.js';
+const file = name === 'spinners' || spinners[name] ? 'spinners.js' : name === 'toys' || TOYS[name] ? 'toys.js' : 'bars.js';
 process.on('SIGINT', () => {}); // the player cleans up after itself
 spawn(process.execPath, [require('path').join(__dirname, file), ...(all ? [] : [name])], { stdio: 'inherit' }).on('exit', code => process.exit(code || 0));

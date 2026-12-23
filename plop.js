@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 // CLI kit inside Plop. In your plopfile:
 //   import cliKit from 'cli-kit/plop';
 //   export default async function (plop) { const { track, spin } = await cliKit(plop, { spinner: 'writing' }); ... }

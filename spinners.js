@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 // Twenty-three spinners for agents, one per state. The frames live in spinners.json.
 // Watch them:  node spinners.js
 // Watch one:   node spinners.js searching

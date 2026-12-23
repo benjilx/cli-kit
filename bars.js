@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 // Twenty-four loading states made only of typed characters.
 // Watch them:  node bars.js
 // Watch one:   node bars.js hearts

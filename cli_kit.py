@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 """24 loading states and 23 agent spinners, made only of typed characters. Nothing to install besides Python 3.8.
 
 Watch them:        python3 cli_kit.py

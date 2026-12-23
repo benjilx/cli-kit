@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 // npx github:benjilx/cli-kit            the loading states
 // npx github:benjilx/cli-kit spinners   the agent spinners
 // npx github:benjilx/cli-kit hearts     just one

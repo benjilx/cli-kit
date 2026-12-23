@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 import type { LoadingState, Spinner } from './index';
 
 declare function cliKit(plop: { getPlopfilePath(): string }, options?: { spinner?: Spinner; text?: string }): Promise<{

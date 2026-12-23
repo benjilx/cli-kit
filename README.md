@@ -4,6 +4,8 @@
 
 24 loading states and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Plop, and shell scripts.
 
+Made by Benji, [@benjix](https://x.com/benjix) on X.
+
 <p>
 <img src="previews/bars-1.gif" width="49%" alt="Twelve loading states: smooth, fade, water, bricks, snake, train, domino, zip, mow, lights, fuse, and almost">
 <img src="previews/bars-2.gif" width="49%" alt="Twelve loading states: pacman, classic, pong, decode, fish, hearts, barcode, battery, disco, bowling, popcorn, and volume">
@@ -224,6 +226,6 @@ Use the name anywhere above.
 
 ## License
 
-MIT. Free to use, change, and share.
+MIT, © 2026 Ben Gordon. Free to use, change, and share. Keep the license and the copyright line with any copy.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.

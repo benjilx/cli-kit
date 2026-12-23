@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 export type LoadingState = 'smooth' | 'fade' | 'water' | 'bricks' | 'snake' | 'train' | 'domino' | 'zip' | 'mow' | 'lights' | 'fuse' | 'almost' | 'pacman' | 'classic' | 'pong' | 'decode' | 'fish' | 'hearts' | 'barcode' | 'battery' | 'disco' | 'bowling' | 'popcorn' | 'volume';
 export type Spinner = 'thinking' | 'searching' | 'reading' | 'writing' | 'installing' | 'compiling' | 'runningTests' | 'retrying' | 'thinkingDeeper' | 'waitingForYou' | 'deploying' | 'planning' | 'randomSelection' | 'streaming' | 'spinningUp' | 'undoing' | 'handingOff' | 'compacting' | 'reviewing' | 'connecting' | 'findingTheBug' | 'rateLimited' | 'done';
 

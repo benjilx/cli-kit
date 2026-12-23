@@ -6,6 +6,9 @@
   "type": "commonjs",
   "main": "index.js",
   "license": "MIT",
+  "author": "Ben Gordon (https://x.com/benjix)",
+  "homepage": "https://github.com/benjilx/cli-kit",
+  "repository": "github:benjilx/cli-kit",
   "bin": {
     "cli-kit": "cli.js"
   },

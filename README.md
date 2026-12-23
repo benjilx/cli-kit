@@ -15,7 +15,9 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 <img src="previews/spinners-2.gif" width="49%" alt="Agent spinners: planning, random selection, streaming, spinning up, undoing, handing off, compacting, reviewing, connecting, finding the bug, rate limited, and done">
 </p>
 
-<p align="center"><img src="previews/toys.gif" width="560" alt="Ten loading states that are two lines tall: jingle bells, hourglass, toy train, pendulum, fidget, snowfall, slinky, reindeer, candy cane, and sleigh"></p>
+<p align="center"><img src="previews/toys.gif" width="560" alt="Ten loading states that are two lines tall: jingle bells, sleigh, toy train, trees, candy cane, snowfall, slinky, reindeer, fidget, and presents"></p>
+
+<p align="center"><img src="previews/tqdm.gif" width="560" alt="Twelve tqdm bars: eighths, arrow, pies, shade, tiles, bubbles, braille, lines, stars, rise, dots, and sticks"></p>
 
 Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), and [23 agent spinners](#23-agent-spinners).
 
@@ -248,7 +250,7 @@ Use the name anywhere above.
 
 ## 10 that are two lines tall
 
-Six for the holidays and four desk toys. Each one is two lines of braille dots, 22 characters wide. Give the name to `track` in Python, Node, or Rust, and it draws both lines and keeps them in place:
+Eight for the holidays and two desk toys. Each one is two lines of braille dots, 22 characters wide. Give the name to `track` in Python, Node, or Rust, and it draws both lines and keeps them in place:
 
 ```python
 from cli_kit import track
@@ -271,15 +273,15 @@ In Node it is `const [top, bottom] = toy('sleigh', done / total)`, and in Rust i
 | Preview | Code |
 | :-- | :-- |
 | <img src="previews/toys/jinglebells.gif" width="320" alt="jinglebells loading state"> | `track(items, 'jinglebells')` |
-| <img src="previews/toys/hourglass.gif" width="320" alt="hourglass loading state"> | `track(items, 'hourglass')` |
+| <img src="previews/toys/sleigh.gif" width="320" alt="sleigh loading state"> | `track(items, 'sleigh')` |
 | <img src="previews/toys/toytrain.gif" width="320" alt="toytrain loading state"> | `track(items, 'toytrain')` |
-| <img src="previews/toys/pendulum.gif" width="320" alt="pendulum loading state"> | `track(items, 'pendulum')` |
-| <img src="previews/toys/fidget.gif" width="320" alt="fidget loading state"> | `track(items, 'fidget')` |
+| <img src="previews/toys/trees.gif" width="320" alt="trees loading state"> | `track(items, 'trees')` |
+| <img src="previews/toys/candycane.gif" width="320" alt="candycane loading state"> | `track(items, 'candycane')` |
 | <img src="previews/toys/snowfall.gif" width="320" alt="snowfall loading state"> | `track(items, 'snowfall')` |
 | <img src="previews/toys/slinky.gif" width="320" alt="slinky loading state"> | `track(items, 'slinky')` |
 | <img src="previews/toys/reindeer.gif" width="320" alt="reindeer loading state"> | `track(items, 'reindeer')` |
-| <img src="previews/toys/candycane.gif" width="320" alt="candycane loading state"> | `track(items, 'candycane')` |
-| <img src="previews/toys/sleigh.gif" width="320" alt="sleigh loading state"> | `track(items, 'sleigh')` |
+| <img src="previews/toys/fidget.gif" width="320" alt="fidget loading state"> | `track(items, 'fidget')` |
+| <img src="previews/toys/presents.gif" width="320" alt="presents loading state"> | `track(items, 'presents')` |
 
 ## 12 tqdm bars
 

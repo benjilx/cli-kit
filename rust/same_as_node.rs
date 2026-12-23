@@ -35,7 +35,7 @@ fn bars_match_node() {
     assert_eq!(hash, NODE, "a bar draws differently from bars.js");
 }
 
-const NODE_TOYS: u64 = 0x67fafdf01ce32f87;
+const NODE_TOYS: u64 = 0x8e16b887801d82f3;
 
 #[test]
 fn toys_match_node() {

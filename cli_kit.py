@@ -272,7 +272,7 @@ def _draw(name):
     return BARS[name] if name in BARS else lambda p, w, f, h: _tq(TQDM[name], p, w)
 
 
-# Ten more that are two lines tall, drawn in braille dots: six for the holidays and four desk toys.
+# Ten more that are two lines tall, drawn in braille dots: eight for the holidays and two desk toys.
 # Every toy is a function (c, p, f, h) that sets dots on c, a strip 44 dots wide and 8 tall (22 characters by 2).
 # A dot is bright, dim, red, yellow, green, or blue. A character has one color, as in a real terminal.
 TOYS = {}
@@ -343,21 +343,12 @@ def jinglebells(c, p, f, h):
 
 
 @_toy
-def hourglass(c, p, f, h):
-    """Five glasses, and the sand runs through one at a time."""
-    for k, cx in enumerate(_FIVE):
-        left = _round(16 * (1 - _clamp(p * 5 - k)))
-        fell = 16 - left
-        for y in (3, 2, 1, 0):
-            n = min(left, 2 * (3 - y) + 1)
-            for j in range(n):
-                c.set(_BRIGHT, cx - (n >> 1) + j, y)
-            left -= n
-        for y in (7, 6, 5, 4):
-            n = min(fell, 2 * (y - 4) + 1)
-            for j in range(n):
-                c.set(_BRIGHT, cx - (n >> 1) + j, y)
-            fell -= n
+def sleigh(c, p, f, h):
+    """Glides across and leaves a track."""
+    x = _round(31 * _ease(p))
+    for i in range(0, x, 2):
+        c.set(_DIM, i, 7)
+    c.art(_BRIGHT, x, _SLEIGH)
 
 
 @_toy
@@ -377,22 +368,29 @@ def toytrain(c, p, f, h):
 
 
 @_toy
-def pendulum(c, p, f, h):
-    """Every pendulum has its own beat, and they all line up at the end."""
-    for i in range(21):
-        c.set(_BRIGHT, 2 + 2 * i, 3.5 + (3.5 * math.sin(_TAU * (p - 1) * (8 + i) * 20 / 21) if p < 1 else .5))
+def trees(c, p, f, h):
+    """Five trees grow one at a time, and each gets its star when it is done."""
+    for k, cx in enumerate(_FIVE):
+        q = _clamp(p * 5 - k)
+        if not q:
+            for dx in (-3, -1, 1, 3):
+                c.set(_DIM, cx + dx, 7)
+            continue
+        n = max(1, _round(q * 7))
+        for j, w in enumerate((1, 3, 5, 3, 5, 7, 1)):
+            if j >= 7 - n:
+                for x in range(w):
+                    c.set(_BRIGHT, cx - (w >> 1) + x, j + 1)
+        if q >= 1:
+            c.set(_BRIGHT, cx, 0)
 
 
 @_toy
-def fidget(c, p, f, h):
-    """Five fidget spinners that slow to a stop."""
-    a0 = -math.pi / 2 - 40.5 + (81 * (p - p * p / 2) if p < 1 else 40.5)
-    for i, cx in enumerate(_FIVE):
-        for k in range(3):
-            a = (-1 if i % 2 else 1) * a0 + k * _TAU / 3
-            c.fill(_BRIGHT, cx + 2.9 * math.cos(a), 3.5 + 2.9 * math.sin(a), .8)
-        c.set(_BRIGHT, cx, 3)
-        c.set(_BRIGHT, cx, 4)
+def candycane(c, p, f, h):
+    """Stripes fill in from the straight end, and the hook comes last."""
+    n, turn = _round(p * len(_CANE)), f // 10 if p < 1 else 0
+    for i, (at, dots) in enumerate(_CANE):
+        c.b[_DIM if i >= n else _RED if (i + turn) % 2 else _BRIGHT][at] |= dots
 
 
 @_toy
@@ -436,20 +434,36 @@ def reindeer(c, p, f, h):
 
 
 @_toy
-def candycane(c, p, f, h):
-    """Stripes fill in from the straight end, and the hook comes last."""
-    n, turn = _round(p * len(_CANE)), f // 10 if p < 1 else 0
-    for i, (at, dots) in enumerate(_CANE):
-        c.b[_DIM if i >= n else _RED if (i + turn) % 2 else _BRIGHT][at] |= dots
+def fidget(c, p, f, h):
+    """Five fidget spinners that slow to a stop."""
+    a0 = -math.pi / 2 - 40.5 + (81 * (p - p * p / 2) if p < 1 else 40.5)
+    for i, cx in enumerate(_FIVE):
+        for k in range(3):
+            a = (-1 if i % 2 else 1) * a0 + k * _TAU / 3
+            c.fill(_BRIGHT, cx + 2.9 * math.cos(a), 3.5 + 2.9 * math.sin(a), .8)
+        c.set(_BRIGHT, cx, 3)
+        c.set(_BRIGHT, cx, 4)
 
 
 @_toy
-def sleigh(c, p, f, h):
-    """Glides across and leaves a track."""
-    x = _round(31 * _ease(p))
-    for i in range(0, x, 2):
-        c.set(_DIM, i, 7)
-    c.art(_BRIGHT, x, _SLEIGH)
+def presents(c, p, f, h):
+    """Five boxes drop in one at a time, and each gets a bow."""
+    for k, cx in enumerate(_FIVE):
+        q = _clamp(p * 5 - k)
+        if not q:
+            for dx in (-3, -1, 1, 3):
+                c.set(_DIM, cx + dx, 7)
+            continue
+        off = -_round(max(0, 1 - q / .7) * 5)
+        for x in range(-3, 4):
+            c.set(_BRIGHT, cx + x, 3 + off)
+            if x:
+                for y in range(4, 8):
+                    c.set(_BRIGHT, cx + x, y + off)
+        if q >= 1:
+            c.set(_BRIGHT, cx - 1, 1)
+            c.set(_BRIGHT, cx + 1, 1)
+            c.set(_BRIGHT, cx, 2)
 
 
 _TONE = (1, 0, 'red', 'yellow', 'green', 'blue')

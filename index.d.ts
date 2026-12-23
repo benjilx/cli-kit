@@ -3,7 +3,7 @@ export type LoadingState = 'smooth' | 'fade' | 'water' | 'bricks' | 'snake' | 't
 export type Spinner = 'thinking' | 'searching' | 'reading' | 'writing' | 'installing' | 'compiling' | 'runningTests' | 'retrying' | 'thinkingDeeper' | 'waitingForYou' | 'deploying' | 'planning' | 'randomSelection' | 'streaming' | 'spinningUp' | 'undoing' | 'handingOff' | 'compacting' | 'reviewing' | 'connecting' | 'findingTheBug' | 'rateLimited' | 'done';
 
 /** Ten that are two lines tall, drawn in braille dots: four for the holidays and six desk toys. */
-export type Toy = 'jinglebells' | 'hourglass' | 'toytrain' | 'pendulum' | 'fidget' | 'snowfall' | 'slinky' | 'reindeer' | 'candycane' | 'sleigh';
+export type Toy = 'jinglebells' | 'sleigh' | 'toytrain' | 'trees' | 'candycane' | 'snowfall' | 'slinky' | 'reindeer' | 'fidget' | 'presents'
 
 /** Twelve bars that are plain tqdm strings: tqdm(items, ascii=TQDM.stars). */
 export type TqdmBar = 'eighths' | 'arrow' | 'pies' | 'shade' | 'tiles' | 'bubbles' | 'braille' | 'lines' | 'stars' | 'rise' | 'dots' | 'sticks';

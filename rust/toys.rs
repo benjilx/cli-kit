@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// Ten loading states that are two lines tall, drawn in braille dots: six for the holidays and four desk toys.
+// Ten loading states that are two lines tall, drawn in braille dots: eight for the holidays and two desk toys.
 // Every toy sets dots on a strip 44 dots wide and 8 tall (22 characters by 2).
 // A dot is bright, dim, red, yellow, green, or blue. A character has one color, as in a real terminal.
 use std::f64::consts::PI;
 
 /// The ten two-line loading states.
-pub const TOYS: [&str; 10] = ["jinglebells", "hourglass", "toytrain", "pendulum", "fidget", "snowfall", "slinky", "reindeer", "candycane", "sleigh"];
+pub const TOYS: [&str; 10] = ["jinglebells", "sleigh", "toytrain", "trees", "candycane", "snowfall", "slinky", "reindeer", "fidget", "presents"];
 
 const TAU: f64 = PI * 2.0;
 const BRIGHT: usize = 0;
@@ -88,34 +88,6 @@ fn draw(c: &mut Strip, name: &str, p: f64, f: i64, h: f64) -> bool {
                 let (bx, by) = (x + 5.5 * a.sin(), 5.5 * a.cos());
                 c.line(DIM, x, 1.0, bx, by - 2.0);
                 c.fill(BRIGHT, bx, by, 1.5);
-            }
-        }
-        // five glasses, and the sand runs through one at a time
-        "hourglass" => {
-            for (k, cx) in FIVE.into_iter().enumerate() {
-                let mut left = rnd(16.0 * (1.0 - clamp(p * 5.0 - k as f64)));
-                let mut fell = 16 - left;
-                for y in (0..4).rev() {
-                    let n = left.min(2 * (3 - y) + 1);
-                    for j in 0..n {
-                        c.set(BRIGHT, cx - (n >> 1) as f64 + j as f64, y as f64);
-                    }
-                    left -= n;
-                }
-                for y in (4..8).rev() {
-                    let n = fell.min(2 * (y - 4) + 1);
-                    for j in 0..n {
-                        c.set(BRIGHT, cx - (n >> 1) as f64 + j as f64, y as f64);
-                    }
-                    fell -= n;
-                }
-            }
-        }
-        // every pendulum has its own beat, and they all line up at the end
-        "pendulum" => {
-            for i in 0..21 {
-                let y = if p < 1.0 { 3.5 * (TAU * (p - 1.0) * (8 + i) as f64 * 20.0 / 21.0).sin() } else { 0.5 };
-                c.set(BRIGHT, (2 + 2 * i) as f64, 3.5 + y);
             }
         }
         // three cars and an engine pull in, with smoke over the cars
@@ -206,6 +178,55 @@ fn draw(c: &mut Strip, name: &str, p: f64, f: i64, h: f64) -> bool {
                 c.set(DIM, i as f64, 7.0);
             }
             c.art(BRIGHT, x, &SLEIGH);
+        }
+        // five boxes drop in one at a time, and each gets a bow
+        "presents" => {
+            for (k, cx) in FIVE.into_iter().enumerate() {
+                let q = clamp(p * 5.0 - k as f64);
+                if q == 0.0 {
+                    for dx in [-3.0, -1.0, 1.0, 3.0] {
+                        c.set(DIM, cx + dx, 7.0);
+                    }
+                    continue;
+                }
+                let off = -(rnd((1.0 - q / 0.7).max(0.0) * 5.0) as f64);
+                for x in -3..=3 {
+                    c.set(BRIGHT, cx + x as f64, 3.0 + off);
+                    if x != 0 {
+                        for y in 4..8 {
+                            c.set(BRIGHT, cx + x as f64, y as f64 + off);
+                        }
+                    }
+                }
+                if q >= 1.0 {
+                    c.set(BRIGHT, cx - 1.0, 1.0);
+                    c.set(BRIGHT, cx + 1.0, 1.0);
+                    c.set(BRIGHT, cx, 2.0);
+                }
+            }
+        }
+        // five trees grow one at a time, and each gets its star when it is done
+        "trees" => {
+            for (k, cx) in FIVE.into_iter().enumerate() {
+                let q = clamp(p * 5.0 - k as f64);
+                if q == 0.0 {
+                    for dx in [-3.0, -1.0, 1.0, 3.0] {
+                        c.set(DIM, cx + dx, 7.0);
+                    }
+                    continue;
+                }
+                let n = rnd(q * 7.0).max(1);
+                for (j, w) in [1i64, 3, 5, 3, 5, 7, 1].into_iter().enumerate() {
+                    if j as i64 >= 7 - n {
+                        for x in 0..w {
+                            c.set(BRIGHT, cx - (w >> 1) as f64 + x as f64, (j + 1) as f64);
+                        }
+                    }
+                }
+                if q >= 1.0 {
+                    c.set(BRIGHT, cx, 0.0);
+                }
+            }
         }
         _ => return false,
     }

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cli-kit"
-version = "1.0.0"
-description = "24 loading states and 23 agent spinners made only of typed characters"
+version = "1.2.0"
+description = "24 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters"
 readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "MIT"}

@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-24 loading states and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Plop, and shell scripts.
+24 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -15,7 +15,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 <img src="previews/spinners-2.gif" width="49%" alt="Agent spinners: planning, random selection, streaming, spinning up, undoing, handing off, compacting, reviewing, connecting, finding the bug, rate limited, and done">
 </p>
 
-Browse them one by one: [24 loading states](#24-loading-states) and [23 agent spinners](#23-agent-spinners).
+Browse them one by one: [24 loading states](#24-loading-states), [12 tqdm bars](#12-tqdm-bars), and [23 agent spinners](#23-agent-spinners).
 
 ## Watch them
 
@@ -25,7 +25,7 @@ cd cli-kit
 python3 cli_kit.py
 ```
 
-`python3 cli_kit.py spinners` shows the spinners, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js` and `node spinners.js`. Press Ctrl-C to stop.
+`python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js` and `node spinners.js`. Press Ctrl-C to stop.
 
 ## Python
 
@@ -44,6 +44,26 @@ from cli_kit import tqdm
 
 for x in tqdm(items, style='hearts'):
     work(x)
+```
+
+**12 bars that are plain tqdm.** These don't need this kit at all. Each one is a string that tqdm already accepts, so you can copy it from the [list](#12-tqdm-bars):
+
+```python
+from tqdm import tqdm
+
+for x in tqdm(items, ascii='☆★'):
+    work(x)
+```
+
+Or use the name, and mix them with everything else here:
+
+```python
+from cli_kit import tqdm, TQDM
+
+for x in tqdm(items, style='stars'):
+    work(x)
+
+TQDM['stars']   # '☆★'
 ```
 
 **Without tqdm:**
@@ -195,6 +215,25 @@ Use the name anywhere above.
 | <img src="previews/bars/bowling.gif" width="320" alt="bowling loading state"> | `bar('bowling', progress)` |
 | <img src="previews/bars/popcorn.gif" width="320" alt="popcorn loading state"> | `bar('popcorn', progress)` |
 | <img src="previews/bars/volume.gif" width="320" alt="volume loading state"> | `bar('volume', progress)` |
+
+## 12 tqdm bars
+
+Copy the string into tqdm's own `ascii`, or use the name anywhere above, such as `tqdm(items, style='stars')`, `track(items, 'stars')`, and `bar('stars', progress)`. In each string the first character is empty, the last one is full, and the ones between are the steps of the leading edge, which is tqdm's own rule.
+
+| Preview | Name | In tqdm |
+| :-- | :-- | :-- |
+| <img src="previews/tqdm/eighths.gif" width="320" alt="eighths tqdm bar"> | `eighths` | `ascii=' ▏▎▍▌▋▊▉█'` |
+| <img src="previews/tqdm/arrow.gif" width="320" alt="arrow tqdm bar"> | `arrow` | `ascii=' >='` |
+| <img src="previews/tqdm/pies.gif" width="320" alt="pies tqdm bar"> | `pies` | `ascii='○◔◑◕●'` |
+| <img src="previews/tqdm/shade.gif" width="320" alt="shade tqdm bar"> | `shade` | `ascii=' ░▒▓█'` |
+| <img src="previews/tqdm/tiles.gif" width="320" alt="tiles tqdm bar"> | `tiles` | `ascii='▱▰'` |
+| <img src="previews/tqdm/bubbles.gif" width="320" alt="bubbles tqdm bar"> | `bubbles` | `ascii=' .oO@'` |
+| <img src="previews/tqdm/braille.gif" width="320" alt="braille tqdm bar"> | `braille` | `ascii=' ⠁⠃⠇⡇⣇⣧⣷⣿'` |
+| <img src="previews/tqdm/lines.gif" width="320" alt="lines tqdm bar"> | `lines` | `ascii='-=≡'` |
+| <img src="previews/tqdm/stars.gif" width="320" alt="stars tqdm bar"> | `stars` | `ascii='☆★'` |
+| <img src="previews/tqdm/rise.gif" width="320" alt="rise tqdm bar"> | `rise` | `ascii=' ▁▂▃▄▅▆▇█'` |
+| <img src="previews/tqdm/dots.gif" width="320" alt="dots tqdm bar"> | `dots` | `ascii='·•●'` |
+| <img src="previews/tqdm/sticks.gif" width="320" alt="sticks tqdm bar"> | `sticks` | `ascii='_/\|'` |
 
 ## 23 agent spinners
 

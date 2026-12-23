@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-"""24 loading states and 23 agent spinners, made only of typed characters. Nothing to install besides Python 3.8.
+"""24 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters. Nothing to install besides Python 3.8.
 
 Watch them:        python3 cli_kit.py
 Watch one:         python3 cli_kit.py hearts
@@ -11,6 +11,7 @@ In your code:
     from cli_kit import track, tqdm, bar, spin
     for x in track(items, 'hearts'): ...
     for x in tqdm(items, style='hearts'): ...      # needs tqdm
+    for x in tqdm(items, style='stars'): ...       # one of the 12 plain tqdm bars, see TQDM
     with spin('searching', 'the docs'): ...
 """
 import math
@@ -22,7 +23,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'SPINNERS', 'bar', 'spin', 'track', 'tqdm']
+__all__ = ['BARS', 'TQDM', 'SPINNERS', 'bar', 'spin', 'track', 'tqdm']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -251,6 +252,24 @@ def volume(p, w, f, h):
 
 
 # name: (what it says, milliseconds per frame, frames)
+# Twelve more that are plain tqdm: each is a string you can hand to tqdm yourself, tqdm(items, ascii=' >=').
+# The first character is empty, the last one is full, and the ones between are the steps of the leading edge.
+TQDM = {'eighths': ' ▏▎▍▌▋▊▉█', 'arrow': ' >=', 'pies': '○◔◑◕●', 'shade': ' ░▒▓█', 'tiles': '▱▰', 'bubbles': ' .oO@', 'braille': ' ⠁⠃⠇⡇⣇⣧⣷⣿', 'lines': '-=≡', 'stars': '☆★', 'rise': ' ▁▂▃▄▅▆▇█', 'dots': '·•●', 'sticks': '_/|'}
+
+
+def _tq(chars, p, w):
+    """tqdm's own rule for drawing a bar from one of those strings (Bar.__format__ in tqdm/std.py)."""
+    ns = len(chars) - 1
+    full, part = divmod(int(p * w * ns), ns)
+    if full >= w:
+        return [(chars[ns] * w, 1)]
+    return [(chars[ns] * full + (chars[part] if part else ''), 1), (chars[0] * (w - full - (1 if part else 0)), 0)]
+
+
+def _draw(name):
+    return BARS[name] if name in BARS else lambda p, w, f, h: _tq(TQDM[name], p, w)
+
+
 SPINNERS = {
     'thinking': ('Thinking', 200, ["◌", "○", "◎", "◉", "◉", "◎", "○", "◌"]),
     'searching': ('Searching', 100, ["●···", "·●··", "··●·", "···●", "···●", "··●·", "·●··", "●···"]),
@@ -277,9 +296,12 @@ SPINNERS = {
     'done': ('Done', 1000, ["✔"]),
 }
 
+_ALL = dict(BARS, **TQDM)
+
+
 def _check(name, table):
     if name not in table:
-        raise ValueError('No {} called "{}". Try one of these: {}'.format('loading state' if table is BARS else 'spinner', name, ', '.join(table)))
+        raise ValueError('No {} called "{}". Try one of these: {}'.format('loading state' if table is not SPINNERS else 'spinner', name, ', '.join(table)))
 
 
 def _tick():
@@ -292,8 +314,8 @@ def _live(out):
 
 def bar(name, progress, width=26, tick=None, after=0, color=True):
     """One bar as text. progress goes from 0 to 1."""
-    _check(name, BARS)
-    pieces = BARS[name](max(0, min(1, progress)), width, _tick() if tick is None else tick, after)
+    _check(name, _ALL)
+    pieces = _draw(name)(max(0, min(1, progress)), width, _tick() if tick is None else tick, after)
     if not color:
         return ''.join(s for s, _ in pieces)
     return ''.join('\x1b[31m' + s + '\x1b[39m' if on == 'red' else s if on else '\x1b[2m' + s + '\x1b[22m' for s, on in pieces if s)
@@ -345,7 +367,7 @@ class spin:
 
 def track(items, name='classic', total=None, width=26, out=None):
     """Loops over items and draws a bar while it goes:  for x in track(items, 'hearts'): ..."""
-    _check(name, BARS)
+    _check(name, _ALL)
     out = out or sys.stderr
     if total is None:
         items = items if hasattr(items, '__len__') else list(items)
@@ -382,7 +404,10 @@ def tqdm(*args, **kwargs):
     except ImportError:
         raise ImportError('This one needs tqdm:  pip install tqdm') from None
     name, width = kwargs.pop('style', 'classic'), kwargs.pop('width', 26)
-    _check(name, BARS)
+    _check(name, _ALL)
+    if name in TQDM:  # tqdm draws these itself
+        kwargs.setdefault('ascii', TQDM[name])
+        return real(*args, **kwargs)
 
     class Styled(real):
         def __str__(self):
@@ -400,11 +425,12 @@ def tqdm(*args, **kwargs):
 
 
 # seconds for one run, and how far along it is at the start
-_RUN = dict(smooth=(12, .50), fade=(4, .30), water=(12, .44), bricks=(12, .36), snake=(6, .52), train=(6, .60), domino=(4, .42), zip=(6, .30), mow=(6, .24), lights=(12, .62), fuse=(12, .46), almost=(12, .56), pacman=(12, .42), classic=(12, .30), pong=(12, .36), decode=(6, .40), fish=(12, .52), hearts=(6, .48), barcode=(6, .42), battery=(6, .56), disco=(12, .60), bowling=(4, .34), popcorn=(6, .30), volume=(4, .50))
+_RUN = dict(smooth=(12, .50), fade=(4, .30), water=(12, .44), bricks=(12, .36), snake=(6, .52), train=(6, .60), domino=(4, .42), zip=(6, .30), mow=(6, .24), lights=(12, .62), fuse=(12, .46), almost=(12, .56), pacman=(12, .42), classic=(12, .30), pong=(12, .36), decode=(6, .40), fish=(12, .52), hearts=(6, .48), barcode=(6, .42), battery=(6, .56), disco=(12, .60), bowling=(4, .34), popcorn=(6, .30), volume=(4, .50),
+            eighths=(12, .52), arrow=(6, .30), pies=(12, .62), shade=(4, .44), tiles=(12, .36), bubbles=(6, .56), braille=(12, .24), lines=(4, .70), stars=(12, .48), rise=(6, .40), dots=(12, .66), sticks=(4, .20))
 
 
 def _row(name, t):
-    if name in BARS:
+    if name in _ALL:
         secs, off = _RUN[name]
         u = (t / secs + off) % 1
         p = min(1, u / .86)
@@ -463,8 +489,8 @@ def _run(args):
 def _print(args):
     try:
         text = bar(args[0], float(args[1].rstrip('%')) / 100, int(args[2]) if len(args) > 2 else 26)
-    except (IndexError, ValueError):
-        print('Like this:  cli-kit bar hearts 40\nLoading states: ' + ', '.join(BARS))
+    except (IndexError, ValueError, KeyError):
+        print('Like this:  cli-kit bar hearts 40\nLoading states: ' + ', '.join(_ALL))
         return 1
     print(text)
     return 0
@@ -481,11 +507,11 @@ def main():
         return _run(args[1:])
     if args[:1] == ['bar']:
         return _print(args[1:])
-    if not args or args[0] in ('bars', 'spinners'):
-        _watch(list(SPINNERS if args[:1] == ['spinners'] else BARS))
+    if not args or args[0] in ('bars', 'spinners', 'tqdm'):
+        _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else BARS))
         return 0
-    if args[0] not in BARS and args[0] not in SPINNERS:
-        print('Nothing called "{}".\nLoading states: {}\nSpinners: {}'.format(args[0], ', '.join(BARS), ', '.join(SPINNERS)))
+    if args[0] not in _ALL and args[0] not in SPINNERS:
+        print('Nothing called "{}".\nLoading states: {}\nSpinners: {}'.format(args[0], ', '.join(_ALL), ', '.join(SPINNERS)))
         return 1
     _watch([args[0]])
     return 0

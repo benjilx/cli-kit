@@ -1,8 +1,8 @@
 {
   "name": "cli-kit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "24 loading states and 23 agent spinners made only of typed characters",
+  "description": "24 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters",
   "type": "commonjs",
   "main": "index.js",
   "license": "MIT",

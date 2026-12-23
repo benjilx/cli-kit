@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// Twenty-four loading states made only of typed characters.
+// Twenty-four loading states, and twelve tqdm bars, made only of typed characters.
 // Watch them:  node bars.js
 // Watch one:   node bars.js hearts
+// Twelve more: node bars.js tqdm      (plain tqdm bars, see TQDM below)
 // Use one:     const { bar } = require('./bars.js'); process.stdout.write('\r' + bar('hearts', done / total))
 //
 // Every bar is a function (p, w, f, h) that returns pieces of text: [text, 1] is bright, [text, 0] is dim, [text, 'red'] is red.
@@ -66,18 +67,26 @@
     volume(p, w) { const x = Math.round(p * w); let s = ''; for (let i = 0; i < w; i++) s += '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(i / w * 8))]; return [[s.slice(0, x), 1], [s.slice(x), 0]]; },
   };
 
+  // Twelve more that are plain tqdm: each is a string you can hand to tqdm yourself, tqdm(items, ascii=' >=').
+  // The first character is empty, the last one is full, and the ones between are the steps of the leading edge.
+  const TQDM = { eighths: ' ▏▎▍▌▋▊▉█', arrow: ' >=', pies: '○◔◑◕●', shade: ' ░▒▓█', tiles: '▱▰', bubbles: ' .oO@', braille: ' ⠁⠃⠇⡇⣇⣧⣷⣿', lines: '-=≡', stars: '☆★', rise: ' ▁▂▃▄▅▆▇█', dots: '·•●', sticks: '_/|' };
+  // tqdm's own rule for drawing a bar from one of those strings (Bar.__format__ in tqdm/std.py)
+  const tq = (set, p, w) => { const cs = [...set], ns = cs.length - 1, v = Math.floor(p * w * ns), full = Math.floor(v / ns), part = v % ns; return full < w ? [[rep(cs[ns], full) + (part ? cs[part] : ''), 1], [rep(cs[0], w - full - (part ? 1 : 0)), 0]] : [[rep(cs[ns], w), 1]]; };
+  const draw = name => BARS[name] || (TQDM[name] && ((p, w) => tq(TQDM[name], p, w)));
+
   // one bar as a string, ready to print
-  const bar = (name, p, w = 26, f = Math.floor(Date.now() / 1000 * 30), h = 0) => BARS[name](Math.max(0, Math.min(1, p)), w, f, h).map(([s, on]) => (!s ? '' : on === 'red' ? `\x1b[31m${s}\x1b[39m` : on ? s : `\x1b[2m${s}\x1b[22m`)).join('');
+  const bar = (name, p, w = 26, f = Math.floor(Date.now() / 1000 * 30), h = 0) => draw(name)(Math.max(0, Math.min(1, p)), w, f, h).map(([s, on]) => (!s ? '' : on === 'red' ? `\x1b[31m${s}\x1b[39m` : on ? s : `\x1b[2m${s}\x1b[22m`)).join('');
 
   // the timing used in the videos: seconds for one run, and how far along it is at the start
   const RUN = { smooth: [12, .50], fade: [4, .30], water: [12, .44], bricks: [12, .36], snake: [6, .52], train: [6, .60], domino: [4, .42], zip: [6, .30], mow: [6, .24], lights: [12, .62], fuse: [12, .46], almost: [12, .56],
-    pacman: [12, .42], classic: [12, .30], pong: [12, .36], decode: [6, .40], fish: [12, .52], hearts: [6, .48], barcode: [6, .42], battery: [6, .56], disco: [12, .60], bowling: [4, .34], popcorn: [6, .30], volume: [4, .50] };
+    pacman: [12, .42], classic: [12, .30], pong: [12, .36], decode: [6, .40], fish: [12, .52], hearts: [6, .48], barcode: [6, .42], battery: [6, .56], disco: [12, .60], bowling: [4, .34], popcorn: [6, .30], volume: [4, .50],
+    eighths: [12, .52], arrow: [6, .30], pies: [12, .62], shade: [4, .44], tiles: [12, .36], bubbles: [6, .56], braille: [12, .24], lines: [4, .70], stars: [12, .48], rise: [6, .40], dots: [12, .66], sticks: [4, .20] };
   const at = (name, t) => { const [secs, off] = RUN[name], u = (t / secs + off) % 1; return { p: Math.min(1, u / .86), h: Math.max(0, (u - .86) / .14) }; };
 
   // loops over items and draws a bar while it goes:  for await (const x of track(items, 'hearts')) ...
   async function* track(items, name = 'classic', width = 26) {
     const list = Array.isArray(items) ? items : [...items], out = process.stderr;
-    if (!BARS[name]) throw new Error(`No loading state called "${name}". Try one of these: ${Object.keys(BARS).join(', ')}`);
+    if (!draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(TQDM)].join(', ')}`);
     if (!out.isTTY) { yield* list; return; }
     const show = n => { const p = list.length ? n / list.length : 1; out.write(`\r\x1b[2K${bar(name, p, width)} ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`); };
     const quit = () => { out.write('\n\x1b[?25h'); process.removeListener('SIGINT', quit); if (!process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT'); };
@@ -85,21 +94,22 @@
     try { for (const x of list) { yield x; show(++n); } } finally { process.removeListener('SIGINT', quit); out.write('\n\x1b[?25h'); }
   }
 
-  root.BARS = BARS; root.BAR_RUN = RUN; root.barAt = at;
+  root.BARS = BARS; root.TQDM = TQDM; root.BAR_RUN = RUN; root.barAt = at;
   if (typeof module !== 'undefined') {
-    module.exports = { BARS, bar, track };
+    module.exports = { BARS, TQDM, bar, track };
     if (require.main === module) {
-      const all = Object.keys(BARS), pick = process.argv[2], out = process.stdout;
-      if (pick && !BARS[pick]) { console.log(`No bar called "${pick}". Try one of these:\n${all.join(', ')}`); process.exit(1); }
+      const set = process.argv[2] === 'tqdm', all = Object.keys(set ? TQDM : BARS), pick = set ? '' : process.argv[2], out = process.stdout;
+      if (pick && !draw(pick)) { console.log(`No bar called "${pick}". Try one of these:\n${[...all, ...Object.keys(TQDM)].join(', ')}`); process.exit(1); }
       const row = (n, t) => { const { p, h } = at(n, t); return `${n.padEnd(8)} ${bar(n, p, 26, Math.floor(t * 30), h)} ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`; };
       // all 24 side by side or in one tall column if they fit, otherwise twelve at a time
       const page = t => {
         if (pick) return [row(pick, t)];
+        if (set) return all.map(n => row(n, t));
         if ((out.columns || 80) >= 85) return all.slice(0, 12).map((n, i) => row(n, t) + '    ' + row(all[i + 12], t));
         if ((out.rows || 24) >= 27) return all.map(n => row(n, t));
         const from = Math.floor(t / 12) % 2 * 12; return all.slice(from, from + 12).map(n => row(n, t));
       };
-      if (!out.isTTY) { console.log(all.map(n => row(n, 0)).join('\n')); process.exit(0); }
+      if (!out.isTTY) { console.log((pick ? [pick] : all).map(n => row(n, 0)).join('\n')); process.exit(0); }
       const t0 = Date.now(); let up = 0;
       const show = () => { const lines = page((Date.now() - t0) / 1000); out.write((up ? `\x1b[${up}A\r` : '\n') + lines.map(l => l + '\x1b[K\n').join('') + '\x1b[J'); up = lines.length; };
       out.write('\x1b[?25l'); show(); const id = setInterval(show, 1000 / 30);

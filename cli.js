@@ -2,16 +2,18 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 // npx github:benjilx/cli-kit            the loading states
 // npx github:benjilx/cli-kit spinners   the agent spinners
+// npx github:benjilx/cli-kit tqdm       the twelve tqdm bars
 // npx github:benjilx/cli-kit hearts     just one
 // cli-kit run installing -- npm install   a spinner while a command runs
 // cli-kit bar hearts 40                   one bar at 40%, for shell scripts
-const { BARS, bar } = require('./bars.js');
+const { BARS, TQDM, bar } = require('./bars.js');
+const known = n => BARS[n] || TQDM[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
 const { spinners, spin } = require('./spinners.js');
 const { spawn } = require('child_process');
 
 const [name, a, b, ...more] = process.argv.slice(2);
 if (name === 'bar') {
-  if (!BARS[a] || isNaN(parseFloat(b))) { console.log(`Like this:  cli-kit bar hearts 40\nLoading states: ${Object.keys(BARS).join(', ')}`); process.exit(1); }
+  if (!known(a) || isNaN(parseFloat(b))) { console.log(`Like this:  cli-kit bar hearts 40\nLoading states: ${names}`); process.exit(1); }
   console.log(bar(a, parseFloat(b) / 100, Number(more[0]) || 26));
   process.exit(0);
 }
@@ -29,8 +31,8 @@ if (name === 'run') {
   return;
 }
 const all = !name || name === 'bars' || name === 'spinners';
-if (!all && !BARS[name] && !spinners[name]) {
-  console.log(`Nothing called "${name}".\nLoading states: ${Object.keys(BARS).join(', ')}\nSpinners: ${Object.keys(spinners).join(', ')}`);
+if (!all && name !== 'tqdm' && !known(name) && !spinners[name]) {
+  console.log(`Nothing called "${name}".\nLoading states: ${names}\nSpinners: ${Object.keys(spinners).join(', ')}`);
   process.exit(1);
 }
 const file = name === 'spinners' || spinners[name] ? 'spinners.js' : 'bars.js';

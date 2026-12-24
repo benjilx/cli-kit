@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-34 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, and git log as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states (10 of them animals), 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, and ping as a heart monitor. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -16,6 +16,8 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 <img src="previews/spinners-1.gif" width="49%" alt="Agent spinners: thinking, searching, reading, writing, installing, compiling, running tests, retrying, thinking deeper, waiting for you, deploying, and done">
 <img src="previews/spinners-2.gif" width="49%" alt="Agent spinners: planning, random selection, streaming, spinning up, undoing, handing off, compacting, reviewing, connecting, finding the bug, rate limited, and done">
 </p>
+
+<p align="center"><img src="previews/zoo.gif" width="560" alt="Ten animal loading states: bunny, worm, frog, lizard, spider, ducks, snail, bat, mouse, and crab"></p>
 
 <p align="center"><img src="previews/toys.gif" width="560" alt="Ten loading states that are two lines tall: jingle bells, sleigh, toy train, trees, candy cane, snowfall, slinky, reindeer, fidget, and presents"></p>
 
@@ -35,7 +37,7 @@ cd cli-kit
 python3 cli_kit.py
 ```
 
-`python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, `python3 cli_kit.py toys` shows the two-line ones, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js`, `node toys.js`, and `node spinners.js`. Got Rust? Use `cargo run --example watch`. Press Ctrl-C to stop.
+`python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, `python3 cli_kit.py zoo` shows the animals, `python3 cli_kit.py toys` shows the two-line ones, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js`, `node toys.js`, and `node spinners.js`. Got Rust? Use `cargo run --example watch`. Press Ctrl-C to stop.
 
 ## Python
 

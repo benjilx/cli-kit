@@ -65,25 +65,33 @@
 
     const paint = (text, code) => (color && code && text ? `\x1b[${code}m${text}\x1b[0m` : text);
     const tone = lane => `38;5;${COLORS[lane % COLORS.length]}`;
-    const tx = Math.max(10, 3 * most + 1), room = width - 9 - tx, out = [''];
+    // nothing runs past the window: a narrow one loses the short code first, then the text, then the right side of the map
+    const tx = Math.max(10, 3 * most + 1), code = width - 9 - tx >= 12, room = Math.max(0, code ? width - 9 - tx : width - tx), out = [''];
     for (const [cells, station] of rows) {
       let line = '';
-      for (let x = 0; x < tx; x++) {
+      for (let x = 0; x < Math.min(tx, width); x++) {
         if (station && x === 1 + 3 * station[0]) line += station[1] ? '◉' : paint('●', tone(station[0]));
         else if (cells[x]) line += paint(BOX[cells[x][0]], tone(cells[x][1]));
         else line += ' ';
       }
-      if (station) {
+      if (station && room >= 2) {
         const [h, , full, refs] = commits[station[2]];
         let subject = Array.from(full), here = refs.split(',').some(r => r.trim().split(' ')[0] === 'HEAD') ? '  ← you are here' : '';
         if (wide(subject) + here.length > room && room - here.length < 12) here = '';
         if (wide(subject) + here.length > room) { while (subject.length && wide(subject) + here.length > room - 1) subject.pop(); subject.push('…'); }
         line += paint(subject.join(''), station[1] ? '2' : '') + paint(here, tone(station[0]));
-        line += ' '.repeat(Math.max(2, width - 7 - tx - wide(subject) - here.length)) + paint(h.slice(0, 7), '2');
+        if (code) line += ' '.repeat(Math.max(2, width - 7 - tx - wide(subject) - here.length)) + paint(h.slice(0, 7), '2');
       }
       out.push(line.trimEnd());
     }
-    if (names.length) { out.push(''); out.push(' ' + names.slice(0, 6).map(([l, n]) => paint('●', tone(l)) + ' ' + n).join('   ')); }
+    let legend = '', used = 0;
+    for (const [l, n] of names.slice(0, 6)) {
+      const w = wide(Array.from(n));
+      if (used + 3 + w + (legend ? 2 : 0) > width) break;
+      legend += (legend ? '   ' : ' ') + paint('●', tone(l)) + ' ' + n;
+      used += 3 + w + (used ? 2 : 0);
+    }
+    if (legend) out.push('', legend);
     return out;
   }
 
@@ -101,7 +109,7 @@
     const out = process.stdout, tty = !!out.isTTY;
     const count = /^\d+$/.test(args[0] || '') ? Number(args[0]) : Math.max(5, Math.min(20, Math.floor(((out.rows || 24) - 4) / 2)));
     let lines;
-    try { lines = subway(count, { color: tty && !process.env.NO_COLOR, width: Math.max(40, Math.min(72, out.columns || 80)) }); }
+    try { lines = subway(count, { color: tty && !process.env.NO_COLOR, width: Math.max(20, Math.min(72, out.columns || 80)) }); }
     catch (e) { console.log('Run this inside a git project that has commits.'); return 1; }
     if (lines === null) {
       console.log("More than 8 branches run side by side here, so this is git's own drawing:\n");

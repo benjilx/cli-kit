@@ -234,7 +234,7 @@ It reads the history with `git log` and changes nothing. The newest commit is on
 
 In your own code it gives the lines back: `subway(12)` in Python (`from cli_kit import subway`) and in Node (`const { subway } = require('cli-kit')`).
 
-Good to know: it draws up to 8 branches side by side. With more than that it shows git's own `git log --graph` and says so.
+Good to know: it draws up to 8 branches side by side. With more than that it shows git's own `git log --graph` and says so. In a narrow window it drops the short code on the right first, then shortens the text, so nothing runs past the edge.
 
 ## 24 loading states
 

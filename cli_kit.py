@@ -846,19 +846,21 @@ def _subway_draw(commits, color=False, width=72):
     def tone(lane):
         return '38;5;{}'.format(_SUBWAY_COLORS[lane % len(_SUBWAY_COLORS)])
 
+    # nothing runs past the window: a narrow one loses the short code first, then the text, then the right side of the map
     tx = max(10, 3 * most + 1)
-    room = width - 9 - tx
+    code = width - 9 - tx >= 12
+    room = max(0, width - 9 - tx if code else width - tx)
     out = ['']
     for cells, station in rows:
         line = ''
-        for x in range(tx):
+        for x in range(min(tx, width)):
             if station and x == 1 + 3 * station[0]:
                 line += paint('◉', '') if station[1] else paint('●', tone(station[0]))
             elif x in cells:
                 line += paint(_SUBWAY_BOX[cells[x][0]], tone(cells[x][1]))
             else:
                 line += ' '
-        if station:
+        if station and room >= 2:
             h, parents, subject, refs = commits[station[2]]
             here = '  ← you are here' if ('HEAD' in [r.strip().split(' ')[0] for r in refs.split(',')]) else ''
             if _subway_wide(subject) + len(here) > room and room - len(here) < 12:
@@ -868,11 +870,17 @@ def _subway_draw(commits, color=False, width=72):
                     subject = subject[:-1]
                 subject += '…'
             line += paint(subject, '2' if station[1] else '') + paint(here, tone(station[0]))
-            line += ' ' * max(2, width - 7 - tx - _subway_wide(subject) - len(here)) + paint(h[:7], '2')
+            if code:
+                line += ' ' * max(2, width - 7 - tx - _subway_wide(subject) - len(here)) + paint(h[:7], '2')
         out.append(line.rstrip())
-    if names:
-        out.append('')
-        out.append(' ' + '   '.join(paint('●', tone(l)) + ' ' + n for l, n in names[:6]))
+    legend, used = '', 0
+    for l, n in names[:6]:
+        if used + 3 + _subway_wide(n) + (2 if legend else 0) > width:
+            break
+        legend += ('   ' if legend else ' ') + paint('●', tone(l)) + ' ' + n
+        used += 3 + _subway_wide(n) + (2 if used else 0)
+    if legend:
+        out += ['', legend]
     return out
 
 
@@ -899,7 +907,7 @@ def _subway(args):
     count = int(args[0]) if args and args[0].isdigit() else max(5, min(20, (size.lines - 4) // 2))
     tty = bool(getattr(sys.stdout, 'isatty', lambda: False)())
     try:
-        lines = subway(count, None, tty and not os.environ.get('NO_COLOR'), max(40, min(72, size.columns)))
+        lines = subway(count, None, tty and not os.environ.get('NO_COLOR'), max(20, min(72, size.columns)))
     except (RuntimeError, OSError):
         print('Run this inside a git project that has commits.')
         return 1

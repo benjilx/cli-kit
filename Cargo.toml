@@ -1,6 +1,6 @@
 [package]
 name = "cli-kit"
-version = "1.5.0"
+version = "1.5.1"
 edition = "2021"
 rust-version = "1.70"
 description = "34 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters"

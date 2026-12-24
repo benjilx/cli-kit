@@ -1672,8 +1672,12 @@ def _wx_kind(code):
     return 'storm'
 
 
+_WX_STATES = dict(p.replace('_', ' ').split(':') for p in 'AL:Alabama AK:Alaska AZ:Arizona AR:Arkansas CA:California CO:Colorado CT:Connecticut DE:Delaware FL:Florida GA:Georgia HI:Hawaii ID:Idaho IL:Illinois IN:Indiana IA:Iowa KS:Kansas KY:Kentucky LA:Louisiana ME:Maine MD:Maryland MA:Massachusetts MI:Michigan MN:Minnesota MS:Mississippi MO:Missouri MT:Montana NE:Nebraska NV:Nevada NH:New_Hampshire NJ:New_Jersey NM:New_Mexico NY:New_York NC:North_Carolina ND:North_Dakota OH:Ohio OK:Oklahoma OR:Oregon PA:Pennsylvania RI:Rhode_Island SC:South_Carolina SD:South_Dakota TN:Tennessee TX:Texas UT:Utah VT:Vermont VA:Virginia WA:Washington WV:West_Virginia WI:Wisconsin WY:Wyoming DC:District_of_Columbia'.split(' '))
+
+
 def _wx_look(place):
-    """The reading for a place by name, from open-meteo.com. Only the place name is sent."""
+    """The reading for a place by name, from open-meteo.com. Only the place name is sent.
+    "paris, texas" or "portland maine": the words after the name pick the state or the country."""
     import json
     import urllib.parse
     import urllib.request
@@ -1681,7 +1685,28 @@ def _wx_look(place):
     def get(url):
         with urllib.request.urlopen(url, timeout=10) as res:
             return json.loads(res.read().decode('utf-8'))
-    found = get('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + urllib.parse.quote(place)).get('results')
+
+    def same(a, b):
+        return str(a or '').lower() == b
+    words, tries, names = place.split(), [], [v.lower() for v in _WX_STATES.values()]
+    if ',' in place:
+        tries.append((place[:place.index(',')].strip(), place[place.index(',') + 1:].strip()))
+    else:
+        first, rest = [], []   # a state at the end goes first: "portland me" is Portland, Maine
+        for k in (1, 2):
+            if k < len(words):
+                w = ' '.join(words[-k:]).replace('.', '')
+                (first if w.upper() in _WX_STATES or w.lower() in names else rest).append((' '.join(words[:-k]), w))
+        tries = first + [(place.strip(), '')] + rest
+    found = None
+    for name, where in [(n, w) for n0, w in tries for n in ([n0, 'St. ' + n0[6:]] if n0.lower().startswith('saint ') and w else [n0])]:
+        rows = get('https://geocoding-api.open-meteo.com/v1/search?count={}&name={}'.format(20 if where else 1, urllib.parse.quote(name))).get('results') or []
+        w = where.lower().replace('.', '')
+        if where:
+            rows = [r for r in rows if same(r.get('admin1'), w) or same(r.get('country'), w) or same(r.get('country_code'), w) or (r.get('country_code') == 'US' and same(_WX_STATES.get(w.upper()), str(r.get('admin1') or '').lower()))]
+        if rows:
+            found = rows[:1]
+            break
     if not found:
         raise LookupError('Could not find a place called "{}".'.format(place))
     f = found[0].get('country_code') in ('US', 'BS', 'KY', 'LR', 'PW', 'FM', 'MH')

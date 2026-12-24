@@ -61,10 +61,28 @@
 
   const get = url => new Promise((done, fail) => { require('https').get(url, res => { let s = ''; res.on('data', d => { s += d; }); res.on('end', () => { try { done(JSON.parse(s)); } catch (e) { fail(e); } }); }).on('error', fail); });
 
+  // "paris, texas" or "portland maine": the words after the name pick the state or the country
+  const STATES = Object.fromEntries('AL:Alabama AK:Alaska AZ:Arizona AR:Arkansas CA:California CO:Colorado CT:Connecticut DE:Delaware FL:Florida GA:Georgia HI:Hawaii ID:Idaho IL:Illinois IN:Indiana IA:Iowa KS:Kansas KY:Kentucky LA:Louisiana ME:Maine MD:Maryland MA:Massachusetts MI:Michigan MN:Minnesota MS:Mississippi MO:Missouri MT:Montana NE:Nebraska NV:Nevada NH:New_Hampshire NJ:New_Jersey NM:New_Mexico NY:New_York NC:North_Carolina ND:North_Dakota OH:Ohio OK:Oklahoma OR:Oregon PA:Pennsylvania RI:Rhode_Island SC:South_Carolina SD:South_Dakota TN:Tennessee TX:Texas UT:Utah VT:Vermont VA:Virginia WA:Washington WV:West_Virginia WI:Wisconsin WY:Wyoming DC:District_of_Columbia'.split(' ').map(p => p.replace(/_/g, ' ').split(':')));
+  const NAMES = Object.values(STATES).map(s => s.toLowerCase()), same = (a, b) => String(a || '').toLowerCase() === b;
+  async function find(place) {
+    const words = place.trim().split(/\s+/), tries = [];
+    if (place.includes(',')) tries.push([place.slice(0, place.indexOf(',')).trim(), place.slice(place.indexOf(',') + 1).trim()]);
+    else {
+      const whole = [[place.trim(), '']], first = [], rest = [];   // a state at the end goes first: "portland me" is Portland, Maine
+      for (let k = 1; k <= 2 && k < words.length; k++) { const w = words.slice(-k).join(' ').replace(/\./g, ''); (STATES[w.toUpperCase()] || NAMES.includes(w.toLowerCase()) ? first : rest).push([words.slice(0, -k).join(' '), w]); }
+      tries.push(...first, ...whole, ...rest);
+    }
+    for (const [name0, where] of tries) for (const name of /^saint /i.test(name0) && where ? [name0, 'St. ' + name0.slice(6)] : [name0]) {
+      const rows = (await get('https://geocoding-api.open-meteo.com/v1/search?count=' + (where ? 20 : 1) + '&name=' + encodeURIComponent(name))).results || [], w = where.toLowerCase().replace(/\./g, '');
+      const row = where ? rows.find(r => same(r.admin1, w) || same(r.country, w) || same(r.country_code, w) || (r.country_code === 'US' && same(STATES[w.toUpperCase()], String(r.admin1 || '').toLowerCase()))) : rows[0];
+      if (row) return row;
+    }
+    throw new Error(`Could not find a place called "${place}".`);
+  }
+
   // the reading for a place by name: { city, kind, temp, night }
   async function look(place) {
-    const found = (await get('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(place))).results;
-    if (!found || !found.length) throw new Error(`Could not find a place called "${place}".`);
+    const found = [await find(place)];
     const { name, latitude, longitude, country_code: country } = found[0], f = ['US', 'BS', 'KY', 'LR', 'PW', 'FM', 'MH'].includes(country);
     const now = (await get(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day${f ? '&temperature_unit=fahrenheit' : ''}`)).current;
     return { city: name, kind: kindOf(now.weather_code), temp: Math.floor(now.temperature_2m + .5) + (f ? '°F' : '°C'), night: !now.is_day };

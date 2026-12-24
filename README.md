@@ -356,7 +356,7 @@ python3 cli_kit.py weather
 node weather.js
 ```
 
-With no name it uses the city your clock is set to. The forecast is from [open-meteo.com](https://open-meteo.com), which needs no account, and only the place name is sent. `--demo` needs no network and takes `clear`, `cloudy`, `fog`, `drizzle`, `rain`, `snow`, or `storm`. Press Ctrl-C to stop.
+With no name it uses the city your clock is set to. When two places share a name, add the state or the country: `cli-kit weather paris, texas` or `cli-kit weather portland me`. The forecast is from [open-meteo.com](https://open-meteo.com), which needs no account, and only the place name is sent. `--demo` needs no network and takes `clear`, `cloudy`, `fog`, `drizzle`, `rain`, `snow`, or `storm`. Press Ctrl-C to stop.
 
 For the picture alone, `weather(kind, t)` gives the 18 lines back, in Python (`from cli_kit import weather`) and in Node (`const { weather } = require('cli-kit')`).
 

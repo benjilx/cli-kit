@@ -5,8 +5,9 @@ const { spinners, frame, spin } = require('./spinners.js');
 const { subway } = require('./subway.js');
 const { waves } = require('./waves.js');
 const { monitor } = require('./monitor.js');
+const { weather } = require('./weather.js');
 const { border, title } = require('./border.js');
 const { EFFECTS, effect, reveal } = require('./print.js');
 const { POSES, cat } = require('./cat.js');
 
-module.exports = { BARS, TQDM, ZOO, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, border, title };
+module.exports = { BARS, TQDM, ZOO, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, weather, border, title };

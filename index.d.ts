@@ -31,6 +31,8 @@ export function subway(count?: number, options?: { cwd?: string; color?: boolean
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
 /** ping, but it's a heart monitor: 20 lines of text. beats = reply times in ms, oldest first, null for a lost one; t = seconds on the monitor's clock. */
 export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
+/** The weather as a picture: 18 lines of text, 43 wide. t = seconds since it started. */
+export function weather(kind: 'clear' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm', t: number, options?: { city?: string; temp?: string; night?: boolean; color?: boolean }): string[];
 export type TextEffect = 'typewriter' | 'flip' | 'decode' | 'slide' | 'unfold' | 'squeeze' | 'wave' | 'fade' | 'highlight' | 'shuffle' | 'glitch' | 'rain';
 /** The names of the twelve text effects. */
 export const EFFECTS: TextEffect[];

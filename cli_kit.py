@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'border', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'border', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -1549,6 +1549,187 @@ def _monitor(args):
 
 
 
+# ---------------------------------------------------------------------------
+# The weather outside, inside your terminal: it rains, snows, or shines in the window.
+
+WEATHER = ['clear', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'storm']
+_WX_W, _WX_H, _WX_TOP = 43, 18, 5
+_WX_CODE = {1: '2', 'blue': '34', 'yellow': '33'}
+_WX_CLOUD = ['   .--.    ', '.-(    ).  ', '(___.__)__)']
+_WX_SUN = [['  \\ | /  ', ' -- O -- ', '  / | \\  '], ['    |    ', ' -  O  - ', '    |    ']]
+_WX_MOON = [' ,-.', '(  (', " `-'"]
+# the buildings: where each one starts, how wide, how tall
+_WX_TOWN = [(1, 5, 4), (7, 5, 6), (13, 7, 3), (21, 5, 7), (27, 5, 4), (33, 5, 5), (38, 5, 3)]
+
+
+def _wx_pieces(kind, t, city='', temp='', night=False):
+    """The picture as rows of (text, tone): 0 plain, 1 dim, 'blue', 'yellow'."""
+    w, h, top = _WX_W, _WX_H, _WX_TOP
+    ground = h - 1
+    grid = [[[' ', 0] for _ in range(w)] for _ in range(h)]
+
+    def put(r, c, s, tone):
+        for i, ch in enumerate(s):
+            if ch != ' ' and 0 <= r < h and 0 <= c + i < w:
+                grid[r][c + i] = [ch, tone]
+    wet = kind in ('drizzle', 'rain', 'storm')
+    grey = wet or kind in ('snow', 'cloudy')
+    # the line at the top: the place on the left, the reading on the right
+    label = (temp + ' ' if temp else '') + kind
+    put(0, 0, city[:w - len(label) - 2], 0)
+    put(0, w - len(label), label, 1)
+    if temp:
+        put(0, w - len(label), temp, 0)
+    # the sky
+    if not grey and kind != 'fog':
+        if night:
+            for j in range(3):
+                put(2 + j, w - 8, _WX_MOON[j], 0)
+            for i in range(26):
+                r, c = 2 + math.floor(_hash(i, 11) * 9), math.floor(_hash(i, 12) * (w - 10))
+                k = math.floor(_hash(i, 13 + math.floor(t * 1.5 + _hash(i, 14) * 4)) * 4)
+                put(r, c, '.·+*'[k], 0 if k > 1 else 1)
+        else:
+            for j, s in enumerate(_WX_SUN[math.floor(t) % 2]):
+                put(2 + j, w - 11, s, 'yellow')
+    if grey:
+        for at, row in ((2, 2), (20, 2), (38, 2)):
+            x = math.floor((at + t) % (w + 11)) - 11
+            for j, s in enumerate(_WX_CLOUD):
+                put(row + j, x, s, 0 if kind == 'cloudy' and not night else 1)
+    if kind == 'fog':
+        for r in range(3, ground, 2):
+            for c in range(w):
+                if (c + math.floor(t * (1 + r % 3)) + r * 5) % 11 < 7:
+                    put(r, c, '~' if r % 4 == 1 else '-', 1)
+    # a few buildings, with lights on at night
+    for b, (x, wide, tall) in enumerate(_WX_TOWN):
+        roof = ground - tall
+        put(roof, x + 1, '_' * (wide - 2), 1)
+        for r in range(roof + 1, ground):
+            put(r, x, '|', 1)
+            put(r, x + wide - 1, '|', 1)
+            for c in range(x + 1, x + wide - 1):
+                if (c - x) % 2 == 1 and (r - roof) % 2 == 1:
+                    lit = night and _hash(b * 31 + c, r + math.floor(t / 5 + _hash(c, r))) > .45
+                    put(r, c, '▪' if lit else '.', 'yellow' if lit else 1)
+    # what falls
+    if wet:
+        thick, span = (.3 if kind == 'drizzle' else .55 if kind == 'rain' else .7), ground - top
+        for c in range(w):
+            for k in range(2):
+                if _hash(c, 1 + k) >= thick:
+                    continue
+                y = (t * (7 if kind == 'drizzle' else 12 + 5 * _hash(c, 3)) + _hash(c, 4 + k) * span) % span
+                put(top + math.floor(y), c, "'" if kind == 'drizzle' else '|', 'blue')
+        if kind == 'storm' and t % 4 < .2:
+            for j, s in enumerate(('  /', ' / ', '/_ ', ' / ', '/  ')):
+                put(top + j, 8 + math.floor(_hash(math.floor(t / 4), 9) * 24), s, 'yellow')
+    if kind == 'snow':
+        span = ground - top
+        for i in range(34):
+            y = (t * (2.2 + 1.6 * _hash(i, 21)) + _hash(i, 22) * span) % span
+            c = math.floor(_hash(i, 23) * w + 1.6 * math.sin(t * .9 + i))
+            put(top + math.floor(y), (c + w) % w, '*' if i % 3 else '.', 0 if i % 3 else 1)
+    # the ground: puddles spread while it rains, and snow piles up
+    for c in range(w):
+        if wet:
+            on = _hash(c, 31) < min(1, t / 12) * .75
+            put(ground, c, ('~' if (c + math.floor(t * 3)) % 3 else '-') if on else '_', 'blue' if on else 1)
+        elif kind == 'snow':
+            level = min(4, math.floor(t / 4 * (.5 + _hash(c, 32))))
+            put(ground, c, '_▁▂▃▄'[level], 0 if level else 1)
+        else:
+            put(ground, c, '_', 1)
+    rows = []
+    for row in grid:
+        out = []
+        for ch, tone in row:
+            if out and out[-1][1] == tone:
+                out[-1][0] += ch
+            else:
+                out.append([ch, tone])
+        rows.append(out)
+    return rows
+
+
+def weather(kind, t, city='', temp='', night=False, color=True):
+    """The weather as a picture: 18 lines of text, 43 characters wide.
+
+        print('\n'.join(weather('rain', seconds, city='New York', temp='58°F')))
+
+    kind is one of WEATHER, and t is seconds since it started."""
+    if kind not in WEATHER:
+        raise ValueError('No weather called "{}". Try one of these: {}'.format(kind, ', '.join(WEATHER)))
+    return [''.join('\x1b[{}m{}\x1b[0m'.format(_WX_CODE[tone], s) if color and tone else s for s, tone in row).rstrip() for row in _wx_pieces(kind, t, city, temp, night)]
+
+
+def _wx_kind(code):
+    """The forecast's number for the weather (a WMO code) as one of the kinds above."""
+    for top_code, kind in ((1, 'clear'), (3, 'cloudy'), (48, 'fog'), (57, 'drizzle'), (67, 'rain'), (77, 'snow'), (82, 'rain'), (86, 'snow')):
+        if code <= top_code:
+            return kind
+    return 'storm'
+
+
+def _wx_look(place):
+    """The reading for a place by name, from open-meteo.com. Only the place name is sent."""
+    import json
+    import urllib.parse
+    import urllib.request
+
+    def get(url):
+        with urllib.request.urlopen(url, timeout=10) as res:
+            return json.loads(res.read().decode('utf-8'))
+    found = get('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + urllib.parse.quote(place)).get('results')
+    if not found:
+        raise LookupError('Could not find a place called "{}".'.format(place))
+    f = found[0].get('country_code') in ('US', 'BS', 'KY', 'LR', 'PW', 'FM', 'MH')
+    now = get('https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,weather_code,is_day{}'.format(found[0]['latitude'], found[0]['longitude'], '&temperature_unit=fahrenheit' if f else ''))['current']
+    return {'city': found[0]['name'], 'kind': _wx_kind(now['weather_code']), 'temp': str(math.floor(now['temperature_2m'] + .5)) + ('°F' if f else '°C'), 'night': not now['is_day']}
+
+
+def _weather(args):
+    out = sys.stdout
+    if args[:1] == ['--demo']:
+        now = {'city': 'New York', 'kind': args[1] if len(args) > 1 else 'rain', 'temp': '58°F', 'night': False}
+        if now['kind'] not in WEATHER:
+            print('No weather called "{}". Try one of these: {}'.format(now['kind'], ', '.join(WEATHER)), file=sys.stderr)
+            return 1
+    else:
+        place = ' '.join(args)
+        if not place:  # with no name, the city your clock is set to: America/New_York means New York
+            zone = os.environ.get('TZ') or (os.path.realpath('/etc/localtime') if os.path.exists('/etc/localtime') else '')
+            place = zone.split('/')[-1].replace('_', ' ') if '/' in zone else ''
+        if not place or place in ('UTC', 'localtime'):
+            print('Which place?  cli-kit weather tokyo', file=sys.stderr)
+            return 1
+        try:
+            now = _wx_look(place)
+        except LookupError as e:
+            print(e, file=sys.stderr)
+            return 1
+        except Exception:
+            print('Could not reach the forecast. Try  cli-kit weather --demo rain', file=sys.stderr)
+            return 1
+    if not _live(out):
+        print('\n'.join(weather(now['kind'], 6, now['city'], now['temp'], now['night'], False)))
+        return 0
+    color, start = not os.environ.get('NO_COLOR'), time.time()
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            out.write('\n'.join('\r\x1b[2K' + l for l in weather(now['kind'], time.time() - start, now['city'], now['temp'], now['night'], color)) + '\x1b[{}A\r'.format(_WX_H - 1))
+            out.flush()
+            time.sleep(.05)
+    except KeyboardInterrupt:
+        out.write('\n' * _WX_H)
+        return 130
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+
+
 def waves(progress, tick=None, after=0, width=43, height=21, color=True):
     """A download that fills the window with water: `height` lines of text, each `width` characters.
 
@@ -1996,6 +2177,8 @@ def main():
         return _cat(args[1:])
     if args[:1] == ['monitor']:
         return _monitor(args[1:])
+    if args[:1] == ['weather']:
+        return _weather(args[1:])
     if args[:1] == ['subway']:
         return _subway(args[1:])
     if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys', 'zoo'):

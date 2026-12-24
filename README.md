@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, and ping as a heart monitor. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, and the weather in the window. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), and [ping as a heart monitor](#ping-as-a-heart-monitor).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), and [the weather, in the window](#the-weather-in-the-window).
 
 ## Watch them
 
@@ -341,6 +341,24 @@ With no name it pings 1.1.1.1. It keeps going until you press Ctrl-C, or give it
 For the picture alone, `monitor(beats, t)` gives the 20 lines back, in Python (`from cli_kit import monitor`) and in Node (`const { monitor } = require('cli-kit')`). `beats` is the reply times in ms, oldest first, with `None` or `null` for a lost one, and `t` is the seconds since the first.
 
 Good to know: the trace runs about a second behind the pings, because ping only says a reply is lost a second later. The lines at the bottom are short versions of what ping prints. It needs a window at least 43 wide and 21 tall. It is not in the Rust version yet.
+
+## The weather, in the window
+
+<p align="center"><img src="previews/weather.gif" width="420" alt="A terminal running cli-kit weather: drizzle falls over a small skyline at night, the windows are lit, and puddles spread on the street, with New York and 58°F at the top"></p>
+
+It looks up the real forecast and plays it in your terminal: rain falls and puddles spread, snow piles up, the sun shines, and at night the windows light up.
+
+```sh
+cli-kit weather
+cli-kit weather tokyo
+cli-kit weather --demo snow
+python3 cli_kit.py weather
+node weather.js
+```
+
+With no name it uses the city your clock is set to. The forecast is from [open-meteo.com](https://open-meteo.com), which needs no account, and only the place name is sent. `--demo` needs no network and takes `clear`, `cloudy`, `fog`, `drizzle`, `rain`, `snow`, or `storm`. Press Ctrl-C to stop.
+
+For the picture alone, `weather(kind, t)` gives the 18 lines back, in Python (`from cli_kit import weather`) and in Node (`const { weather } = require('cli-kit')`).
 
 ## git log as a subway map
 

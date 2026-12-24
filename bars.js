@@ -88,11 +88,11 @@
   async function* track(items, name = 'classic', width = 26) {
     const list = Array.isArray(items) ? items : [...items], out = process.stderr;
     // the two-line ones in toys.js work here too
-    const { TOYS, toy } = require('./toys.js'), tall = !!TOYS[name], down = tall ? '\n\n' : '\n';
-    if (!tall && !draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(TQDM), ...Object.keys(TOYS)].join(', ')}`);
+    const { TOYS, toy } = require('./toys.js'), tall = !!TOYS[name], deep = name === 'waves' ? 8 : 0, down = deep ? '\n'.repeat(deep) : tall ? '\n\n' : '\n';
+    if (!tall && !deep && !draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(TQDM), ...Object.keys(TOYS)].join(', ')}`);
     if (!out.isTTY) { yield* list; return; }
     const pct = p => (Math.floor(p * 100 + 1e-9) + '%').padStart(4);
-    const show = n => { const p = list.length ? n / list.length : 1; if (!tall) return out.write(`\r\x1b[2K${bar(name, p, width)} ${pct(p)}`); const [top, bottom] = toy(name, p, undefined, p >= 1 ? 1 : 0); out.write(`\r\x1b[2K${top}\n\x1b[2K${bottom} ${pct(p)}\x1b[1A\r`); };
+    const show = n => { const p = list.length ? n / list.length : 1; if (deep) return out.write(require('./waves.js').waves(p, { after: p >= 1 ? 1 : 0, width, height: deep }).map(l => '\r\x1b[2K' + l).join('\n') + `\x1b[${deep - 1}A\r`); if (!tall) return out.write(`\r\x1b[2K${bar(name, p, width)} ${pct(p)}`); const [top, bottom] = toy(name, p, undefined, p >= 1 ? 1 : 0); out.write(`\r\x1b[2K${top}\n\x1b[2K${bottom} ${pct(p)}\x1b[1A\r`); };
     const quit = () => { out.write(down + '\x1b[?25h'); process.removeListener('SIGINT', quit); if (!process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT'); };
     let n = 0; if (!process.listenerCount('SIGINT')) process.on('SIGINT', quit); out.write('\x1b[?25l'); show(0);
     try { for (const x of list) { yield x; show(++n); } } finally { process.removeListener('SIGINT', quit); out.write(down + '\x1b[?25h'); }

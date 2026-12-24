@@ -13,7 +13,7 @@ export function bar(name: LoadingState | TqdmBar, progress: number, width?: numb
 /** Loops over items and draws a bar while it goes. */
 /** One of the two-line ones as two lines of text. progress goes from 0 to 1. Pass color false for plain characters. */
 export function toy(name: Toy, progress: number, tick?: number, after?: number, color?: boolean): [string, string];
-export function track<T>(items: Iterable<T>, name?: LoadingState | TqdmBar | Toy, width?: number): AsyncGenerator<T, void, void>;
+export function track<T>(items: Iterable<T>, name?: LoadingState | TqdmBar | Toy | 'waves', width?: number): AsyncGenerator<T, void, void>;
 /** Starts a spinner and gives back a function that stops it. */
 export function spin(name: Spinner, detail?: string): (said?: string, mark?: string) => void;
 /** The frame a spinner shows after ms milliseconds. */
@@ -21,6 +21,8 @@ export function frame(name: Spinner, ms: number): string;
 export const spinners: Record<Spinner, { verb: string; interval: number; frames: string[] }>;
 /** The newest commits of a git project as a subway map: lines to print, or null when more than 8 branches run side by side. Throws outside a git project. */
 export function subway(count?: number, options?: { cwd?: string; color?: boolean; width?: number }): string[] | null;
+/** A download that fills the window with water: `height` lines of text, each `width` characters. progress goes from 0 to 1. */
+export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
 export const TQDM: Record<TqdmBar, string>;
 export const TOYS: Record<Toy, (strip: unknown, p: number, f: number, h: number) => void>;
 export const BARS: Record<LoadingState, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red'][]>;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-"""34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters, plus git log as a subway map. Nothing to install besides Python 3.8.
+"""34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters, plus a download that fills the window with water, and git log as a subway map. Nothing to install besides Python 3.8.
 
 Watch them:        python3 cli_kit.py
 Watch one:         python3 cli_kit.py hearts
@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -598,7 +598,8 @@ class spin:
 def track(items, name='classic', total=None, width=26, out=None):
     """Loops over items and draws a bar while it goes:  for x in track(items, 'hearts'): ..."""
     tall = name in TOYS  # the two-line ones
-    if not tall:
+    deep = 8 if name == 'waves' else 0  # the water, eight lines tall
+    if not tall and not deep:
         _check(name, _ALL)
     out = out or sys.stderr
     if total is None:
@@ -612,7 +613,9 @@ def track(items, name='classic', total=None, width=26, out=None):
     def show(n):
         p = min(1, n / total) if total else 1
         pct = str(int(p * 100 + 1e-9)) + '%'
-        if tall:
+        if deep:
+            out.write('\n'.join('\r\x1b[2K' + l for l in waves(p, None, 1 if p >= 1 else 0, width, deep)) + '\x1b[{}A\r'.format(deep - 1))
+        elif tall:
             top, bottom = toy(name, p, after=1 if p >= 1 else 0)
             out.write('\r\x1b[2K{}\n\x1b[2K{} {:>4}\x1b[1A\r'.format(top, bottom, pct))
         else:
@@ -630,7 +633,7 @@ def track(items, name='classic', total=None, width=26, out=None):
                 last = time.time()
         show(n)
     finally:
-        out.write(('\n\n' if tall else '\n') + '\x1b[?25h')
+        out.write(('\n' * deep if deep else '\n\n' if tall else '\n') + '\x1b[?25h')
         out.flush()
 
 
@@ -736,6 +739,134 @@ def _print(args):
         print('Like this:  cli-kit bar hearts 40\nLoading states: ' + ', '.join(_ALL))
         return 1
     print(text)
+    return 0
+
+
+# A download that fills the window with water, drawn in braille dots: the level is the progress.
+# A character has one color, as in a real terminal: the waterline is light blue and the water under it is a darker blue.
+# Seven bubbles: how fast each one rises, where in its trip it starts, how far across it sits, and how big it is.
+_WAVE_SPEED = (16, 21, 14, 23, 18, 20, 15)
+_WAVE_START = (.1, .55, .8, .3, .65, .2, .9)
+_WAVE_PLACE = (.12, .31, .47, .58, .72, .86, .95)
+_WAVE_SIZE = (1.6, 2.1, 1.4, 2.2, 1.8, 1.5, 2)
+_WAVE_CODE = {1: '38;5;68', 2: '38;5;153'}
+
+
+def _wave_pieces(progress, tick=0, after=0, width=43, height=21):
+    """The picture as rows of (text, tone): tone 2 is the waterline, 1 is the water, 0 is plain text."""
+    p, t, dw, dy = _clamp(progress), tick / 30, width * 2, height * 4
+    xs = _round(dw * .14)
+    calm = 1 if p < 1 else 1 - _ease(after)
+    lvl = dy - p * (dy - 7)
+    top, body = [0] * (width * height), [0] * (width * height)
+
+    def put(b, x, y):
+        x, y = _round(x), _round(y)
+        if 0 <= x < dw and 0 <= y < dy:
+            b[(y >> 2) * width + (x >> 1)] |= _BIT[x & 1][y & 3]
+
+    def surf(x):
+        d = abs(x - xs)
+        return lvl + calm * (1.5 * math.sin(x * .16 + t * 2.6) + math.sin(x * .07 - t * 1.7) + 2.4 * math.exp(-d / 9) * math.sin(t * 10 - d * .7))
+
+    bubbles = []
+    for k in range(7):
+        y = dy + 4 - ((t * _WAVE_SPEED[k] + _WAVE_START[k] * dy) % (dy + 8))
+        x = 5 + _WAVE_PLACE[k] * (dw - 10) + 1.5 * math.sin(t * 3 + k)
+        if y > surf(x) + 5:
+            bubbles.append((x, y, _WAVE_SIZE[k]))
+    hollow = set()  # the dots inside a bubble stay empty
+    for bx, by, br in bubbles:
+        for x in range(int(bx - br) - 2, int(bx + br) + 3):
+            for y in range(int(by - br) - 2, int(by + br) + 3):
+                if (x - bx) * (x - bx) + (y - by) * (y - by) <= br * br + 1:
+                    hollow.add((x, y))
+    for x in range(dw):
+        ys = _round(surf(x))
+        put(top, x, ys)
+        put(top, x, ys + 1)
+        bit = _BIT[x & 1]
+        for y in range(max(0, ys + 3) + (x + max(0, ys + 3)) % 2, dy, 2):
+            if (x, y) not in hollow:
+                body[(y >> 2) * width + (x >> 1)] |= bit[y & 3]
+    for x, y, r in bubbles:
+        n = math.ceil(r * 8)
+        for i in range(n):
+            a = i / n * 2 * math.pi
+            put(top, x + r * math.cos(a), y + r * math.sin(a))
+    if p < 1:  # the stream that pours in while it loads
+        y = 0
+        while y < surf(xs):
+            put(top, xs + (1 if (y + tick) % 7 == 0 else 0), y)
+            put(top, xs + 1, y)
+            y += 1
+    # the percent rides one line above the water
+    label = str(int(p * 100 + 1e-9)) + '%'
+    lr = max(0, math.floor((lvl - 3) / 4) - 1)
+    lc = max(0, min(width - len(label), _round(width * .65) - 1))
+    rows = []
+    for r in range(height):
+        out = []
+
+        def add(ch, tone):
+            if out and out[-1][1] == tone:
+                out[-1][0] += ch
+            else:
+                out.append([ch, tone])
+        for c in range(width):
+            if r == lr and lc <= c < lc + len(label):
+                add(label[c - lc], 0)
+                continue
+            at = r * width + c
+            dots = top[at] | body[at]
+            add(chr(0x2800 + dots) if dots else ' ', 2 if top[at] else 1 if dots else 0)
+        rows.append(out)
+    return rows
+
+
+def waves(progress, tick=None, after=0, width=43, height=21, color=True):
+    """A download that fills the window with water: `height` lines of text, each `width` characters.
+
+        print('\n'.join(waves(done / total)))
+
+    tick goes up 30 times a second, and after runs from 0 to 1 once it has reached 100% (the water settles)."""
+    if tick is None:
+        tick = int(time.time() * 30)
+    return [''.join('\x1b[{}m{}\x1b[39m'.format(_WAVE_CODE[tone], s) if color and tone else s for s, tone in row).rstrip(' ') for row in _wave_pieces(progress, tick, after, width, height)]
+
+
+def _waves_watch():
+    """The download in the video: 840 MB in nine seconds, then the water settles."""
+    import shutil
+    out, size = sys.stdout, shutil.get_terminal_size((80, 24))
+    w, h, mb = max(24, min(43, size.columns - 1)), max(6, min(21, size.lines - 4)), 840
+
+    def frame(T, color):
+        u = _clamp(T / 9)
+        p = 1 if T >= 9 else .08 + .92 * (u + .035 * math.sin(u * math.pi * 4))
+        got, word = '{} of {} MB'.format(int(mb * p + 1e-6), mb), 'downloading' if p < 1 else 'downloaded'
+        gap = ' ' * (w - len(word) - len(got))
+        head = '\x1b[2m{}\x1b[22m{}{}'.format(word, gap, got if p < 1 else '\x1b[32m' + got + '\x1b[39m') if color else word + gap + got
+        return [head, ''] + waves(p, _round(T * 30), _clamp((T - 9) / 1.3), w, h, color)
+    if not _live(out):
+        print('\n'.join(frame(4.5, False)))
+        return 0
+    color, start, rows = not os.environ.get('NO_COLOR'), time.time(), h + 2
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            T = min(10.4, time.time() - start)
+            out.write('\n'.join('\r\x1b[2K' + l for l in frame(T, color)) + ('\x1b[{}A\r'.format(rows - 1) if T < 10.4 else '\n'))
+            out.flush()
+            if T >= 10.4:
+                break
+            time.sleep(1 / 30)
+    except KeyboardInterrupt:
+        out.write('\n' * rows)
+        return 130
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
     return 0
 
 
@@ -932,6 +1063,8 @@ def main():
         return _run(args[1:])
     if args[:1] == ['bar']:
         return _print(args[1:])
+    if args[:1] == ['waves']:
+        return _waves_watch()
     if args[:1] == ['subway']:
         return _subway(args[1:])
     if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys'):

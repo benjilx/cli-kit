@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Also `cli-kit subway`, which draws the git history of a project as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Also `cli-kit waves`, a download that fills the window with water, and `cli-kit subway`, which draws the git history of a project as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -19,7 +19,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/tqdm.gif" width="560" alt="Twelve tqdm bars: eighths, arrow, pies, shade, tiles, bubbles, braille, lines, stars, rise, dots, and sticks"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), and [git log as a subway map](#git-log-as-a-subway-map).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [download waves](#download-waves), and [git log as a subway map](#git-log-as-a-subway-map).
 
 ## Watch them
 
@@ -216,6 +216,22 @@ echo
 - The two-line ones are 22 characters wide and drawn in braille dots, which Terminal, iTerm, VS Code, and Windows Terminal all show. Two of them, the candy cane and the reindeer, use red.
 - In a log file or a CI run, `track`, `spin`, and `cli-kit run` don't animate, so your logs stay clean. tqdm still prints its progress, as it always does.
 - Python 3.8 or newer. Rust 1.70 or newer. Tested with Python 3.9, Node 26, and Rust 1.100.
+
+## Download waves
+
+A download that fills the window with water. The level is the progress, the stream pours in while it loads, and the surface settles at 100%.
+
+<p align="center"><img src="previews/waves.gif" width="560" alt="A download drawn as water filling a terminal window, with a stream pouring in, bubbles rising, and the percent riding above the surface"></p>
+
+```
+cli-kit waves
+python3 cli_kit.py waves
+node waves.js
+```
+
+Around your own loop it is `track(items, 'waves')`, in Python and in Node, eight lines tall. For the picture alone, `waves(done / total)` gives the lines back, and you choose the width and height: `waves(0.4, width=60, height=12)` in Python and `waves(0.4, { width: 60, height: 12 })` in Node.
+
+Good to know: it is drawn in braille dots in two blues, and each character has one color. The percent sits on a line of its own, one line above the water. It is not in the Rust version yet.
 
 ## git log as a subway map
 

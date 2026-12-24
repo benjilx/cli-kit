@@ -3,5 +3,6 @@ const { BARS, TQDM, bar, track } = require('./bars.js');
 const { TOYS, toy } = require('./toys.js');
 const { spinners, frame, spin } = require('./spinners.js');
 const { subway } = require('./subway.js');
+const { waves } = require('./waves.js');
 
-module.exports = { BARS, TQDM, TOYS, bar, toy, track, spinners, frame, spin, subway };
+module.exports = { BARS, TQDM, TOYS, bar, toy, track, spinners, frame, spin, subway, waves };

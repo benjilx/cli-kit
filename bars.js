@@ -114,17 +114,22 @@
   const at = (name, t) => { const [secs, off] = RUN[name], u = (t / secs + off) % 1; return { p: Math.min(1, u / .86), h: Math.max(0, (u - .86) / .14) }; };
 
   // loops over items and draws a bar while it goes:  for await (const x of track(items, 'hearts')) ...
-  async function* track(items, name = 'classic', width = 26) {
+  // the percent in the window's title too:  track(items, 'hearts', { title: 'npm install' })
+  async function* track(items, name = 'classic', width = 26, options = {}) {
+    if (width && typeof width === 'object') { options = width; width = 26; }
     const list = Array.isArray(items) ? items : [...items], out = process.stderr;
+    // the one that runs around the edge of the window lives in border.js
+    if (name === 'border') { yield* require('./border.js').track(list, options); return; }
+    const { title } = require('./border.js'), named = options.title && out.isTTY ? String(options.title) : '';
     // the two-line ones in toys.js work here too
     const { TOYS, toy } = require('./toys.js'), tall = !!TOYS[name], deep = name === 'waves' ? 8 : 0, down = deep ? '\n'.repeat(deep) : tall ? '\n\n' : '\n';
     if (!tall && !deep && !draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(ZOO), ...Object.keys(TQDM), ...Object.keys(TOYS)].join(', ')}`);
     if (!out.isTTY) { yield* list; return; }
     const pct = p => (Math.floor(p * 100 + 1e-9) + '%').padStart(4);
-    const show = n => { const p = list.length ? n / list.length : 1; if (deep) return out.write(require('./waves.js').waves(p, { after: p >= 1 ? 1 : 0, width, height: deep }).map(l => '\r\x1b[2K' + l).join('\n') + `\x1b[${deep - 1}A\r`); if (!tall) return out.write(`\r\x1b[2K${bar(name, p, width)} ${pct(p)}`); const [top, bottom] = toy(name, p, undefined, p >= 1 ? 1 : 0); out.write(`\r\x1b[2K${top}\n\x1b[2K${bottom} ${pct(p)}\x1b[1A\r`); };
-    const quit = () => { out.write(down + '\x1b[?25h'); process.removeListener('SIGINT', quit); if (!process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT'); };
-    let n = 0; if (!process.listenerCount('SIGINT')) process.on('SIGINT', quit); out.write('\x1b[?25l'); show(0);
-    try { for (const x of list) { yield x; show(++n); } } finally { process.removeListener('SIGINT', quit); out.write(down + '\x1b[?25h'); }
+    const show = n => { const p = list.length ? n / list.length : 1; if (named) title(named + ' — ' + pct(p).trim(), out); if (deep) return out.write(require('./waves.js').waves(p, { after: p >= 1 ? 1 : 0, width, height: deep }).map(l => '\r\x1b[2K' + l).join('\n') + `\x1b[${deep - 1}A\r`); if (!tall) return out.write(`\r\x1b[2K${bar(name, p, width)} ${pct(p)}`); const [top, bottom] = toy(name, p, undefined, p >= 1 ? 1 : 0); out.write(`\r\x1b[2K${top}\n\x1b[2K${bottom} ${pct(p)}\x1b[1A\r`); };
+    const quit = () => { out.write(down + '\x1b[?25h'); if (named) title('', out); process.removeListener('SIGINT', quit); if (!process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT'); };
+    let n = 0; if (!process.listenerCount('SIGINT')) process.on('SIGINT', quit); if (named) title.keep(out); out.write('\x1b[?25l'); show(0);
+    try { for (const x of list) { yield x; show(++n); } } finally { process.removeListener('SIGINT', quit); out.write(down + '\x1b[?25h'); if (named) title('', out); }
   }
 
   root.BARS = BARS; root.TQDM = TQDM; root.ZOO = ZOO; root.BAR_RUN = RUN; root.barAt = at;

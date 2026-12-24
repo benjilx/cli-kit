@@ -273,6 +273,26 @@ Around your own loop it is `track(items, 'waves')`, in Python, Node, and Rust, e
 
 Good to know: it is drawn in braille dots in two blues, and each character has one color. The percent sits on a line of its own, one line above the water.
 
+## The window is the progress bar
+
+The bar runs around the edge of the window, clockwise from the top left, and the percent sits in the window's title. The title shows on the tab and in the window list too, so you can see how far along it is while you are somewhere else.
+
+<p align="center"><img src="previews/border.gif" width="560" alt="npm install in a terminal window: a green line runs around the edge of the window as it loads, and the title of the window counts up to 100%"></p>
+
+```
+cli-kit border
+python3 cli_kit.py border
+node border.js
+```
+
+Around your own loop it is `track(items, 'border', title='npm install')` in Python and `track(items, 'border', { title: 'npm install' })` in Node. It takes the whole window while it runs, and gives back what was there when it ends, so print your own last line after the loop.
+
+The title works with every bar, not only this one: `track(items, 'hearts', title='npm install')` in Python, `track(items, 'hearts', { title: 'npm install' })` in Node. On its own it is `title('npm install — 56%')`, and `title()` gives the old title back.
+
+For the picture alone, `border(done / total)` gives the lines back, and you choose the size and what goes inside: `border(0.4, width=60, height=12, lines=['npm install'])` in Python, `border(0.4, { width: 60, height: 12, lines: ['npm install'] })` in Node.
+
+Good to know: the border is made of box characters, light for what is left and heavy for what is done. Because it takes the whole window, it hides the log of the command, so it suits an installer or a setup screen more than a build you may need to read. In a log file or a CI run, nothing is drawn and the title is left alone. It is not in the Rust version yet.
+
 ## cat, quite literally
 
 A cat for the terminal, and the commands that mean what they say. `touch` pets it, `more` makes more, `sleep 3` is three seconds asleep, and `echo` makes it meow.

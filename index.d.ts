@@ -14,7 +14,12 @@ export function bar(name: LoadingState | TqdmBar | Animal, progress: number, wid
 /** Loops over items and draws a bar while it goes. */
 /** One of the two-line ones as two lines of text. progress goes from 0 to 1. Pass color false for plain characters. */
 export function toy(name: Toy, progress: number, tick?: number, after?: number, color?: boolean): [string, string];
-export function track<T>(items: Iterable<T>, name?: LoadingState | TqdmBar | Animal | Toy | 'waves', width?: number): AsyncGenerator<T, void, void>;
+export function track<T>(items: Iterable<T>, name?: LoadingState | TqdmBar | Animal | Toy | 'waves' | 'border', width?: number, options?: { title?: string }): AsyncGenerator<T, void, void>;
+export function track<T>(items: Iterable<T>, name: LoadingState | TqdmBar | Animal | Toy | 'waves' | 'border', options: { title?: string }): AsyncGenerator<T, void, void>;
+/** The edge of the window is the progress bar: `height` lines of text, each `width` characters. progress goes from 0 to 1, and it runs clockwise from the top left. Your lines sit inside. */
+export function border(progress: number, options?: { width?: number; height?: number; lines?: string[]; color?: boolean }): string[];
+/** Puts text in the title of the terminal window or tab. With no text it gives the old title back. */
+export function title(text?: string, out?: NodeJS.WriteStream): void;
 /** Starts a spinner and gives back a function that stops it. */
 export function spin(name: Spinner, detail?: string): (said?: string, mark?: string) => void;
 /** The frame a spinner shows after ms milliseconds. */

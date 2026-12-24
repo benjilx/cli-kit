@@ -7,6 +7,7 @@ Watch one:         python3 cli_kit.py hearts
 The two-line ones: python3 cli_kit.py toys
 Around a command:  python3 cli_kit.py run installing -- npm install
 In a shell script: python3 cli_kit.py bar hearts 40
+The window's edge: python3 cli_kit.py border
 
 In your code:
     from cli_kit import track, tqdm, bar, spin
@@ -25,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'border', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -743,11 +744,12 @@ class spin:
         self.stop('Stopped', '✘') if kind else self.stop()
 
 
-def track(items, name='classic', total=None, width=26, out=None):
-    """Loops over items and draws a bar while it goes:  for x in track(items, 'hearts'): ..."""
+def track(items, name='classic', total=None, width=26, out=None, title=None):
+    """Loops over items and draws a bar while it goes:  for x in track(items, 'hearts'): ...
+    The percent in the window's title too:  for x in track(items, 'hearts', title='npm install'): ..."""
     tall = name in TOYS  # the two-line ones
     deep = 8 if name == 'waves' else 0  # the water, eight lines tall
-    if not tall and not deep:
+    if not tall and not deep and name != 'border':
         _check(name, _ALL)
     out = out or sys.stderr
     if total is None:
@@ -757,10 +759,17 @@ def track(items, name='classic', total=None, width=26, out=None):
         for x in items:
             yield x
         return
+    named, say = str(title) if title else '', globals()['title']
+    if name == 'border':  # the one that runs around the edge of the window
+        for x in _border_track(items, total, out, named):
+            yield x
+        return
 
     def show(n):
         p = min(1, n / total) if total else 1
         pct = str(int(p * 100 + 1e-9)) + '%'
+        if named:
+            say(named + ' — ' + pct, out)
         if deep:
             out.write('\n'.join('\r\x1b[2K' + l for l in waves(p, None, 1 if p >= 1 else 0, width, deep)) + '\x1b[{}A\r'.format(deep - 1))
         elif tall:
@@ -770,6 +779,8 @@ def track(items, name='classic', total=None, width=26, out=None):
             out.write('\r\x1b[2K{} {:>4}'.format(bar(name, p, width), pct))
         out.flush()
     last, n = 0, 0
+    if named:
+        _title_keep(out)
     out.write('\x1b[?25l')
     try:
         show(0)
@@ -783,6 +794,8 @@ def track(items, name='classic', total=None, width=26, out=None):
     finally:
         out.write(('\n' * deep if deep else '\n\n' if tall else '\n') + '\x1b[?25h')
         out.flush()
+        if named:
+            say('', out)
 
 
 def tqdm(*args, **kwargs):
@@ -1764,6 +1777,204 @@ def _subway(args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# The edge of the window is the progress bar, and the percent sits in the window's title.
+
+_BORDER_LIGHT = {'h': '─', 'v': '│', 'tl': '╭', 'tr': '╮', 'br': '╯', 'bl': '╰'}
+_BORDER_HEAVY = {'h': '━', 'v': '┃', 'tl': '┏', 'tr': '┓', 'br': '┛', 'bl': '┗'}
+_BORDER_SECS, _BORDER_PACKAGES = 8, 212
+_BORDER_NAMES = ['react', 'react-dom', 'vite', 'typescript', 'eslint', 'prettier', 'tailwindcss', 'postcss', 'zod', 'vitest', 'esbuild', 'rollup', 'chalk', 'semver', 'glob', 'yaml']
+_BORDER_SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+_BORDER_PAINT = re.compile(r'\x1b\[[0-9;]*m')
+
+
+def _border_plain(s):
+    return _BORDER_PAINT.sub('', str(s))
+
+
+def _border_edge(i, W, H):
+    """Where the i-th step of the bar sits: (row, column, which piece of the box)."""
+    if i < W:
+        return 0, i, 'tl' if i == 0 else 'tr' if i == W - 1 else 'h'
+    i -= W
+    if i < H - 2:
+        return i + 1, W - 1, 'v'
+    i -= H - 2
+    if i < W:
+        return H - 1, W - 1 - i, 'br' if i == 0 else 'bl' if i == W - 1 else 'h'
+    i -= W
+    return H - 2 - i, 0, 'v'
+
+
+def _border_pieces(progress, width=40, height=15, lines=()):
+    """The picture as rows of (text, tone): tone 2 is the part that is done, 1 is the part still to go, 0 is your text."""
+    W, H = max(8, int(width)), max(3, int(height))
+    N = 2 * (W + H) - 4
+    n = _round(_clamp(progress) * N)
+    grid = [[None] * W for _ in range(H)]
+    for i in range(N):
+        r, c, k = _border_edge(i, W, H)
+        grid[r][c] = (_BORDER_HEAVY[k], 2) if i < n else (_BORDER_LIGHT[k], 1)
+    room, rows = W - 6, []
+    for r in range(H):
+        out = []
+
+        def add(s, tone):
+            if not s:
+                return
+            if out and out[-1][1] == tone:
+                out[-1][0] += s
+            else:
+                out.append([s, tone])
+        if r == 0 or r == H - 1:
+            for c in range(W):
+                add(*grid[r][c])
+            rows.append(out)
+            continue
+        text = str(lines[r - 2]) if 2 <= r < H - 1 and r - 2 < len(lines) and lines[r - 2] is not None else ''
+        if len(_border_plain(text)) > room:
+            text = _border_plain(text)[:max(0, room - 1)] + ('…' if room > 0 else '')
+        add(*grid[r][0])
+        add('  ' + text + ' ' * (W - 4 - len(_border_plain(text))), 0)
+        add(*grid[r][W - 1])
+        rows.append(out)
+    return rows
+
+
+def border(progress, width=40, height=15, lines=(), color=True):
+    """The edge of the window is the progress bar: `height` lines of text, each `width` characters.
+    progress goes from 0 to 1, and it runs clockwise from the top left. Your lines sit inside, one row and two columns in."""
+    return [''.join(s if not color or not tone else '\x1b[32m' + s + '\x1b[39m' if tone == 2 else '\x1b[2m' + s + '\x1b[22m' for s, tone in row) for row in _border_pieces(progress, width, height, lines)]
+
+
+def title(text='', out=None):
+    """Puts text in the title of the terminal window or tab, so the percent shows while you are somewhere else. title() gives the old title back."""
+    out = out or sys.stderr
+    if not _live(out):
+        return
+    clean = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', str(text))
+    out.write('\x1b]0;' + clean + '\x07' if clean else '\x1b]0;\x07\x1b[23;0t')
+    out.flush()
+
+
+def _title_keep(out):
+    """Remembers the title the window has now, so title() can give it back."""
+    if _live(out):
+        out.write('\x1b[22;0t')
+
+
+def _border_spread(four, height):
+    """Four lines of text laid out the way the video has them: a line apart, with the percent lower down."""
+    four = [x or '' for x in four]
+    if height >= 13:
+        return ['', four[0], '', four[1], '', four[2], '', '', '', four[3]]
+    return four if height >= 7 else four[max(0, 4 - max(0, height - 3)):]
+
+
+def _border_percent(p):
+    return str(int(p * 100 + 1e-9)) + '%'
+
+
+class _BorderScreen:
+    """One whole window: goes to the other screen, so what was there comes back when it ends."""
+
+    def __init__(self, out):
+        self.out, self.size = out, None
+
+    def open(self):
+        self.out.write('\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J')
+
+    def draw(self, progress, lines, color):
+        try:
+            W, H = os.get_terminal_size(self.out.fileno())
+        except (OSError, ValueError, AttributeError):
+            W, H = 80, 24
+        if self.size != (W, H):
+            self.size = (W, H)
+            self.out.write('\x1b[2J')
+        self.out.write(''.join('\x1b[{};1H{}'.format(r + 1, l) for r, l in enumerate(border(progress, W, H, lines(H), color))))
+        self.out.flush()
+
+    def close(self):
+        self.out.write('\x1b[?7h\x1b[?25h\x1b[?1049l')
+        self.out.flush()
+
+
+def _border_track(items, total, out, name):
+    color, scr = not os.environ.get('NO_COLOR'), _BorderScreen(out)
+    dim = (lambda s: '\x1b[2m' + s + '\x1b[22m') if color else (lambda s: s)
+    state = {'n': 0, 'now': ''}
+
+    def show():
+        p = min(1, state['n'] / total) if total else 1
+        scr.draw(p, lambda H: _border_spread([name, state['now'], dim('{} of {}'.format(state['n'], total)), _border_percent(p)], H), color)
+        if name:
+            title(name + ' — ' + _border_percent(p), out)
+    if name:
+        _title_keep(out)
+    scr.open()
+    last = 0
+    try:
+        show()
+        for x in items:
+            state['now'] = str(x) if isinstance(x, (str, int, float)) and not isinstance(x, bool) else ''
+            if time.time() - last > 1 / 30:
+                show()
+            yield x
+            state['n'] += 1
+            if time.time() - last > 1 / 30:
+                show()
+                last = time.time()
+        show()
+    finally:
+        scr.close()
+        if name:
+            title('', out)
+
+
+def _border_at(T):
+    u = _clamp(T / _BORDER_SECS)
+    return 1 if T >= _BORDER_SECS else .12 + .88 * (u + .05 * math.sin(u * math.pi * 4))
+
+
+def _border_lines(T, height, color=True):
+    p, done, f = _border_at(T), T >= _BORDER_SECS, int(T * 30 + 1e-6)
+    green = (lambda s: '\x1b[32m' + s + '\x1b[39m') if color else (lambda s: s)
+    dim = (lambda s: '\x1b[2m' + s + '\x1b[22m') if color else (lambda s: s)
+    return _border_spread([
+        'npm install',
+        green('✔') + ' added {} packages'.format(_BORDER_PACKAGES) if done else green(_BORDER_SPIN[(f >> 1) % 10]) + ' installing ' + dim(_BORDER_NAMES[int(p * _BORDER_PACKAGES / 3) % len(_BORDER_NAMES)]),
+        dim('in {}s'.format(_BORDER_SECS) if done else '{} of {} packages'.format(min(_BORDER_PACKAGES, int(p * _BORDER_PACKAGES)), _BORDER_PACKAGES)),
+        green('100%') if done else _border_percent(p)], height)
+
+
+def _border_watch():
+    """The install in the video: 212 packages in eight seconds."""
+    out = sys.stdout
+    if not _live(out):
+        print('\n'.join(border(_border_at(4), lines=_border_lines(4, 15, False), color=False)))
+        return 0
+    color, scr, start = not os.environ.get('NO_COLOR'), _BorderScreen(out), time.time()
+    _title_keep(out)
+    scr.open()
+    try:
+        while True:
+            T = min(_BORDER_SECS + 1, time.time() - start)
+            scr.draw(_border_at(T), lambda H: _border_lines(T, H, color), color)
+            title('npm install — ' + _border_percent(_border_at(T)), out)
+            if T >= _BORDER_SECS + 1:
+                break
+            time.sleep(.033)
+    except KeyboardInterrupt:
+        scr.close()
+        title('', out)
+        return 130
+    scr.close()
+    title('', out)
+    print('added {} packages in {}s'.format(_BORDER_PACKAGES, _BORDER_SECS))
+    return 0
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -1779,6 +1990,8 @@ def main():
         return _text_watch(args[1:])
     if args[:1] == ['waves']:
         return _waves_watch()
+    if args[:1] == ['border']:
+        return _border_watch()
     if args[:1] == ['cat']:
         return _cat(args[1:])
     if args[:1] == ['monitor']:

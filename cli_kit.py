@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-"""34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters. Nothing to install besides Python 3.8.
+"""34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters, plus git log as a subway map. Nothing to install besides Python 3.8.
 
 Watch them:        python3 cli_kit.py
 Watch one:         python3 cli_kit.py hearts
@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -739,6 +739,180 @@ def _print(args):
     return 0
 
 
+# The history of a git project as a subway map: branches are lines, commits are stations, and merges are transfers.
+# Every cell holds which ways its line goes (up 1, down 2, left 4, right 8) and which lane colors it.
+_SUBWAY_COLORS = (220, 203, 75, 114, 141, 215)
+_SUBWAY_BOX = {1: '│', 2: '│', 3: '│', 4: '─', 8: '─', 12: '─', 10: '╭', 6: '╮', 9: '╰', 5: '╯', 11: '├', 7: '┤', 14: '┬', 13: '┴', 15: '┼'}
+
+
+def _subway_ref(refs):
+    parts = [r.strip() for r in refs.split(',') if r.strip()]
+    for r in parts:
+        if r.startswith('HEAD -> '):
+            return r[8:]
+    for r in parts:
+        if not r.startswith('tag: ') and r != 'HEAD' and not r.endswith('/HEAD'):
+            return r[7:] if r.startswith('origin/') else r
+    return ''
+
+
+def _subway_merged(subject, k):
+    found = re.findall(r"'([^']+)'", subject) if re.match(r'Merge (?:remote-tracking )?branch', subject) else []
+    m = re.search(r'Merge pull request #\d+ from [^/\s]+/(\S+)', subject)
+    name = found[k] if k < len(found) else m.group(1) if m and not k else ''
+    return name[7:] if name.startswith('origin/') else name
+
+
+def _subway_wide(text):
+    """How many columns the text takes: emoji and Chinese, Japanese, and Korean characters take two."""
+    n = 0
+    for ch in text:
+        c = ord(ch)
+        n += 2 if c >= 0x1F000 or 0x1100 <= c <= 0x115F or 0x2E80 <= c <= 0xA4CF or 0xAC00 <= c <= 0xD7A3 or 0xF900 <= c <= 0xFAFF or 0xFE30 <= c <= 0xFE4F or 0xFF00 <= c <= 0xFF60 or 0xFFE0 <= c <= 0xFFE6 else 1
+    return n
+
+
+def _subway_draw(commits, color=False, width=72):
+    """commits is a list of (hash, [parents], subject, refs), newest first. Gives the lines, or None when more than 8 lines run side by side."""
+    lanes, rows, names, most = [], [], [], 0
+
+    def free():
+        for i, l in enumerate(lanes):
+            if l is None:
+                return i
+        lanes.append(None)
+        return len(lanes) - 1
+
+    def put(cells, x, bits, lane):
+        c = cells.setdefault(x, [0, lane])
+        c[0] |= bits
+        if bits & 12:
+            c[1] = lane
+
+    def across(cells, a, b, lane):
+        lo, hi = 1 + 3 * min(a, b), 1 + 3 * max(a, b)
+        put(cells, lo, 8, lane)
+        put(cells, hi, 4, lane)
+        for x in range(lo + 1, hi):
+            put(cells, x, 12, lane)
+
+    def call(lane, text):
+        if text and text not in [n for _, n in names]:
+            names.append((lane, text))
+
+    for at, (h, parents, subject, refs) in enumerate(commits):
+        waiting = [i for i, l in enumerate(lanes) if l == h]
+        if at:
+            cells = {}
+            for i, l in enumerate(lanes):
+                if l is not None:
+                    put(cells, 1 + 3 * i, 1 if i in waiting[1:] else 3, i)
+            for i in reversed(waiting[1:]):
+                across(cells, waiting[0], i, i)
+                lanes[i] = None
+            if waiting[1:]:
+                cells[1 + 3 * waiting[0]][1] = waiting[0]
+            rows.append((cells, None))
+        col = waiting[0] if waiting else free()
+        if not waiting:
+            call(col, _subway_ref(refs))
+        cells = {}
+        for i, l in enumerate(lanes):
+            if l is not None and i != col:
+                put(cells, 1 + 3 * i, 3, i)
+        lanes[col] = parents[0] if parents else None
+        for k, p in enumerate(parents[1:]):
+            found = [i for i, l in enumerate(lanes) if l == p and i != col]
+            if found:
+                j = found[0]
+            else:
+                lanes[col], keep = 'taken', lanes[col]
+                j = free()
+                lanes[col] = keep
+                lanes[j] = p
+                put(cells, 1 + 3 * j, 2, j)
+                call(j, _subway_merged(subject, k))
+            across(cells, col, j, j)
+        most = max(most, len(lanes))
+        rows.append((cells, (col, len(parents) > 1, at)))
+        while lanes and lanes[-1] is None:
+            lanes.pop()
+    if most > 8:
+        return None
+
+    def paint(text, code):
+        return '\x1b[{}m{}\x1b[0m'.format(code, text) if color and code and text else text
+
+    def tone(lane):
+        return '38;5;{}'.format(_SUBWAY_COLORS[lane % len(_SUBWAY_COLORS)])
+
+    tx = max(10, 3 * most + 1)
+    room = width - 9 - tx
+    out = ['']
+    for cells, station in rows:
+        line = ''
+        for x in range(tx):
+            if station and x == 1 + 3 * station[0]:
+                line += paint('◉', '') if station[1] else paint('●', tone(station[0]))
+            elif x in cells:
+                line += paint(_SUBWAY_BOX[cells[x][0]], tone(cells[x][1]))
+            else:
+                line += ' '
+        if station:
+            h, parents, subject, refs = commits[station[2]]
+            here = '  ← you are here' if ('HEAD' in [r.strip().split(' ')[0] for r in refs.split(',')]) else ''
+            if _subway_wide(subject) + len(here) > room and room - len(here) < 12:
+                here = ''
+            if _subway_wide(subject) + len(here) > room:
+                while subject and _subway_wide(subject) + len(here) > room - 1:
+                    subject = subject[:-1]
+                subject += '…'
+            line += paint(subject, '2' if station[1] else '') + paint(here, tone(station[0]))
+            line += ' ' * max(2, width - 7 - tx - _subway_wide(subject) - len(here)) + paint(h[:7], '2')
+        out.append(line.rstrip())
+    if names:
+        out.append('')
+        out.append(' ' + '   '.join(paint('●', tone(l)) + ' ' + n for l, n in names[:6]))
+    return out
+
+
+def subway(count=20, cwd=None, color=False, width=72):
+    """The last commits of a git project as a subway map: a list of lines to print.
+
+        print('\\n'.join(subway(12)))
+
+    Gives None when more than 8 branches run side by side, which is too wide to draw."""
+    got = subprocess.run(['git', 'log', '--topo-order', '-n', str(int(count)), '--format=%h%x1f%p%x1f%s%x1f%D'], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if got.returncode:
+        raise RuntimeError('Not inside a git project with commits.')
+    commits = []
+    for row in got.stdout.decode('utf-8', 'replace').split('\n'):
+        f = row.split('\x1f')
+        if len(f) == 4:
+            commits.append((f[0], f[1].split(), f[2], f[3]))
+    return _subway_draw(commits, color, width)
+
+
+def _subway(args):
+    import shutil
+    size = shutil.get_terminal_size((80, 24))
+    count = int(args[0]) if args and args[0].isdigit() else max(5, min(20, (size.lines - 4) // 2))
+    tty = bool(getattr(sys.stdout, 'isatty', lambda: False)())
+    try:
+        lines = subway(count, None, tty and not os.environ.get('NO_COLOR'), max(40, min(72, size.columns)))
+    except (RuntimeError, OSError):
+        print('Run this inside a git project that has commits.')
+        return 1
+    if lines is None:
+        print('More than 8 branches run side by side here, so this is git\'s own drawing:\n')
+        return subprocess.call(['git', '--no-pager', 'log', '--graph', '--oneline', '-n', str(count)])
+    for line in lines:
+        print(line, flush=True)
+        if tty:
+            time.sleep(.02)
+    return 0
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -750,6 +924,8 @@ def main():
         return _run(args[1:])
     if args[:1] == ['bar']:
         return _print(args[1:])
+    if args[:1] == ['subway']:
+        return _subway(args[1:])
     if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys'):
         _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else TOYS if args[:1] == ['toys'] else BARS))
         return 0

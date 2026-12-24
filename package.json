@@ -1,8 +1,8 @@
 {
   "name": "cli-kit",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
-  "description": "34 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters",
+  "description": "34 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters, plus git log as a subway map",
   "type": "commonjs",
   "main": "index.js",
   "license": "MIT",
@@ -17,6 +17,7 @@
     "cli.js",
     "bars.js",
     "toys.js",
+    "subway.js",
     "spinners.js",
     "plop.js",
     "spinners.json",
@@ -35,6 +36,7 @@
     },
     "./bars": "./bars.js",
     "./toys": "./toys.js",
+    "./subway": "./subway.js",
     "./spinners": "./spinners.js",
     "./*": "./*"
   }

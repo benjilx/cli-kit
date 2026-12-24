@@ -2,7 +2,7 @@
 export type LoadingState = 'smooth' | 'fade' | 'water' | 'bricks' | 'snake' | 'train' | 'domino' | 'zip' | 'mow' | 'lights' | 'fuse' | 'almost' | 'pacman' | 'classic' | 'pong' | 'decode' | 'fish' | 'hearts' | 'barcode' | 'battery' | 'disco' | 'bowling' | 'popcorn' | 'volume';
 export type Spinner = 'thinking' | 'searching' | 'reading' | 'writing' | 'installing' | 'compiling' | 'runningTests' | 'retrying' | 'thinkingDeeper' | 'waitingForYou' | 'deploying' | 'planning' | 'randomSelection' | 'streaming' | 'spinningUp' | 'undoing' | 'handingOff' | 'compacting' | 'reviewing' | 'connecting' | 'findingTheBug' | 'rateLimited' | 'done';
 
-/** Ten that are two lines tall, drawn in braille dots: four for the holidays and six desk toys. */
+/** Ten that are two lines tall, drawn in braille dots: eight for the holidays and two desk toys. */
 export type Toy = 'jinglebells' | 'sleigh' | 'toytrain' | 'trees' | 'candycane' | 'snowfall' | 'slinky' | 'reindeer' | 'fidget' | 'presents'
 
 /** Twelve bars that are plain tqdm strings: tqdm(items, ascii=TQDM.stars). */
@@ -19,6 +19,8 @@ export function spin(name: Spinner, detail?: string): (said?: string, mark?: str
 /** The frame a spinner shows after ms milliseconds. */
 export function frame(name: Spinner, ms: number): string;
 export const spinners: Record<Spinner, { verb: string; interval: number; frames: string[] }>;
+/** The newest commits of a git project as a subway map: lines to print, or null when more than 8 branches run side by side. Throws outside a git project. */
+export function subway(count?: number, options?: { cwd?: string; color?: boolean; width?: number }): string[] | null;
 export const TQDM: Record<TqdmBar, string>;
 export const TOYS: Record<Toy, (strip: unknown, p: number, f: number, h: number) => void>;
 export const BARS: Record<LoadingState, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red'][]>;

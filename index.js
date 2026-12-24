@@ -2,5 +2,6 @@
 const { BARS, TQDM, bar, track } = require('./bars.js');
 const { TOYS, toy } = require('./toys.js');
 const { spinners, frame, spin } = require('./spinners.js');
+const { subway } = require('./subway.js');
 
-module.exports = { BARS, TQDM, TOYS, bar, toy, track, spinners, frame, spin };
+module.exports = { BARS, TQDM, TOYS, bar, toy, track, spinners, frame, spin, subway };

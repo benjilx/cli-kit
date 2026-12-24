@@ -7,6 +7,7 @@
 // npx github:benjilx/cli-kit hearts     just one
 // cli-kit run installing -- npm install   a spinner while a command runs
 // cli-kit bar hearts 40                   one bar at 40%, for shell scripts
+// cli-kit subway                         the git history of this project as a subway map
 const { BARS, TQDM, bar } = require('./bars.js');
 const known = n => BARS[n] || TQDM[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
 const { spinners, spin } = require('./spinners.js');
@@ -19,6 +20,7 @@ if (name === 'bar') {
   console.log(bar(a, parseFloat(b) / 100, Number(more[0]) || 26));
   process.exit(0);
 }
+if (name === 'subway') return void require('./subway.js').main([a].filter(Boolean)).then(code => process.exit(code));
 if (name === 'run') {
   const command = b === '--' ? more : [b, ...more].filter(x => x !== undefined);
   if (!spinners[a] || !command.length) { console.log(`Like this:  cli-kit run installing -- npm install\nSpinners: ${Object.keys(spinners).join(', ')}`); process.exit(1); }

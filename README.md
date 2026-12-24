@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Also `cli-kit subway`, which draws the git history of a project as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -19,7 +19,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/tqdm.gif" width="560" alt="Twelve tqdm bars: eighths, arrow, pies, shade, tiles, bubbles, braille, lines, stars, rise, dots, and sticks"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), and [23 agent spinners](#23-agent-spinners).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), and [git log as a subway map](#git-log-as-a-subway-map).
 
 ## Watch them
 
@@ -216,6 +216,25 @@ echo
 - The two-line ones are 22 characters wide and drawn in braille dots, which Terminal, iTerm, VS Code, and Windows Terminal all show. Two of them, the candy cane and the reindeer, use red.
 - In a log file or a CI run, `track`, `spin`, and `cli-kit run` don't animate, so your logs stay clean. tqdm still prints its progress, as it always does.
 - Python 3.8 or newer. Rust 1.70 or newer. Tested with Python 3.9, Node 26, and Rust 1.100.
+
+## git log as a subway map
+
+Branches are lines, commits are stations, and merges are transfers. Run it inside any git project:
+
+<p align="center"><img src="previews/subway.gif" width="560" alt="The git history of a project drawn as a subway map: a yellow main line, and a red and a blue branch that leave it and join it again"></p>
+
+```
+cli-kit subway        the newest commits, as many as fit the window
+cli-kit subway 30     the newest 30
+python3 cli_kit.py subway
+node subway.js
+```
+
+It reads the history with `git log` and changes nothing. The newest commit is on top, as in `git log`. Each branch keeps one color, merge commits are the ringed stations, and the names at the bottom come from the branch names and merge messages. Piped into a file it has no colors.
+
+In your own code it gives the lines back: `subway(12)` in Python (`from cli_kit import subway`) and in Node (`const { subway } = require('cli-kit')`).
+
+Good to know: it draws up to 8 branches side by side. With more than that it shows git's own `git log --graph` and says so.
 
 ## 24 loading states
 

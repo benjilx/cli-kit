@@ -19,6 +19,8 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/tqdm.gif" width="560" alt="Twelve tqdm bars: eighths, arrow, pies, shade, tiles, bubbles, braille, lines, stars, rise, dots, and sticks"></p>
 
+<p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
+
 Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [download waves](#download-waves), and [git log as a subway map](#git-log-as-a-subway-map).
 
 ## Watch them

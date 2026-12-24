@@ -25,7 +25,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), and [git log as a subway map](#git-log-as-a-subway-map).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), and [cat, quite literally](#cat-quite-literally).
 
 ## Watch them
 
@@ -270,6 +270,34 @@ cargo run --example watch waves
 Around your own loop it is `track(items, 'waves')`, in Python, Node, and Rust, eight lines tall. For the picture alone, `waves(done / total)` gives the lines back, and you choose the width and height: `waves(0.4, width=60, height=12)` in Python, `waves(0.4, { width: 60, height: 12 })` in Node, and `waves_with(0.4, tick, 0.0, 60, 12, true)` in Rust.
 
 Good to know: it is drawn in braille dots in two blues, and each character has one color. The percent sits on a line of its own, one line above the water.
+
+## cat, quite literally
+
+A cat for the terminal, and the commands that mean what they say. `touch` pets it, `more` makes more, `sleep 3` is three seconds asleep, and `echo` makes it meow.
+
+<p align="center"><img src="previews/cat.gif" width="420" alt="A terminal where touch cat pets a cat, more cat adds two kittens, sleep 3 puts it to sleep, cat prints it, and echo cat makes it meow"></p>
+
+```
+cli-kit cat
+cli-kit cat touch
+cli-kit cat more
+cli-kit cat sleep 3
+cli-kit cat meow
+python3 cli_kit.py cat touch
+node cat.js meow
+```
+
+To type them the short way, as in the video, run this in your shell. It lasts until you close the window:
+
+```bash
+eval "$(cli-kit cat --shell)"
+```
+
+Now `cat`, `touch cat`, `more cat`, `sleep 3`, and `echo cat` show the cat. Anything else you type goes to the real commands, so `cat notes.txt`, `touch notes.txt`, and `echo hello` work as always.
+
+In your own code it gives the lines back: `cat('touch')` in Python (`from cli_kit import cat`) and in Node (`const { cat } = require('cli-kit')`).
+
+Good to know: while the short way is on, `touch cat` pets the cat and does not make a file called cat. The hearts are pink. Piped into a file there is no color and no motion. It is not in the Rust version yet.
 
 ## git log as a subway map
 

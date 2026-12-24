@@ -30,6 +30,11 @@ export const EFFECTS: TextEffect[];
 export function effect(name: TextEffect, text: string, seconds: number, options?: { tick?: number; color?: boolean }): string;
 /** Prints the text with an effect, and leaves the plain text on the line when it has finished. */
 export function reveal(text: string, name?: TextEffect, options?: { out?: NodeJS.WriteStream }): Promise<void>;
+export type CatPose = 'sit' | 'touch' | 'more' | 'sleep' | 'meow';
+/** The poses the cat knows. */
+export const POSES: CatPose[];
+/** The cat as lines of text. `seconds` is how far into the pose it is; leave it out for the pose once it has settled. */
+export function cat(pose?: CatPose, seconds?: number, options?: { color?: boolean; sleep?: number }): string[];
 export const TQDM: Record<TqdmBar, string>;
 export const TOYS: Record<Toy, (strip: unknown, p: number, f: number, h: number) => void>;
 export const BARS: Record<LoadingState, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red'][]>;

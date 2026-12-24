@@ -11,6 +11,7 @@
 // cli-kit print                          twelve ways to print one line
 // cli-kit print decode "shipping it"      one of them, with your own words
 // cli-kit waves                          a download that fills the window with water
+// cli-kit cat                            a cat; then cli-kit cat touch, more, sleep 3, meow
 const { BARS, TQDM, bar } = require('./bars.js');
 const known = n => BARS[n] || TQDM[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
 const { spinners, spin } = require('./spinners.js');
@@ -25,6 +26,7 @@ if (name === 'bar') {
 }
 if (name === 'print') return void require('./print.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'waves') return void require('./waves.js').main();
+if (name === 'cat') return void require('./cat.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'subway') return void require('./subway.js').main([a].filter(Boolean)).then(code => process.exit(code));
 if (name === 'run') {
   const command = b === '--' ? more : [b, ...more].filter(x => x !== undefined);

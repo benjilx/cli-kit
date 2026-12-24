@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'EFFECTS', 'effect', 'reveal']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -957,6 +957,151 @@ def _text_watch(args):
         out.flush()
 
 
+# cat, quite literally: a cat for the terminal, and the commands that mean what they say.
+# touch pets it, more makes more, sleep 3 is three seconds asleep, and echo makes it meow.
+POSES = ['sit', 'touch', 'more', 'sleep', 'meow']
+_CAT_LOAF = ['   /\\_____/\\', '  /  -   -  \\', ' (    =^=    )', '(             )', '(___u_____u___)__']
+_CAT_KIT = [' /\\___/\\', '( o   o )', '(  =^=  )', ' ) | | (', '(__|_|__)']
+_CAT_C, _CAT_CODE = 13, {'pink': '38;5;211', 'dim': '38;5;244'}
+_CAT_LENGTH = {'sit': 0, 'touch': 1.5, 'more': .7, 'meow': .6}
+_CAT_SHELL = r"""# cat, quite literally. Everything else still goes to the real commands.
+cat()   { if [ $# -eq 0 ] && [ -t 0 ]; then cli-kit cat; else command cat "$@"; fi; }
+touch() { if [ "$*" = cat ]; then cli-kit cat touch; else command touch "$@"; fi; }
+more()  { if [ "$*" = cat ]; then cli-kit cat more; else command more "$@"; fi; }
+echo()  { if [ "$*" = cat ]; then cli-kit cat meow; else builtin echo "$@"; fi; }
+sleep() { case "$#$1" in 1*[!0-9]*|1) command sleep "$@";; 1*) if [ -t 1 ]; then cli-kit cat sleep "$1"; else command sleep "$@"; fi;; *) command sleep "$@";; esac; }
+"""
+
+
+def _cat_sit(e):
+    return ['  /\\       /\\', ' /  \\_____/  \\', '/    ' + e + '   ' + e + '    \\', '\\     =^=     /', ' \\           /', '  )         (', ' (   |   |   )', ' (___|___|___)']
+
+
+def _cat_rows(pose, u, sleep):
+    """A pose as rows; a row is a list of (column, text, color)."""
+    c = _CAT_C
+
+    def start(lines):
+        return [[(c, s, None)] for s in lines]
+
+    def tail(rows):
+        rows[7].append((c + 14, '_', None))
+        rows[6].append((c + 15, '/', None))
+        return rows
+
+    if pose == 'sit':
+        return tail(start(_cat_sit('o')))
+    if pose == 'touch':
+        rows = tail(start(_cat_sit('^')))
+        if u >= .25:
+            rows[0].append((c + 7, '♥', 'pink'))
+        if u >= .6:
+            rows[2].append((c + 19, 'purr', 'dim'))
+        if u >= .95:
+            rows[0].append((c + 17, '♥', 'pink'))
+        return rows
+    if pose == 'meow':
+        rows = tail(start(_cat_sit('o')))
+        if u >= .3:
+            rows[4].append((c + 7, 'o', None))
+            rows[3].append((c + 19, 'meow', None))
+        return rows
+    if pose == 'sleep':
+        rows, k = start(_CAT_LOAF), 3 if u >= sleep else math.floor((u % 1.5) / .375 + 1e-6)
+        if k >= 1:
+            rows[2].append((c + 17, 'z', None))
+        if k >= 2:
+            rows[1].append((c + 19, 'z', None))
+        if k >= 3:
+            rows[0].append((c + 21, 'Z', None))
+        return rows
+    rows = tail(start(_cat_sit('o')))
+    for i, s in enumerate(_CAT_KIT):
+        rows[3 + i].append((1, s, None))
+        if u >= .3:
+            rows[3 + i].append((31, s, None))
+    rows[7].append((10, '_', None))
+    rows[6].append((11, '/', None))
+    if u >= .3:
+        rows[7].append((40, '_', None))
+        rows[6].append((41, '/', None))
+    return rows
+
+
+def cat(pose='sit', seconds=None, color=True, sleep=3):
+    """The cat as lines of text. `seconds` is how far into the pose it is; leave it out for the pose once it has settled.
+
+        print('\\n'.join(cat('touch')))"""
+    if pose not in POSES:
+        raise ValueError('No cat pose called "{}". Try one of these: {}'.format(pose, ', '.join(POSES)))
+    out = []
+    for segs in _cat_rows(pose, math.inf if seconds is None else seconds, sleep):
+        # later pieces sit on top of earlier ones, cell by cell
+        cells = {}
+        for c, s, col in segs:
+            for i, ch in enumerate(s):
+                if ch != ' ':
+                    cells[c + i] = (ch, col if color else None)
+        line, on = '', None
+        for i in range(max(cells) + 1):
+            ch, col = cells.get(i, (' ', on))
+            if col != on:
+                line += '\x1b[{}m'.format(_CAT_CODE[col]) if col else '\x1b[39m'
+                on = col
+            line += ch
+        out.append(line + '\x1b[39m' if on else line)
+    return out
+
+
+def _cat(args):
+    out = sys.stdout
+    pose = args[0] if args else 'sit'
+    if pose == '--shell':
+        out.write(_CAT_SHELL)
+        return 0
+    if pose not in POSES:
+        print('Nothing called "{}".\nThe cat knows: {}'.format(pose, ', '.join(POSES[1:])))
+        return 1
+    sleep = 3
+    if pose == 'sleep' and len(args) > 1:
+        try:
+            sleep = float(args[1])
+        except ValueError:
+            sleep = -1
+    if not (sleep >= 0) or math.isinf(sleep):
+        print('Like this:  cli-kit cat sleep 3')
+        return 1
+    total, live = sleep if pose == 'sleep' else _CAT_LENGTH[pose], _live(out)
+    color = live and not os.environ.get('NO_COLOR')
+    if not live or not total:
+        if pose == 'sleep' and not live:
+            time.sleep(sleep)
+        print('\n'.join(cat(pose, None, color, sleep)))
+        return 0
+    height, start, code = len(cat(pose, 0, color, sleep)), time.time(), 0
+
+    def draw(s):
+        out.write('\n'.join('\r\x1b[2K' + l for l in cat(pose, s, color, sleep)))
+
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            s = time.time() - start
+            if s >= total:
+                break
+            draw(s)
+            out.write('\x1b[{}A\r'.format(height - 1))
+            out.flush()
+            time.sleep(1 / 30)
+    except KeyboardInterrupt:
+        code = 130
+    finally:
+        draw(None)
+        out.write('\n\x1b[?25h')
+        out.flush()
+    return code
+
+
 # A download that fills the window with water, drawn in braille dots: the level is the progress.
 # A character has one color, as in a real terminal: the waterline is light blue and the water under it is a darker blue.
 # Seven bubbles: how fast each one rises, where in its trip it starts, how far across it sits, and how big it is.
@@ -1282,6 +1427,8 @@ def main():
         return _text_watch(args[1:])
     if args[:1] == ['waves']:
         return _waves_watch()
+    if args[:1] == ['cat']:
+        return _cat(args[1:])
     if args[:1] == ['subway']:
         return _subway(args[1:])
     if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys'):

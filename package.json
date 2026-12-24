@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": true,
   "description": "UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, and more",
   "type": "commonjs",
@@ -20,6 +20,7 @@
     "subway.js",
     "waves.js",
     "print.js",
+    "cat.js",
     "spinners.js",
     "plop.js",
     "spinners.json",
@@ -41,6 +42,7 @@
     "./subway": "./subway.js",
     "./waves": "./waves.js",
     "./print": "./print.js",
+    "./cat": "./cat.js",
     "./spinners": "./spinners.js",
     "./*": "./*"
   }

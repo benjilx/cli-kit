@@ -3,17 +3,18 @@ export type LoadingState = 'smooth' | 'fade' | 'water' | 'bricks' | 'snake' | 't
 export type Spinner = 'thinking' | 'searching' | 'reading' | 'writing' | 'installing' | 'compiling' | 'runningTests' | 'retrying' | 'thinkingDeeper' | 'waitingForYou' | 'deploying' | 'planning' | 'randomSelection' | 'streaming' | 'spinningUp' | 'undoing' | 'handingOff' | 'compacting' | 'reviewing' | 'connecting' | 'findingTheBug' | 'rateLimited' | 'done';
 
 /** Ten that are two lines tall, drawn in braille dots: eight for the holidays and two desk toys. */
+export type Animal = 'bunny' | 'worm' | 'frog' | 'lizard' | 'spider' | 'ducks' | 'snail' | 'bat' | 'mouse' | 'crab';
 export type Toy = 'jinglebells' | 'sleigh' | 'toytrain' | 'trees' | 'candycane' | 'snowfall' | 'slinky' | 'reindeer' | 'fidget' | 'presents'
 
 /** Twelve bars that are plain tqdm strings: tqdm(items, ascii=TQDM.stars). */
 export type TqdmBar = 'eighths' | 'arrow' | 'pies' | 'shade' | 'tiles' | 'bubbles' | 'braille' | 'lines' | 'stars' | 'rise' | 'dots' | 'sticks';
 
 /** One bar as text. progress goes from 0 to 1, and width is 26 unless you pass another one. */
-export function bar(name: LoadingState | TqdmBar, progress: number, width?: number, tick?: number, after?: number): string;
+export function bar(name: LoadingState | TqdmBar | Animal, progress: number, width?: number, tick?: number, after?: number): string;
 /** Loops over items and draws a bar while it goes. */
 /** One of the two-line ones as two lines of text. progress goes from 0 to 1. Pass color false for plain characters. */
 export function toy(name: Toy, progress: number, tick?: number, after?: number, color?: boolean): [string, string];
-export function track<T>(items: Iterable<T>, name?: LoadingState | TqdmBar | Toy | 'waves', width?: number): AsyncGenerator<T, void, void>;
+export function track<T>(items: Iterable<T>, name?: LoadingState | TqdmBar | Animal | Toy | 'waves', width?: number): AsyncGenerator<T, void, void>;
 /** Starts a spinner and gives back a function that stops it. */
 export function spin(name: Spinner, detail?: string): (said?: string, mark?: string) => void;
 /** The frame a spinner shows after ms milliseconds. */
@@ -40,3 +41,4 @@ export function cat(pose?: CatPose, seconds?: number, options?: { color?: boolea
 export const TQDM: Record<TqdmBar, string>;
 export const TOYS: Record<Toy, (strip: unknown, p: number, f: number, h: number) => void>;
 export const BARS: Record<LoadingState, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red'][]>;
+export const ZOO: Record<Animal, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red' | 'green' | 'yellow' | 'blue'][]>;

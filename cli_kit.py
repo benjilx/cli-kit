@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -269,7 +269,7 @@ def _tq(chars, p, w):
 
 
 def _draw(name):
-    return BARS[name] if name in BARS else lambda p, w, f, h: _tq(TQDM[name], p, w)
+    return BARS[name] if name in BARS else ZOO[name] if name in ZOO else lambda p, w, f, h: _tq(TQDM[name], p, w)
 
 
 # Ten more that are two lines tall, drawn in braille dots: eight for the holidays and two desk toys.
@@ -526,7 +526,155 @@ SPINNERS = {
     'done': ('Done', 1000, ["✔"]),
 }
 
+# ---------------------------------------------------------------------------
+# Ten animals. Same rules as the bars above, and a piece can also be green, yellow, or blue.
+
+ZOO = {}
+_COLOR = {'red': 31, 'green': 32, 'yellow': 33, 'blue': 34}
+
+
+def _zoo(fn):
+    ZOO[fn.__name__] = fn
+    return fn
+
+
+def _join(cells):
+    """Joins single characters back into pieces."""
+    out = []
+    for ch, tone in cells:
+        if out and out[-1][1] == tone:
+            out[-1][0] += ch
+        else:
+            out.append([ch, tone])
+    return [(s, tone) for s, tone in out]
+
+
+@_zoo
+def bunny(p, w, f, h):
+    """Hops along a row of carrots and eats every one."""
+    x = math.floor(p * (w - 5))
+
+    def row(a, b, on):
+        return (''.join(('.' if on else 'v') if i % 3 == 1 and i != x - 1 and i != x + 5 else ' ' for i in range(a, b)), on)
+    body = ('(^.^)' if h > .4 else '(\\_/)') if p >= 1 else '(|_|)' if x % 3 else '(\\_/)'
+    return [row(0, x, 1), (body, 1), row(x + 5, w, 0)]
+
+
+@_zoo
+def worm(p, w, f, h):
+    """Bunches up, then stretches."""
+    k = math.floor(p * 2 * ((w - 5) // 2) + 1e-9)
+    x = w - 5 if p >= 1 else 2 * (k >> 1)
+    if k & 1:
+        return [('_' * (x + 2), 1), ('/\\o', 'green'), ('·' * (w - x - 5), 0)]
+    return [('_' * x, 1), ('----o', 'green'), ('·' * (w - x - 5), 0)]
+
+
+@_zoo
+def frog(p, w, f, h):
+    """Hops from lily pad to lily pad, and leaves its jumps behind it."""
+    n = (w - 2) // 6
+    s = p * n
+    k = min(n, math.floor(s + 1e-9))
+    q = s - k if k < n else 0
+    air = 1 + min(4, math.floor((q - .6) / .4 * 5)) if q > .6 else 0
+    arc, cells = ".·'·.", []
+    for i in range(w):
+        j = (i - 1) // 6
+        d = i - 1 - 6 * j
+        if i < 1 or j > n or (j == n and d):
+            cells.append((' ', 0))
+        elif not d:
+            cells.append(('@', 'green') if j == k and not air else ('o', 1 if j <= k else 0))
+        elif j < k:
+            cells.append((arc[d - 1], 1))
+        elif j == k and air:
+            cells.append(('@', 'green') if d == air else (arc[d - 1], 1) if d < air else (' ', 0))
+        else:
+            cells.append((' ', 0))
+    return _join(cells)
+
+
+@_zoo
+def lizard(p, w, f, h):
+    """Its tongue reaches for a fly, and it changes color on the way: blue, yellow, green."""
+    reach = w - 6
+    n = math.floor(p * reach) if p < 1 else math.floor(reach * (1 - h) + 1e-9)
+    body = ('@=(o>', 'blue' if p < 1 / 3 else 'yellow' if p < 2 / 3 else 'green')
+    if p >= 1 and h >= 1:
+        return [body, (' ' * (w - 5), 0)]
+    if p < 1:
+        return [body, ('─' * n, 'red'), (' ' * (reach - n), 0), ('*' if (f >> 2) % 2 else '+', 1)]
+    return [body, ('─' * n + '*', 'red'), (' ' * (reach - n), 0)]
+
+
+@_zoo
+def spider(p, w, f, h):
+    """Crawls across and spins the thread behind it."""
+    x = math.floor(p * (w - 1))
+    return [('─' * x, 1), ('Ж' if p < 1 and (f >> 3) % 2 else 'ж', 1), ('·' * (w - 1 - x), 0)]
+
+
+@_zoo
+def ducks(p, w, f, h):
+    """Five ducklings swim in behind their mother, one at a time."""
+    s = p * 5
+    n = min(5, math.floor(s + 1e-9))
+    cells = [('~' if (i + (f >> 3)) % 4 < 2 else '-', 0) for i in range(w)]
+
+    def put(at, text, tone):
+        for i, ch in enumerate(text):
+            if 0 <= at + i < w:
+                cells[at + i] = (ch, tone)
+    put(w - 5, '_(o)>', 1)
+    for k in range(5):
+        slot = w - 5 - 4 * (k + 1)
+        if k < n:
+            put(slot, '_o>', 'yellow')
+        elif k == n:
+            put(math.floor((s - n) * (slot + 3)) - 3, '_o>', 'yellow')
+    return _join(cells)
+
+
+@_zoo
+def snail(p, w, f, h):
+    """Takes its time, and leaves a trail."""
+    x = math.floor(p * (w - 3))
+    return [('_' * x, 1), ('_@ ' if p >= 1 and h > .5 else '_@"' if (f >> 4) % 4 else "_@'", 1), ('_' * (w - 3 - x), 0)]
+
+
+@_zoo
+def bat(p, w, f, h):
+    """Flaps across the night, and the stars come out behind it."""
+    x = math.floor(p * (w - 9))
+
+    def sky(a, b, tone):
+        return (''.join(('*' if tone else '.') if _hash(i, 3) > .62 else ' ' for i in range(a, b)), tone)
+    return [sky(0, x, 1), ('\\/^-.-^\\/' if p >= 1 and h > .4 else '\\/^._.^\\/' if (f >> 2) % 2 else '/\\^._.^/\\', 1), sky(x + 9, w, 0)]
+
+
+@_zoo
+def mouse(p, w, f, h):
+    """Follows the crumbs to the cheese, and eats it."""
+    x = math.floor(p * (w - 10))
+    bite = 0 if p < 1 else min(4, math.floor(h * 5 + 1e-9))
+    crumbs = ''.join('.' if i % 2 else ' ' for i in range(x + 6, w - 4))
+    return [(' ' * (x + bite), 0), ('~(_)°>', 1), (crumbs, 0), ('[o°]'[bite:], 'yellow')]
+
+
+@_zoo
+def crab(p, w, f, h):
+    """Walks sideways, and waves when it gets there."""
+    x = math.floor(p * (w - 7))
+    if p >= 1:
+        body = '\\(;,;)/' if (f >> 2) % 2 and h < 1 else 'V(;,;)V'
+    else:
+        body = 'v(;,;)v' if (f >> 3) % 2 else 'V(;,;)V'
+    return [('.' * x, 1), (body, 'red'), ('.' * (w - 7 - x), 0)]
+
+
 _ALL = dict(BARS, **TQDM)
+_ALL.update(ZOO)
 
 
 def _check(name, table):
@@ -548,7 +696,7 @@ def bar(name, progress, width=26, tick=None, after=0, color=True):
     pieces = _draw(name)(max(0, min(1, progress)), width, _tick() if tick is None else tick, after)
     if not color:
         return ''.join(s for s, _ in pieces)
-    return ''.join('\x1b[31m' + s + '\x1b[39m' if on == 'red' else s if on else '\x1b[2m' + s + '\x1b[22m' for s, on in pieces if s)
+    return ''.join('\x1b[{}m'.format(_COLOR[on]) + s + '\x1b[39m' if on in _COLOR else s if on else '\x1b[2m' + s + '\x1b[22m' for s, on in pieces if s)
 
 
 class spin:
@@ -666,7 +814,7 @@ def tqdm(*args, **kwargs):
 
 # seconds for one run, and how far along it is at the start
 _RUN = dict(smooth=(12, .50), fade=(4, .30), water=(12, .44), bricks=(12, .36), snake=(6, .52), train=(6, .60), domino=(4, .42), zip=(6, .30), mow=(6, .24), lights=(12, .62), fuse=(12, .46), almost=(12, .56), pacman=(12, .42), classic=(12, .30), pong=(12, .36), decode=(6, .40), fish=(12, .52), hearts=(6, .48), barcode=(6, .42), battery=(6, .56), disco=(12, .60), bowling=(4, .34), popcorn=(6, .30), volume=(4, .50),
-            eighths=(12, .52), arrow=(6, .30), pies=(12, .62), shade=(4, .44), tiles=(12, .36), bubbles=(6, .56), braille=(12, .24), lines=(4, .70), stars=(12, .48), rise=(6, .40), dots=(12, .66), sticks=(4, .20))
+            eighths=(12, .52), arrow=(6, .30), pies=(12, .62), shade=(4, .44), tiles=(12, .36), bubbles=(6, .56), braille=(12, .24), lines=(4, .70), stars=(12, .48), rise=(6, .40), dots=(12, .66), bunny=(12, .40), worm=(12, .30), frog=(6, .52), lizard=(6, .36), spider=(12, .58), ducks=(12, .46), snail=(12, .24), bat=(6, .30), mouse=(6, .62), crab=(4, .42), sticks=(4, .20))
 
 
 def _row(name, t):
@@ -1637,11 +1785,11 @@ def main():
         return _monitor(args[1:])
     if args[:1] == ['subway']:
         return _subway(args[1:])
-    if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys'):
-        _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else TOYS if args[:1] == ['toys'] else BARS))
+    if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys', 'zoo'):
+        _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else TOYS if args[:1] == ['toys'] else ZOO if args[:1] == ['zoo'] else BARS))
         return 0
     if args[0] not in _ALL and args[0] not in SPINNERS and args[0] not in TOYS:
-        print('Nothing called "{}".\nLoading states: {}\nTwo lines tall: {}\nSpinners: {}'.format(args[0], ', '.join(_ALL), ', '.join(TOYS), ', '.join(SPINNERS)))
+        print('Nothing called "{}".\nLoading states: {}\nAnimals: {}\nTwo lines tall: {}\nSpinners: {}'.format(args[0], ', '.join(n for n in _ALL if n not in ZOO), ', '.join(ZOO), ', '.join(TOYS), ', '.join(SPINNERS)))
         return 1
     _watch([args[0]])
     return 0

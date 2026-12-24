@@ -4,6 +4,7 @@
 // Watch them:  node bars.js
 // Watch one:   node bars.js hearts
 // Twelve more: node bars.js tqdm      (plain tqdm bars, see TQDM below)
+// Ten animals: node bars.js zoo       (see ZOO below)
 // Two lines tall: node toys.js        (ten more, and track() takes their names too)
 // Use one:     const { bar } = require('./bars.js'); process.stdout.write('\r' + bar('hearts', done / total))
 //
@@ -73,15 +74,43 @@
   const TQDM = { eighths: ' ▏▎▍▌▋▊▉█', arrow: ' >=', pies: '○◔◑◕●', shade: ' ░▒▓█', tiles: '▱▰', bubbles: ' .oO@', braille: ' ⠁⠃⠇⡇⣇⣧⣷⣿', lines: '-=≡', stars: '☆★', rise: ' ▁▂▃▄▅▆▇█', dots: '·•●', sticks: '_/|' };
   // tqdm's own rule for drawing a bar from one of those strings (Bar.__format__ in tqdm/std.py)
   const tq = (set, p, w) => { const cs = [...set], ns = cs.length - 1, v = Math.floor(p * w * ns), full = Math.floor(v / ns), part = v % ns; return full < w ? [[rep(cs[ns], full) + (part ? cs[part] : ''), 1], [rep(cs[0], w - full - (part ? 1 : 0)), 0]] : [[rep(cs[ns], w), 1]]; };
-  const draw = name => BARS[name] || (TQDM[name] && ((p, w) => tq(TQDM[name], p, w)));
+  // Ten animals. Same rules as the bars above, and a piece can also be green, yellow, or blue.
+  // joins single characters back into pieces
+  const join = cells => { const out = []; cells.forEach(([ch, tone]) => { const last = out[out.length - 1]; if (last && last[1] === tone) last[0] += ch; else out.push([ch, tone]); }); return out; };
+  const ZOO = {
+    // hops along a row of carrots and eats every one
+    bunny(p, w, f, h) { const x = Math.floor(p * (w - 5)), row = (a, b, on) => { let s = ''; for (let i = a; i < b; i++) s += i % 3 === 1 && i !== x - 1 && i !== x + 5 ? (on ? '.' : 'v') : ' '; return [s, on]; }; return [row(0, x, 1), [p >= 1 ? (h > .4 ? '(^.^)' : '(\\_/)') : x % 3 ? '(|_|)' : '(\\_/)', 1], row(x + 5, w, 0)]; },
+    // bunches up, then stretches
+    worm(p, w) { const k = Math.floor(p * 2 * Math.floor((w - 5) / 2) + 1e-9), x = p >= 1 ? w - 5 : 2 * (k >> 1); return k & 1 ? [[rep('_', x + 2), 1], ['/\\o', 'green'], [rep('·', w - x - 5), 0]] : [[rep('_', x), 1], ['----o', 'green'], [rep('·', w - x - 5), 0]]; },
+    // hops from lily pad to lily pad, and leaves its jumps behind it
+    frog(p, w) { const n = Math.floor((w - 2) / 6), s = p * n, k = Math.min(n, Math.floor(s + 1e-9)), q = k < n ? s - k : 0, air = q > .6 ? 1 + Math.min(4, Math.floor((q - .6) / .4 * 5)) : 0; return join([...Array(w)].map((_, i) => { const j = Math.floor((i - 1) / 6), d = i - 1 - 6 * j; if (i < 1 || j > n || (j === n && d)) return [' ', 0]; if (!d) return j === k && !air ? ['@', 'green'] : ['o', j <= k ? 1 : 0]; if (j < k) return [".·'·."[d - 1], 1]; if (j === k && air) return d === air ? ['@', 'green'] : d < air ? [".·'·."[d - 1], 1] : [' ', 0]; return [' ', 0]; })); },
+    // its tongue reaches for a fly, and it changes color on the way: blue, yellow, green
+    lizard(p, w, f, h) { const reach = w - 6, len = p < 1 ? Math.floor(p * reach) : Math.floor(reach * (1 - h) + 1e-9), body = ['@=(o>', p < 1 / 3 ? 'blue' : p < 2 / 3 ? 'yellow' : 'green']; if (p >= 1 && h >= 1) return [body, [rep(' ', w - 5), 0]]; return p < 1 ? [body, [rep('─', len), 'red'], [rep(' ', reach - len), 0], [(f >> 2) % 2 ? '*' : '+', 1]] : [body, [rep('─', len) + '*', 'red'], [rep(' ', reach - len), 0]]; },
+    // crawls across and spins the thread behind it
+    spider(p, w, f) { const x = Math.floor(p * (w - 1)); return [[rep('─', x), 1], [p < 1 && (f >> 3) % 2 ? 'Ж' : 'ж', 1], [rep('·', w - 1 - x), 0]]; },
+    // five ducklings swim in behind their mother, one at a time
+    ducks(p, w, f) { const s = p * 5, n = Math.min(5, Math.floor(s + 1e-9)), cells = [...Array(w)].map((_, i) => [(i + (f >> 3)) % 4 < 2 ? '~' : '-', 0]), set = (at, text, tone) => [...text].forEach((ch, i) => { if (at + i >= 0 && at + i < w) cells[at + i] = [ch, tone]; }); set(w - 5, '_(o)>', 1); for (let k = 0; k < 5; k++) { const slot = w - 5 - 4 * (k + 1); if (k < n) set(slot, '_o>', 'yellow'); else if (k === n) set(Math.floor((s - n) * (slot + 3)) - 3, '_o>', 'yellow'); } return join(cells); },
+    // takes its time, and leaves a trail
+    snail(p, w, f, h) { const x = Math.floor(p * (w - 3)); return [[rep('_', x), 1], [p >= 1 && h > .5 ? '_@ ' : (f >> 4) % 4 ? '_@"' : "_@'", 1], [rep('_', w - 3 - x), 0]]; },
+    // flaps across the night, and the stars come out behind it
+    bat(p, w, f, h) { const x = Math.floor(p * (w - 9)), sky = (a, b, tone) => { let s = ''; for (let i = a; i < b; i++) s += hash(i, 3) > .62 ? (tone ? '*' : '.') : ' '; return [s, tone]; }; return [sky(0, x, 1), [p >= 1 && h > .4 ? '\\/^-.-^\\/' : (f >> 2) % 2 ? '\\/^._.^\\/' : '/\\^._.^/\\', 1], sky(x + 9, w, 0)]; },
+    // follows the crumbs to the cheese, and eats it
+    mouse(p, w, f, h) { const x = Math.floor(p * (w - 10)), bite = p < 1 ? 0 : Math.min(4, Math.floor(h * 5 + 1e-9)); let crumbs = ''; for (let i = x + 6; i < w - 4; i++) crumbs += i % 2 ? '.' : ' '; return [[rep(' ', x + bite), 0], ['~(_)°>', 1], [crumbs, 0], ['[o°]'.slice(bite), 'yellow']]; },
+    // walks sideways, and waves when it gets there
+    crab(p, w, f, h) { const x = Math.floor(p * (w - 7)); return [[rep('.', x), 1], [p >= 1 ? ((f >> 2) % 2 && h < 1 ? '\\(;,;)/' : 'V(;,;)V') : (f >> 3) % 2 ? 'v(;,;)v' : 'V(;,;)V', 'red'], [rep('.', w - 7 - x), 0]]; },
+  };
+
+  const draw = name => BARS[name] || ZOO[name] || (TQDM[name] && ((p, w) => tq(TQDM[name], p, w)));
 
   // one bar as a string, ready to print
-  const bar = (name, p, w = 26, f = Math.floor(Date.now() / 1000 * 30), h = 0) => draw(name)(Math.max(0, Math.min(1, p)), w, f, h).map(([s, on]) => (!s ? '' : on === 'red' ? `\x1b[31m${s}\x1b[39m` : on ? s : `\x1b[2m${s}\x1b[22m`)).join('');
+  const COLOR = { red: 31, green: 32, yellow: 33, blue: 34 };
+  const bar = (name, p, w = 26, f = Math.floor(Date.now() / 1000 * 30), h = 0) => draw(name)(Math.max(0, Math.min(1, p)), w, f, h).map(([s, on]) => (!s ? '' : COLOR[on] ? `\x1b[${COLOR[on]}m${s}\x1b[39m` : on ? s : `\x1b[2m${s}\x1b[22m`)).join('');
 
   // the timing used in the videos: seconds for one run, and how far along it is at the start
   const RUN = { smooth: [12, .50], fade: [4, .30], water: [12, .44], bricks: [12, .36], snake: [6, .52], train: [6, .60], domino: [4, .42], zip: [6, .30], mow: [6, .24], lights: [12, .62], fuse: [12, .46], almost: [12, .56],
     pacman: [12, .42], classic: [12, .30], pong: [12, .36], decode: [6, .40], fish: [12, .52], hearts: [6, .48], barcode: [6, .42], battery: [6, .56], disco: [12, .60], bowling: [4, .34], popcorn: [6, .30], volume: [4, .50],
-    eighths: [12, .52], arrow: [6, .30], pies: [12, .62], shade: [4, .44], tiles: [12, .36], bubbles: [6, .56], braille: [12, .24], lines: [4, .70], stars: [12, .48], rise: [6, .40], dots: [12, .66], sticks: [4, .20] };
+    eighths: [12, .52], arrow: [6, .30], pies: [12, .62], shade: [4, .44], tiles: [12, .36], bubbles: [6, .56], braille: [12, .24], lines: [4, .70], stars: [12, .48], rise: [6, .40], dots: [12, .66], sticks: [4, .20],
+    bunny: [12, .40], worm: [12, .30], frog: [6, .52], lizard: [6, .36], spider: [12, .58], ducks: [12, .46], snail: [12, .24], bat: [6, .30], mouse: [6, .62], crab: [4, .42] };
   const at = (name, t) => { const [secs, off] = RUN[name], u = (t / secs + off) % 1; return { p: Math.min(1, u / .86), h: Math.max(0, (u - .86) / .14) }; };
 
   // loops over items and draws a bar while it goes:  for await (const x of track(items, 'hearts')) ...
@@ -89,7 +118,7 @@
     const list = Array.isArray(items) ? items : [...items], out = process.stderr;
     // the two-line ones in toys.js work here too
     const { TOYS, toy } = require('./toys.js'), tall = !!TOYS[name], deep = name === 'waves' ? 8 : 0, down = deep ? '\n'.repeat(deep) : tall ? '\n\n' : '\n';
-    if (!tall && !deep && !draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(TQDM), ...Object.keys(TOYS)].join(', ')}`);
+    if (!tall && !deep && !draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(ZOO), ...Object.keys(TQDM), ...Object.keys(TOYS)].join(', ')}`);
     if (!out.isTTY) { yield* list; return; }
     const pct = p => (Math.floor(p * 100 + 1e-9) + '%').padStart(4);
     const show = n => { const p = list.length ? n / list.length : 1; if (deep) return out.write(require('./waves.js').waves(p, { after: p >= 1 ? 1 : 0, width, height: deep }).map(l => '\r\x1b[2K' + l).join('\n') + `\x1b[${deep - 1}A\r`); if (!tall) return out.write(`\r\x1b[2K${bar(name, p, width)} ${pct(p)}`); const [top, bottom] = toy(name, p, undefined, p >= 1 ? 1 : 0); out.write(`\r\x1b[2K${top}\n\x1b[2K${bottom} ${pct(p)}\x1b[1A\r`); };
@@ -98,11 +127,11 @@
     try { for (const x of list) { yield x; show(++n); } } finally { process.removeListener('SIGINT', quit); out.write(down + '\x1b[?25h'); }
   }
 
-  root.BARS = BARS; root.TQDM = TQDM; root.BAR_RUN = RUN; root.barAt = at;
+  root.BARS = BARS; root.TQDM = TQDM; root.ZOO = ZOO; root.BAR_RUN = RUN; root.barAt = at;
   if (typeof module !== 'undefined') {
-    module.exports = { BARS, TQDM, bar, track };
+    module.exports = { BARS, TQDM, ZOO, bar, track };
     if (require.main === module) {
-      const set = process.argv[2] === 'tqdm', all = Object.keys(set ? TQDM : BARS), pick = set ? '' : process.argv[2], out = process.stdout;
+      const zoo = process.argv[2] === 'zoo', set = zoo || process.argv[2] === 'tqdm', all = Object.keys(zoo ? ZOO : set ? TQDM : BARS), pick = set ? '' : process.argv[2], out = process.stdout;
       if (pick && !draw(pick)) { console.log(`No bar called "${pick}". Try one of these:\n${[...all, ...Object.keys(TQDM)].join(', ')}`); process.exit(1); }
       const row = (n, t) => { const { p, h } = at(n, t); return `${n.padEnd(8)} ${bar(n, p, 26, Math.floor(t * 30), h)} ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`; };
       // all 24 side by side or in one tall column if they fit, otherwise twelve at a time

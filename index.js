@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-const { BARS, TQDM, bar, track } = require('./bars.js');
+const { BARS, TQDM, ZOO, bar, track } = require('./bars.js');
 const { TOYS, toy } = require('./toys.js');
 const { spinners, frame, spin } = require('./spinners.js');
 const { subway } = require('./subway.js');
@@ -8,4 +8,4 @@ const { monitor } = require('./monitor.js');
 const { EFFECTS, effect, reveal } = require('./print.js');
 const { POSES, cat } = require('./cat.js');
 
-module.exports = { BARS, TQDM, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor };
+module.exports = { BARS, TQDM, ZOO, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor };

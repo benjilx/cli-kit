@@ -25,7 +25,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), and [ping as a heart monitor](#ping-as-a-heart-monitor).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), and [ping as a heart monitor](#ping-as-a-heart-monitor).
 
 ## Watch them
 
@@ -369,6 +369,36 @@ Use the name anywhere above.
 | <img src="previews/bars/bowling.gif" width="320" alt="bowling loading state"> | `bar('bowling', progress)` |
 | <img src="previews/bars/popcorn.gif" width="320" alt="popcorn loading state"> | `bar('popcorn', progress)` |
 | <img src="previews/bars/volume.gif" width="320" alt="volume loading state"> | `bar('volume', progress)` |
+
+## 10 animals
+
+Ten loading states that are animals, one line each, made only of typed characters.
+
+<p align="center"><img src="previews/zoo.gif" width="480" alt="Ten animal loading states in a terminal: a bunny eating a row of carrots, an inchworm, a frog on lily pads, a lizard catching a fly, a spider, ducklings, a snail, a bat, a mouse and cheese, and a crab"></p>
+
+```
+cli-kit zoo
+cli-kit frog
+python3 cli_kit.py zoo
+node bars.js zoo
+```
+
+They work everywhere the other loading states do: `bar('frog', done / total)` and `track(items, 'ducks')`, in Python and Node.
+
+| Name | What it does |
+| --- | --- |
+| `bunny` | Hops along a row of carrots and eats every one |
+| `worm` | An inchworm bunches up, then stretches |
+| `frog` | Hops from lily pad to lily pad, and leaves its jumps behind it |
+| `lizard` | Its tongue reaches for a fly, and it changes color on the way |
+| `spider` | Crawls across and spins the thread behind it |
+| `ducks` | Five ducklings swim in behind their mother, one at a time |
+| `snail` | Takes its time, and leaves a trail |
+| `bat` | Flaps across the night, and the stars come out behind it |
+| `mouse` | Follows the crumbs to the cheese, and eats it |
+| `crab` | Walks sideways, and waves when it gets there |
+
+Good to know: five of them use color (green, yellow, blue, and red). They are not in the Rust version yet.
 
 ## 10 that are two lines tall
 

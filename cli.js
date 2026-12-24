@@ -13,8 +13,8 @@
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
 // cli-kit cat                            a cat; then cli-kit cat touch, more, sleep 3, meow
-const { BARS, TQDM, bar } = require('./bars.js');
-const known = n => BARS[n] || TQDM[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
+const { BARS, TQDM, ZOO, bar } = require('./bars.js');
+const known = n => BARS[n] || TQDM[n] || ZOO[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
 const { spinners, spin } = require('./spinners.js');
 const { TOYS } = require('./toys.js');
 const { spawn } = require('child_process');
@@ -44,8 +44,9 @@ if (name === 'run') {
   return;
 }
 const all = !name || name === 'bars' || name === 'spinners' || name === 'toys';
+if (name === 'zoo') { process.on('SIGINT', () => {}); return void spawn(process.execPath, [require('path').join(__dirname, 'bars.js'), 'zoo'], { stdio: 'inherit' }).on('exit', code => process.exit(code || 0)); }
 if (!all && name !== 'tqdm' && !known(name) && !spinners[name] && !TOYS[name]) {
-  console.log(`Nothing called "${name}".\nLoading states: ${names}\nTwo lines tall: ${Object.keys(TOYS).join(', ')}\nSpinners: ${Object.keys(spinners).join(', ')}`);
+  console.log(`Nothing called "${name}".\nLoading states: ${names}\nAnimals: ${Object.keys(ZOO).join(', ')}\nTwo lines tall: ${Object.keys(TOYS).join(', ')}\nSpinners: ${Object.keys(spinners).join(', ')}`);
   process.exit(1);
 }
 const file = name === 'spinners' || spinners[name] ? 'spinners.js' : name === 'toys' || TOYS[name] ? 'toys.js' : 'bars.js';

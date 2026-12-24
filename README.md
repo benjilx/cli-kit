@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states (10 of them animals), 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, and ping as a heart monitor. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, and ping as a heart monitor. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 

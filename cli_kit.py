@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-"""34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters, plus a download that fills the window with water, and git log as a subway map. Nothing to install besides Python 3.8.
+"""UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, download waves, and git log as a subway map. Nothing to install besides Python 3.8.
 
 Watch them:        python3 cli_kit.py
 Watch one:         python3 cli_kit.py hearts
@@ -742,7 +742,7 @@ def _print(args):
     return 0
 
 
-# Twelve ways to print one line: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain.
+# Twelve ways to print one line: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, shuffle, glitch, and rain.
 # Every effect uses only whole characters in whole cells, so all of them work in a real terminal.
 _TEXT_NOISE = '#%&$?!/<>*+='
 _TEXT_DROPS = ("'", '·', '.', '_')
@@ -823,10 +823,16 @@ def _text_cells(name, m, s, f):
         put(0, m[:a])
         if n > a:
             put(a, m[a:n], 'inv')
-    elif name == 'redact':
-        a = math.floor(_clamp((s - .5) / .8) * n_all)
-        put(0, m[:a])
-        put(a, ['█'] * (n_all - a))
+    elif name == 'shuffle':
+        # the letters start in a mixed-up order that is the same every time, then go home one by one
+        now = sorted(range(n_all), key=lambda i: _hash(i, 7))
+        n = min(n_all, max(0, math.floor((s - .2) / .08)))
+        for k in range(n):
+            j = now.index(k)
+            now[j], now[k] = now[k], k
+        for i, src in enumerate(now):
+            if m[src] != ' ':
+                out[i] = [m[src], 1 if i < n else .6]
     elif name == 'glitch':
         for i, ch in enumerate(m):
             h = _hash(i, f >> 1)
@@ -850,11 +856,11 @@ def _text_cells(name, m, s, f):
 _TEXT_LENGTH = {
     'typewriter': lambda m: len(m) * .125, 'flip': lambda m: .5 + len(m) * .08, 'decode': lambda m: .3 + len(m) * .1, 'slide': lambda m: .9,
     'unfold': lambda m: .9, 'squeeze': lambda m: 1.1, 'wave': lambda m: 1.5, 'fade': lambda m: .6 + len(m) * .07, 'highlight': lambda m: 1.25,
-    'redact': lambda m: 1.3, 'glitch': lambda m: 1.3, 'rain': lambda m: 1.25,
+    'shuffle': lambda m: .25 + len(m) * .08, 'glitch': lambda m: 1.3, 'rain': lambda m: 1.25,
 }
 EFFECTS = list(_TEXT_LENGTH)
 # the twelve in the video: how long each one's loop is, and where it is when it opens
-_TEXT_RUN = {'typewriter': (4, .9), 'flip': (3, .55), 'decode': (2.4, .75), 'slide': (2, .22), 'unfold': (2.4, .42), 'squeeze': (3, .1), 'wave': (3, .85), 'fade': (2.4, .62), 'highlight': (3, .95), 'redact': (4, .92), 'glitch': (2, .4), 'rain': (3, .62)}
+_TEXT_RUN = {'typewriter': (4, .9), 'flip': (3, .55), 'decode': (2.4, .75), 'slide': (2, .22), 'unfold': (2.4, .42), 'squeeze': (3, .1), 'wave': (3, .85), 'fade': (2.4, .62), 'highlight': (3, .95), 'shuffle': (3, .35), 'glitch': (2, .4), 'rain': (3, .62)}
 
 
 def _text_paint(row, color):

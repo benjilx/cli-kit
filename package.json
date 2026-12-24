@@ -1,8 +1,8 @@
 {
   "name": "cli-kit",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "private": true,
-  "description": "34 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters, plus a download that fills the window with water, and git log as a subway map",
+  "description": "UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, and more",
   "type": "commonjs",
   "main": "index.js",
   "license": "MIT",

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// Twelve ways to print one line: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain.
+// Twelve ways to print one line: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, shuffle, glitch, and rain.
 // Watch them:  node print.js
 // Try one:     node print.js decode "deploying to production"
 // Use it:      const { reveal } = require('./print.js'); await reveal('hello, world', 'decode')
@@ -20,6 +20,9 @@
     return n >= 0 ? NUM[((n - left) % 10 + 10) % 10] : ch;
   }
 
+  // the letters in a mixed-up order that is the same every time: where each place's letter comes from
+  const mixed = M => M.map((_, i) => i).sort((a, b) => hash(a, 7) - hash(b, 7));
+
   // one effect at s seconds, as a row of cells: [character, tone]. tone 1 is plain, a smaller number is grayer, or 'inv', 'red', 'cyan'.
   // f is a tick that goes up 30 times a second: the cursor blinks and the noise changes with it.
   function cells(name, M, s, f) {
@@ -35,7 +38,7 @@
     else if (name === 'wave') { const x = -2 + (s % 1.5) * (L + 1); each((i, ch) => (Math.abs(i - x) < 1.6 ? [ch.toUpperCase(), 1] : [ch, .72])); }
     else if (name === 'fade') each((i, ch) => { const v = clamp((s - i * .07) / .6); return v > .04 ? [ch, Math.ceil(v * 5) / 5] : null; });
     else if (name === 'highlight') { const n = Math.floor(clamp(s / .5) * L), a = Math.floor(clamp((s - .75) / .5) * L); put(0, M.slice(0, a)); if (n > a) put(a, M.slice(a, n), 'inv'); }
-    else if (name === 'redact') { const a = Math.floor(clamp((s - .5) / .8) * L); put(0, M.slice(0, a)); put(a, Array(L - a).fill('█')); }
+    else if (name === 'shuffle') { const now = mixed(M), n = Math.min(L, Math.max(0, Math.floor((s - .2) / .08))); for (let k = 0; k < n; k++) { const j = now.indexOf(k); now[j] = now[k]; now[k] = k; } now.forEach((from, i) => { if (M[from] !== ' ') out[i] = [M[from], i < n ? 1 : .6]; }); }
     else if (name === 'glitch') each((i, ch) => { const h = hash(i, f >> 1); return s < 1.3 && ch !== ' ' && h > .72 ? [NOISE[Math.floor(hash(i + 40, f >> 1) * 12)], h > .86 ? 'red' : 'cyan'] : [ch, 1]; });
     else if (name === 'rain') each((i, ch) => { if (ch === ' ') return null; const k = Math.floor((s - hash(i, 5) * .8) / .1); return k < 0 ? null : k < 4 ? [DROPS[k], .7] : [ch, 1]; });
     else return null;
@@ -44,7 +47,7 @@
   }
 
   // how many seconds each one takes to finish
-  const LENGTH = { typewriter: L => L * .125, flip: L => .5 + L * .08, decode: L => .3 + L * .1, slide: () => .9, unfold: () => .9, squeeze: () => 1.1, wave: () => 1.5, fade: L => .6 + L * .07, highlight: () => 1.25, redact: () => 1.3, glitch: () => 1.3, rain: () => 1.25 };
+  const LENGTH = { typewriter: L => L * .125, flip: L => .5 + L * .08, decode: L => .3 + L * .1, slide: () => .9, unfold: () => .9, squeeze: () => 1.1, wave: () => 1.5, fade: L => .6 + L * .07, highlight: () => 1.25, shuffle: L => .25 + L * .08, glitch: () => 1.3, rain: () => 1.25 };
   const EFFECTS = Object.keys(LENGTH);
   const seconds = (name, text) => { const M = [...String(text)]; return LENGTH[name](M.length, M); };
 
@@ -85,7 +88,7 @@
   }
 
   // the twelve in the video: how long each one's loop is, and where it is when it opens
-  const RUN = { typewriter: [4, .9], flip: [3, .55], decode: [2.4, .75], slide: [2, .22], unfold: [2.4, .42], squeeze: [3, .1], wave: [3, .85], fade: [2.4, .62], highlight: [3, .95], redact: [4, .92], glitch: [2, .4], rain: [3, .62] };
+  const RUN = { typewriter: [4, .9], flip: [3, .55], decode: [2.4, .75], slide: [2, .22], unfold: [2.4, .42], squeeze: [3, .1], wave: [3, .85], fade: [2.4, .62], highlight: [3, .95], shuffle: [3, .35], glitch: [2, .4], rain: [3, .62] };
   function rows(f, color, text = 'hello, world') {
     const M = [...text];
     return EFFECTS.map(n => { const [c, o] = RUN[n], s = ((f + rnd(o * 30)) % rnd(c * 30)) / 30, label = n.padEnd(13); return ((color ? `\x1b[38;5;244m${label}\x1b[39m` : label) + paint(cells(n, M, s, f), color)).replace(/\s+$/, ''); });

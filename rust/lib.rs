@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-//! 34 loading states, 12 tqdm bars, and 23 agent spinners, made only of typed characters. No dependencies.
+//! UI and UX assets for the terminal, made only of typed characters: 34 loading states, 12 tqdm bars, 23 agent spinners, and download waves. No dependencies.
 //!
 //! ```no_run
 //! use cli_kit::{bar, spin, track};

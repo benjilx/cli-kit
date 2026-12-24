@@ -2,7 +2,9 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Also `cli-kit print`, twelve ways to print one line, `cli-kit waves`, a download that fills the window with water, and `cli-kit subway`, which draws the git history of a project as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+UI and UX assets for the terminal, made only of typed characters.
+
+34 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, and git log as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -19,7 +21,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/tqdm.gif" width="560" alt="Twelve tqdm bars: eighths, arrow, pies, shade, tiles, bubbles, braille, lines, stars, rise, dots, and sticks"></p>
 
-<p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain"></p>
+<p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, shuffle, glitch, and rain"></p>
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
@@ -223,7 +225,7 @@ echo
 
 ## 12 ways to print a line
 
-Typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain. Each one prints your text with a small effect, then leaves the plain text on the line.
+Typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, shuffle, glitch, and rain. Each one prints your text with a small effect, then leaves the plain text on the line.
 
 <p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world, each one on its own line"></p>
 

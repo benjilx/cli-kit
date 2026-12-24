@@ -1,9 +1,9 @@
 [package]
 name = "cli-kit"
-version = "1.8.1"
+version = "1.9.0"
 edition = "2021"
 rust-version = "1.70"
-description = "34 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters"
+description = "UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, and more"
 license = "MIT"
 authors = ["Ben Gordon"]
 repository = "https://github.com/benjilx/cli-kit"

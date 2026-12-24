@@ -22,6 +22,8 @@
 
 mod toys;
 pub use toys::{toy, toy_with, TOYS};
+mod waves;
+pub use waves::{wave_pieces, waves, waves_with};
 use std::io::{IsTerminal, Write};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::thread::JoinHandle;
@@ -581,7 +583,7 @@ where
     I: IntoIterator,
     I::IntoIter: ExactSizeIterator,
 {
-    if !TOYS.contains(&name) && draw(name, 0.0, WIDTH as i64, 0, 0.0).is_none() {
+    if name != "waves" && !TOYS.contains(&name) && draw(name, 0.0, WIDTH as i64, 0, 0.0).is_none() {
         unknown(name, false)
     }
     let items = items.into_iter();
@@ -600,8 +602,11 @@ impl<I> Track<I> {
         let p = if self.total > 0 { (self.n as f64 / self.total as f64).min(1.0) } else { 1.0 };
         let mut out = std::io::stderr();
         let pct = format!("{}%", (p * 100.0 + 1e-9) as i64);
-        // the two-line ones
-        if let Some([top, bottom]) = toy_with(&self.name, p, tick(), if p >= 1.0 { 1.0 } else { 0.0 }, true) {
+        if self.name == "waves" {
+            // the water, eight lines tall
+            let lines: Vec<String> = waves_with(p, tick(), if p >= 1.0 { 1.0 } else { 0.0 }, self.width, 8, true).iter().map(|l| format!("\r\x1b[2K{}", l)).collect();
+            let _ = write!(out, "{}\x1b[7A\r", lines.join("\n"));
+        } else if let Some([top, bottom]) = toy_with(&self.name, p, tick(), if p >= 1.0 { 1.0 } else { 0.0 }, true) {
             let _ = write!(out, "\r\x1b[2K{}\n\x1b[2K{} {:>4}\x1b[1A\r", top, bottom, pct);
         } else {
             let _ = write!(out, "\r\x1b[2K{} {:>4}", bar_with(&self.name, p, self.width, tick(), 0.0, true), pct);
@@ -614,7 +619,7 @@ impl<I> Track<I> {
         if self.live && !self.ended && self.last.is_some() {
             self.show();
             let mut out = std::io::stderr();
-            let _ = write!(out, "{}\x1b[?25h", if TOYS.contains(&self.name.as_str()) { "\n\n" } else { "\n" });
+            let _ = write!(out, "{}\x1b[?25h", if self.name == "waves" { "\n\n\n\n\n\n\n\n" } else if TOYS.contains(&self.name.as_str()) { "\n\n" } else { "\n" });
             let _ = out.flush();
             ctrl_c::done();
         }

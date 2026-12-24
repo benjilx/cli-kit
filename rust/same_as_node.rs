@@ -64,6 +64,36 @@ fn toys_match_node() {
     assert_eq!(hash, NODE_TOYS, "a toy draws differently from toys.js");
 }
 
+// The water is checked against waves.js too: 1,068 frames.
+const NODE_WAVES: u64 = 0x6fa2a4eda3896a96;
+
+#[test]
+fn waves_match_node() {
+    let mut lines = Vec::new();
+    for (w, h) in [(43, 21), (26, 8), (30, 6), (60, 12)] {
+        for i in (0..=100).step_by(2) {
+            for f in [0, 7, 33, 90, 271] {
+                lines.push(cli_kit::waves_with(i as f64 / 100.0, f, 0.0, w, h, i % 4 == 0).join("\n"));
+            }
+        }
+        for a in [0.05, 0.3, 0.6, 1.0] {
+            for f in [270, 281, 300] {
+                lines.push(cli_kit::waves_with(1.0, f, a, w, h, true).join("\n"));
+            }
+        }
+    }
+    let text = lines.join("\n=\n");
+    if let Ok(path) = std::env::var("CLI_KIT_WAVE_FRAMES") {
+        std::fs::write(path, &text).unwrap();
+    }
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for b in text.bytes() {
+        hash = (hash ^ b as u64).wrapping_mul(0x100000001b3);
+    }
+    assert_eq!(lines.len(), 1068);
+    assert_eq!(hash, NODE_WAVES, "the water draws differently from waves.js");
+}
+
 #[test]
 fn toys_are_22_wide() {
     for n in TOYS {

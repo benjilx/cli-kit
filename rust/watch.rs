@@ -4,9 +4,10 @@
 //              cargo run --example watch toys       the 10 that are two lines tall
 //              cargo run --example watch spinners   the 23 agent spinners
 //              cargo run --example watch hearts     just one
+//              cargo run --example watch waves      a download that fills the window with water
 //              cargo run --example watch demo       track and spin in a real loop
 // Press Ctrl-C to stop.
-use cli_kit::{bar_with, frame, spin, spinner, toy_with, track, BARS, SPINNERS, TOYS, TQDM};
+use cli_kit::{bar_with, frame, spin, spinner, toy_with, track, waves_with, BARS, SPINNERS, TOYS, TQDM};
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
 
@@ -37,6 +38,41 @@ fn row(name: &str, t: f64) -> String {
     format!("{}{}{:<18}\x1b[2m{}\x1b[22m", frame(name, (t * 1000.0) as u64), " ".repeat(6usize.saturating_sub(sp.frames[0].chars().count())), sp.verb, name)
 }
 
+// the download in the video: 840 MB in nine seconds, then the water settles
+fn water() {
+    let mut out = std::io::stdout();
+    let frame = |t: f64, color: bool| -> Vec<String> {
+        let u = (t / 9.0).clamp(0.0, 1.0);
+        let p = if t >= 9.0 { 1.0 } else { 0.08 + 0.92 * (u + 0.035 * (u * std::f64::consts::PI * 4.0).sin()) };
+        let (word, size) = (if p < 1.0 { "downloading" } else { "downloaded" }, format!("{} of 840 MB", (840.0 * p + 1e-6) as i64));
+        let gap = " ".repeat(43 - word.len() - size.len());
+        let head = match (color, p < 1.0) {
+            (false, _) => format!("{}{}{}", word, gap, size),
+            (true, true) => format!("\x1b[2m{}\x1b[22m{}{}", word, gap, size),
+            (true, false) => format!("\x1b[2m{}\x1b[22m{}\x1b[32m{}\x1b[39m", word, gap, size),
+        };
+        let mut lines = vec![head, String::new()];
+        lines.extend(waves_with(p, (t * 30.0 + 0.5) as i64, ((t - 9.0) / 1.3).clamp(0.0, 1.0), 43, 21, color));
+        lines
+    };
+    if !out.is_terminal() {
+        println!("{}", frame(4.5, false).join("\n"));
+        return;
+    }
+    let t0 = Instant::now();
+    let _ = write!(out, "\x1b[?25l");
+    loop {
+        let t = t0.elapsed().as_secs_f64().min(10.4);
+        let text = frame(t, true).iter().map(|l| format!("\r\x1b[2K{}", l)).collect::<Vec<_>>().join("\n");
+        let _ = write!(out, "{}{}", text, if t < 10.4 { "\x1b[22A\r" } else { "\n\x1b[?25h" });
+        let _ = out.flush();
+        if t >= 10.4 {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(33));
+    }
+}
+
 fn demo() {
     let s = spin("searching", "the docs");
     std::thread::sleep(Duration::from_millis(1500));
@@ -56,6 +92,7 @@ fn main() {
     let pick = std::env::args().nth(1).unwrap_or_default();
     let names: Vec<&str> = match pick.as_str() {
         "demo" => return demo(),
+        "waves" => return water(),
         "" | "bars" => BARS.to_vec(),
         "tqdm" => TQDM.iter().map(|t| t.0).collect(),
         "toys" => TOYS.to_vec(),

@@ -229,11 +229,12 @@ A download that fills the window with water. The level is the progress, the stre
 cli-kit waves
 python3 cli_kit.py waves
 node waves.js
+cargo run --example watch waves
 ```
 
-Around your own loop it is `track(items, 'waves')`, in Python and in Node, eight lines tall. For the picture alone, `waves(done / total)` gives the lines back, and you choose the width and height: `waves(0.4, width=60, height=12)` in Python and `waves(0.4, { width: 60, height: 12 })` in Node.
+Around your own loop it is `track(items, 'waves')`, in Python, Node, and Rust, eight lines tall. For the picture alone, `waves(done / total)` gives the lines back, and you choose the width and height: `waves(0.4, width=60, height=12)` in Python, `waves(0.4, { width: 60, height: 12 })` in Node, and `waves_with(0.4, tick, 0.0, 60, 12, true)` in Rust.
 
-Good to know: it is drawn in braille dots in two blues, and each character has one color. The percent sits on a line of its own, one line above the water. It is not in the Rust version yet.
+Good to know: it is drawn in braille dots in two blues, and each character has one color. The percent sits on a line of its own, one line above the water.
 
 ## git log as a subway map
 

@@ -1,6 +1,6 @@
 [package]
 name = "cli-kit"
-version = "1.17.0"
+version = "1.17.1"
 edition = "2021"
 rust-version = "1.70"
 description = "UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, and more"

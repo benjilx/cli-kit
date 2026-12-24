@@ -2589,7 +2589,7 @@ def _compact(args):
 
 
 # ---------------------------------------------------------------------------
-# git log as a Christmas tree: your last seven commits hang on a tree made of git's own graph characters. The lights twinkle and it snows.
+# A Christmas tree in your terminal, made of the characters git log --graph draws with. The lights twinkle and it snows.
 
 _XMAS_TREE = ['*', '/|\\', '/*|\\', '//|*\\', '/*/|\\\\', '//|*|\\\\', '/*/||*\\\\', '//|/*|\\\\*\\', '//*/||\\\\*\\', '/|*//|\\|*\\\\', '/*//|*|\\\\|*\\', '//|*//|\\*\\|\\\\', '|||', '|||']
 _XMAS_DEMO = [('4fe21c0', 'add star'), ('b71d9a3', 'hang lights'), ('09ce5f2', 'fix lights'), ('e3a8b14', 'fix lights'), ('71c04dd', 'lights final'), ('c5520ea', 'water tree'), ('a10f3b7', 'buy tree')]
@@ -2618,8 +2618,9 @@ def _xmas_sway(x):
 
 def _xmas_pieces(t=0, commits=None, width=43):
     """The picture as rows of (text, tone): 0 is plain, 1 is dim, a color name is that color, and a color name with - after it is that color dimmed."""
-    commits = _XMAS_DEMO if commits is None else commits
+    commits = list(commits or [])
     W, H = max(40, int(width)), len(_XMAS_TREE)
+    mid = _XMAS_MID if commits else (W - 1) // 2
     T = _xmas_frac(max(0, t) / _XMAS_LOOP) * _XMAS_LOOP
     grid = [[None] * W for _ in range(H)]
 
@@ -2627,7 +2628,7 @@ def _xmas_pieces(t=0, commits=None, width=43):
         if 0 <= r < H and 0 <= c < W:
             grid[r][c] = (ch, tone)
     for r, s in enumerate(_XMAS_TREE):
-        x = _XMAS_MID - len(s) // 2
+        x = mid - len(s) // 2
         for i, ch in enumerate(s):
             if ch != '*':
                 put(r, x + i, ch, 0 if r > 11 else 1)
@@ -2637,7 +2638,7 @@ def _xmas_pieces(t=0, commits=None, width=43):
                 n = r * 31 + i * 7
                 off, color = _xmas_frac(T / 1.6 + _xmas_hash(n, 2)) > .62, _XMAS_COLORS[n % 5]
                 put(r, x + i, 'o' if off else '●', color + '-' if off else color)
-    for n, (short, said) in enumerate(list(commits)[:7]):
+    for n, (short, said) in enumerate(commits[:7]):
         said = str(said)
         room = W - _XMAS_AT - 8
         text = said[:max(0, room - 1)] + '…' if len(said) > room else said
@@ -2648,7 +2649,7 @@ def _xmas_pieces(t=0, commits=None, width=43):
     for i in range(26):  # snow falls through the empty places, and keeps one column clear of the tree and the words
         laps = 1 + i % 2
         r = int(math.floor(_xmas_frac(T / _XMAS_LOOP * laps + _xmas_hash(i, 1)) * 15))
-        c = int(math.floor(_xmas_hash(i, 2) * 41 + _xmas_sway(T / _XMAS_LOOP * laps + _xmas_hash(i, 3)) * 1.2 + .5))
+        c = int(math.floor(_xmas_hash(i, 2) * (W - 2) + _xmas_sway(T / _XMAS_LOOP * laps + _xmas_hash(i, 3)) * 1.2 + .5))
         if r >= H or c < 0 or c >= W or grid[r][c] or (c > 0 and grid[r][c - 1]) or (c < W - 1 and grid[r][c + 1]):
             continue
         grid[r][c] = ('·' if i % 3 else '*', 1)
@@ -2670,8 +2671,8 @@ def _xmas_pieces(t=0, commits=None, width=43):
 
 
 def christmas(t=0, commits=None, width=43, color=True):
-    """git log as a Christmas tree: 15 lines of text. t is seconds; it loops every 8.
-    commits is a list of (hash, message), newest first. Up to seven are shown."""
+    """A Christmas tree: 15 lines of text. t is seconds; it loops every 8. The tree sits in the middle.
+    commits is a list of (hash, message), newest first: with it the tree moves left and up to seven hang beside it."""
     def paint(s, tone):
         if not color or not tone:
             return s
@@ -2697,7 +2698,7 @@ def _xmas_recent():
 
 def _christmas(args):
     import shutil
-    out, commits = sys.stdout, _xmas_recent() or _XMAS_DEMO
+    out, commits = sys.stdout, (_xmas_recent() or _XMAS_DEMO) if '--log' in args else None
     if not _live(out):
         print('\n'.join(christmas(1, commits, color=False)))
         return 0

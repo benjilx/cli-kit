@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// git log as a Christmas tree: your last seven commits hang on a tree made of git's own graph characters. The lights twinkle and it snows.
-// Watch it:  node christmas.js        (inside a git project it uses your commits)
-// Only text: const { christmas } = require('./christmas.js'); const lines = christmas(seconds, { commits: [['4fe21c0', 'add star'], ...] })
+// A Christmas tree in your terminal, made of the characters git log --graph draws with. The lights twinkle and it snows.
+// Watch it:  node christmas.js          node christmas.js --log   hangs your last seven commits beside it
+// Only text: const { christmas } = require('./christmas.js'); const lines = christmas(seconds)
 //
-// christmas(t, { commits, width, color }) gives 15 lines back. t is seconds; it loops every 8.
-// commits is a list of [hash, message], newest first. Up to seven are shown.
+// christmas(t, { width, color, commits }) gives 15 lines back. t is seconds; it loops every 8. The tree sits in the middle.
+// commits is a list of [hash, message], newest first: with it the tree moves left and up to seven hang beside it.
 (function () {
   const TREE = ['*', '/|\\', '/*|\\', '//|*\\', '/*/|\\\\', '//|*|\\\\', '/*/||*\\\\', '//|/*|\\\\*\\', '//*/||\\\\*\\', '/|*//|\\|*\\\\', '/*//|*|\\\\|*\\', '//|*//|\\*\\|\\\\', '|||', '|||'];
   const DEMO = [['4fe21c0', 'add star'], ['b71d9a3', 'hang lights'], ['09ce5f2', 'fix lights'], ['e3a8b14', 'fix lights'], ['71c04dd', 'lights final'], ['c5520ea', 'water tree'], ['a10f3b7', 'buy tree']];
@@ -16,11 +16,11 @@
   const cut = (s, n) => { const a = [...String(s)]; return a.length > n ? a.slice(0, Math.max(0, n - 1)).join('') + '…' : a.join(''); };
 
   // the picture as rows of [text, tone]: 0 is plain, 1 is dim, a color name is that color, and a color name with - after it is that color dimmed
-  function pieces(t = 0, { commits = DEMO, width = 43 } = {}) {
-    const W = Math.max(40, Math.floor(width)), T = frac(Math.max(0, t) / LOOP) * LOOP, grid = Array.from({ length: H }, () => new Array(W).fill(null));
+  function pieces(t = 0, { commits, width = 43 } = {}) {
+    const list = commits || [], W = Math.max(40, Math.floor(width)), mid = list.length ? MID : Math.floor((W - 1) / 2), T = frac(Math.max(0, t) / LOOP) * LOOP, grid = Array.from({ length: H }, () => new Array(W).fill(null));
     const set = (r, c, ch, tone) => { if (r >= 0 && r < H && c >= 0 && c < W) grid[r][c] = [ch, tone]; };
     TREE.forEach((s, r) => {
-      const x = MID - Math.floor(s.length / 2);
+      const x = mid - Math.floor(s.length / 2);
       [...s].forEach((ch, i) => {
         if (ch !== '*') { set(r, x + i, ch, r > 11 ? 0 : 1); return; }
         if (r === 0) { set(r, x + i, '★', 'yellow'); return; }
@@ -28,13 +28,13 @@
         set(r, x + i, off ? 'o' : '●', off ? color + '-' : color);
       });
     });
-    commits.slice(0, 7).forEach(([id, said], n) => {
+    list.slice(0, 7).forEach(([id, said], n) => {
       const r = n * 2, short = String(id).slice(0, 7), text = cut(said, W - AT - 8);
       [...short].forEach((ch, i) => set(r, AT + i, ch, 'yellow')); [...text].forEach((ch, i) => set(r, AT + 8 + i, ch, 0));
     });
     // snow falls through the empty places, and keeps one column clear of the tree and the words
     for (let i = 0; i < 26; i++) {
-      const laps = 1 + i % 2, r = Math.floor(frac(T / LOOP * laps + hash(i, 1)) * 15), c = Math.floor(hash(i, 2) * 41 + sway(T / LOOP * laps + hash(i, 3)) * 1.2 + .5);
+      const laps = 1 + i % 2, r = Math.floor(frac(T / LOOP * laps + hash(i, 1)) * 15), c = Math.floor(hash(i, 2) * (W - 2) + sway(T / LOOP * laps + hash(i, 3)) * 1.2 + .5);
       if (r >= H || c < 0 || c >= W || grid[r][c] || (c > 0 && grid[r][c - 1]) || (c < W - 1 && grid[r][c + 1])) continue;
       grid[r][c] = [i % 3 ? '·' : '*', 1];
     }
@@ -46,7 +46,7 @@
   const CODE = { red: 31, yellow: 33, green: 32, blue: 34, magenta: 35 };
   const paint = (rows, color) => rows.map(row => row.map(([s, tone]) => (!color || !tone ? s : tone === 1 ? `\x1b[2m${s}\x1b[22m` : tone.endsWith('-') ? `\x1b[2;${CODE[tone.slice(0, -1)]}m${s}\x1b[22;39m` : `\x1b[${CODE[tone]}m${s}\x1b[39m`)).join(''));
   // the picture as lines of text, ready to print
-  function christmas(t = 0, { commits = DEMO, width = 43, color = true } = {}) { return paint(pieces(t, { commits, width }), color); }
+  function christmas(t = 0, { commits, width = 43, color = true } = {}) { return paint(pieces(t, { commits, width }), color); }
 
   // the last seven commits of the project you are in, newest first; null when this is not a git project
   function recent(cwd) {
@@ -57,8 +57,8 @@
     } catch (e) { return null; }
   }
 
-  async function main() {
-    const out = process.stdout, commits = recent() || DEMO;
+  async function main(args = process.argv.slice(2)) {
+    const out = process.stdout, commits = args.includes('--log') ? recent() || DEMO : null;
     if (!out.isTTY) { console.log(christmas(1, { commits, color: false }).join('\n')); return 0; }
     const color = !process.env.NO_COLOR, start = Date.now(), tall = H + 1;
     process.on('SIGINT', () => { out.write('\n'.repeat(tall) + '\x1b[?25h'); process.exit(130); });

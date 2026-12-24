@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a usage meter for agents, a pet for your prompt, and git log as a Christmas tree. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a usage meter for agents, a pet for your prompt, and a Christmas tree. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), and [git log as a Christmas tree](#git-log-as-a-christmas-tree).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), and [a Christmas tree](#a-christmas-tree).
 
 ## Watch them
 
@@ -443,21 +443,22 @@ That line lasts until you close the window. Put it in your `~/.zshrc` to keep th
 
 For the face alone: `pet(mood='good', since=0)` in Python, and `pet({ mood: 'good', since: 0 })` in Node.
 
-## git log as a Christmas tree
+## A Christmas tree
 
-Your last seven commits hang on a tree made of the same characters `git log --graph` draws with. The lights twinkle and it snows.
+A tree made of the characters `git log --graph` draws with. The lights twinkle and it snows.
 
-<p align="center"><img src="previews/christmas.gif" width="420" alt="A terminal running cli-kit christmas: a Christmas tree drawn with slashes and bars, with a yellow star, colored lights that twinkle, snow falling, and seven commits beside it from buy tree up to add star"></p>
+<p align="center"><img src="previews/christmas.gif" width="420" alt="A terminal running cli-kit christmas: a Christmas tree drawn with slashes and bars in the middle of the window, with a yellow star, colored lights that twinkle, and snow falling"></p>
 
 ```sh
 cli-kit christmas
+cli-kit christmas --log
 python3 cli_kit.py christmas
 node christmas.js
 ```
 
-Run it inside a git project and the commits are yours, newest at the top. Anywhere else it shows its own. Press Ctrl-C to stop.
+`--log` hangs your last seven commits beside the tree, newest at the top, when you run it inside a git project. Press Ctrl-C to stop.
 
-For the picture alone, `christmas(seconds)` gives the 15 lines back, in Python (`from cli_kit import christmas`) and in Node (`const { christmas } = require('cli-kit')`). Pass your own with `commits`: a list of hash and message pairs.
+For the picture alone, `christmas(seconds)` gives the 15 lines back, in Python (`from cli_kit import christmas`) and in Node (`const { christmas } = require('cli-kit')`).
 
 ## git log as a subway map
 

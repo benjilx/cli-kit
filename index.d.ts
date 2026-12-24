@@ -33,6 +33,18 @@ export function subway(count?: number, options?: { cwd?: string; color?: boolean
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
 /** ping, but it's a heart monitor: 20 lines of text. beats = reply times in ms, oldest first, null for a lost one; t = seconds on the monitor's clock. */
 export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
+/** Pick one, as a picture: the list with the chosen row marked. */
+export function pick(state?: { items?: string[]; at?: number; query?: string; title?: string; height?: number; width?: number; color?: boolean }): string[];
+/** Shows the list on the terminal and waits. Gives back the chosen item, or null if you left. */
+export function pickRun(items: Iterable<string>, options?: { title?: string; height?: number }): Promise<string | null>;
+/** Steps, as a picture: a checklist with a tick and a time for each step. state is 'todo', 'run', 'done', or 'fail'. */
+export function steps(state?: { items?: Array<{ name: string; state?: 'todo' | 'run' | 'done' | 'fail'; seconds?: number }>; tick?: number; width?: number; color?: boolean }): string[];
+/** Runs the steps in order: a shell command, or [name, function]. Stops at the first that fails and prints what it said. */
+export function stepsRun(steps: Iterable<string | [string, () => unknown]>, options?: { out?: NodeJS.WriteStream }): Promise<{ ok: boolean; code: number; failed: string | null; seconds: number }>;
+/** A permission card for agents, as a picture. at is the chosen row: 0 Allow once, 1 Always allow, 2 No. */
+export function allow(state?: { who?: string; what?: string; detail?: string; at?: number; width?: number; color?: boolean }): string[];
+/** Shows the card on the terminal and waits for the answer. */
+export function allowRun(ask?: { who?: string; what?: string; detail?: string }): Promise<'once' | 'always' | 'no'>;
 /** A Christmas tree: 15 lines of text. t = seconds, it loops every 8. With commits ([hash, message] pairs, newest first, up to seven) they hang beside it. */
 export function christmas(t?: number, options?: { commits?: Array<[string, string]>; width?: number; color?: boolean }): string[];
 /** A usage meter for agents in big digits: with percent it shows how much of a plan is used (resets = seconds until it resets), with cost it shows dollars. */

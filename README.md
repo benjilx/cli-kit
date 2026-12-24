@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a usage meter for agents, a pet for your prompt, and a Christmas tree. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a list to pick from, commands as a checklist, a permission card for agents, a usage meter for agents, a pet for your prompt, and a Christmas tree. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), and [a Christmas tree](#a-christmas-tree).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), and [a Christmas tree](#a-christmas-tree).
 
 ## Watch them
 
@@ -362,6 +362,73 @@ node weather.js
 With no name it uses the city your clock is set to. When two places share a name, add the state or the country: `cli-kit weather paris, texas` or `cli-kit weather portland me`. The forecast is from [open-meteo.com](https://open-meteo.com), which needs no account, and only the place name is sent. `--demo` needs no network and takes `clear`, `cloudy`, `fog`, `drizzle`, `rain`, `snow`, or `storm`. Press Ctrl-C to stop.
 
 For the picture alone, `weather(kind, t)` gives the 18 lines back, in Python (`from cli_kit import weather`) and in Node (`const { weather } = require('cli-kit')`).
+
+## Pick one from a list
+
+Pipe in any list, choose with the arrow keys, and your choice comes out the other end.
+
+<p align="center"><img src="previews/pick.gif" width="420" alt="A terminal running cli-kit pick: a list of eight branches, the arrow moves down, typing fea filters it to two, and the chosen branch is printed"></p>
+
+```sh
+cli-kit pick
+git branch --format='%(refname:short)' | cli-kit pick "Which branch"
+git checkout "$(git branch --format='%(refname:short)' | cli-kit pick)"
+ls | python3 cli_kit.py pick
+```
+
+Up and down move, typing filters the list, Enter chooses, and Esc leaves with nothing. The list is drawn on the terminal itself, so only your choice goes down the pipe, and it is gone from the screen when you choose.
+
+In code it is `await pickRun(items, { title: 'Which branch' })` in Node and `pick_run(items, title='Which branch')` in Python: both give the item back, or nothing if you left. For the picture alone, `pick({ items, at: 2, query: 'fix' })` and `pick(items, at=2, query='fix')` give the lines back.
+
+## Commands as a checklist
+
+Runs your commands in order. Each one gets a tick and its time, and you only see the output of the one that failed.
+
+<p align="center"><img src="previews/steps.gif" width="420" alt="A terminal running cli-kit steps with three commands: npm install gets a green tick and its time, npm test gets a red cross and its output is shown, and npm run build never starts"></p>
+
+```sh
+cli-kit steps "npm install" "npm test" "npm run build"
+python3 cli_kit.py steps "npm install" "npm test" "npm run build"
+```
+
+```
+✔ npm install     2.4s
+✖ npm test        1.6s
+· npm run build
+Stopped at step 2 of 3
+```
+
+It stops at the first command that fails, prints what that command said, and passes on its exit code, so it works in scripts. In a log file or a CI run it prints one plain line for each step.
+
+In code a step is a command, or a name and a function: `await stepsRun(['npm install', ['Check types', checkTypes]])` in Node and `steps_run(['npm install', ('Check types', check_types)])` in Python. For the picture alone, `steps({ items: [{ name: 'npm test', state: 'run', seconds: 0.8 }] })` gives the lines back; a state is `todo`, `run`, `done`, or `fail`.
+
+## A permission card for agents
+
+The agent wants to do something, and you choose: Allow once, Always allow, or No.
+
+<p align="center"><img src="previews/allow.gif" width="420" alt="A terminal where an agent asks to run git push origin main in a bordered card with three choices; the arrow moves to Always allow, and the card folds into one line"></p>
+
+```sh
+cli-kit allow git push origin main
+cli-kit allow --who claude --what "delete a file" notes.txt
+python3 cli_kit.py allow git push origin main
+```
+
+```
+╭─ Permission ──────────────────────────╮
+│ agent wants to run a command          │
+│                                       │
+│   git push origin main                │
+│                                       │
+│ ❯ Allow once                          │
+│   Always allow                        │
+│   No                                  │
+╰───────────────────────────────────────╯
+```
+
+Up and down move, Enter chooses, and `y`, `a`, and `n` choose straight away. Esc is a no, and so is having no terminal to ask in. It prints `once`, `always`, or `no`, and the exit code is 0 for a yes and 1 for a no. When you answer, the card folds into one line.
+
+In code it is `await allowRun({ who: 'agent', what: 'run a command', detail: 'git push origin main' })` in Node and `allow_run('agent', 'run a command', 'git push origin main')` in Python. Remembering an "always" is yours to do: this only asks.
 
 ## A usage meter for agents
 

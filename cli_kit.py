@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'pet', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -2716,6 +2716,310 @@ def _christmas(args):
         return 130
 
 
+# ---------------------------------------------------------------------------
+# Pick, Steps, and the Permission card: three small things that ask or run, drawn in place.
+
+_UI_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'green': ('\x1b[32m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m')}
+_PICK_DEMO = ['main', 'dark-mode', 'fix/login-redirect', 'fix/typo-in-readme', 'feature/billing', 'feature/search', 'release/2.0', 'experiment/new-nav']
+_ALLOW_CHOICES = [('once', 'Allow once'), ('always', 'Always allow'), ('no', 'No')]
+_STEPS_SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+
+
+def _ui_cut(s, n):
+    s = str(s)
+    return s[:max(0, n - 1)] + '…' if len(s) > n else s
+
+
+def _ui_paint(rows, color):
+    return [''.join(s if not color or not tone else _UI_CODE[tone][0] + s + _UI_CODE[tone][1] for s, tone in row) for row in rows]
+
+
+class _Terminal:
+    """The keyboard and the screen of the terminal itself, even when stdin and stdout are pipes."""
+
+    def __init__(self):
+        import termios
+        import tty
+        self.fd = os.open('/dev/tty', os.O_RDWR)
+        self.old = termios.tcgetattr(self.fd)
+        tty.setraw(self.fd)
+        self.drawn = 0
+
+    def columns(self):
+        try:
+            return os.get_terminal_size(self.fd).columns
+        except OSError:
+            return 80
+
+    def write(self, s):
+        os.write(self.fd, s.replace('\n', '\r\n').encode('utf-8'))
+
+    def draw(self, lines):
+        self.write(('\x1b[{}A'.format(self.drawn) if self.drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+        self.drawn = len(lines)
+
+    def key(self):
+        """One key press: an arrow comes as its three characters together."""
+        import select
+        raw = os.read(self.fd, 1)
+        while raw and raw[0] >= 0xc0 and len(raw) < (2 if raw[0] < 0xe0 else 3 if raw[0] < 0xf0 else 4):  # a letter that takes more than one byte
+            raw += os.read(self.fd, 1)
+        s = raw.decode('utf-8', 'replace')
+        if s == '\x1b':
+            while select.select([self.fd], [], [], .03)[0] and len(s) < 3:
+                s += os.read(self.fd, 1).decode('utf-8', 'replace')
+        return s
+
+    def close(self, last=''):
+        import termios
+        self.write(('\x1b[{}A'.format(self.drawn) if self.drawn else '') + '\x1b[J' + last + '\x1b[?25h')
+        termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old)
+        os.close(self.fd)
+
+
+def _pick_match(items, query):
+    q = str(query or '').lower()
+    return [s for s in (str(x) for x in items) if q in s.lower()]
+
+
+def _pick_pieces(items=(), at=0, query='', title='', height=7, width=43):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'green' is green."""
+    W, tall, found = max(20, int(width)), max(1, int(height)), _pick_match(items, query)
+    n = len(found)
+    sel, rows = max(0, min(n - 1, int(math.floor(at)))) if n else 0, []
+    if title:
+        rows.append([('? ', 'green'), (_ui_cut(title, W - 2), 0)])
+    rows.append([('/ ', 1), (_ui_cut(query, W - 2), 0)] if query else [('/ type to filter', 1)])
+    top = max(0, min(sel - tall // 2, n - tall))
+    for i in range(top, top + tall):
+        rows.append([] if i >= n else [('❯ ', 'green'), (_ui_cut(found[i], W - 2), 0)] if i == sel else [('  ' + _ui_cut(found[i], W - 2), 1)])
+    rows.append([('{} of {}'.format(sel + 1, n) if n else 'nothing matches', 1)])
+    return rows
+
+
+def pick(items=(), at=0, query='', title='', height=7, width=43, color=True):
+    """Pick one, as a picture: the list with the chosen row marked. at is the row, query is what was typed to filter."""
+    return _ui_paint(_pick_pieces(items, at, query, title, height, width), color)
+
+
+def pick_run(items, title='', height=7):
+    """Shows the list and waits: up and down move, typing filters, Enter chooses, Esc leaves. Gives back the item, or None."""
+    items = [str(x) for x in items]
+    try:
+        t = _Terminal()
+    except (OSError, ImportError):
+        raise RuntimeError('pick needs a terminal to ask in.')
+    color, at, query, choice = not os.environ.get('NO_COLOR'), 0, '', None
+    try:
+        t.write('\x1b[?25l')
+        while True:
+            t.draw(pick(items, at, query, title, height, max(20, min(72, t.columns() - 1)), color))
+            k, found = t.key(), _pick_match(items, query)
+            if k in ('\x1b[A', '\x1bOA'):
+                at = max(0, at - 1)
+            elif k in ('\x1b[B', '\x1bOB'):
+                at = min(max(0, len(found) - 1), at + 1)
+            elif k in ('\r', '\n'):
+                choice = found[min(at, len(found) - 1)] if found else None
+                break
+            elif k in ('\x03', '\x1b'):
+                break
+            elif k in ('\x7f', '\b'):
+                query, at = query[:-1], 0
+            elif k and k[0] != '\x1b' and k >= ' ':
+                query, at = query + k, 0
+    finally:
+        t.close()
+    return choice
+
+
+def _pick(args):
+    items = _PICK_DEMO
+    if not sys.stdin.isatty():
+        items = [l.strip() for l in sys.stdin.read().split('\n') if l.strip()]
+    if not items:
+        return 1
+    try:
+        choice = pick_run(items, ' '.join(args) or ('Which branch' if items is _PICK_DEMO else ''))
+    except RuntimeError as e:
+        print(e, file=sys.stderr)
+        return 1
+    if choice is None:
+        return 130
+    print(choice)
+    return 0
+
+
+def _steps_took(s):
+    return '{:.1f}s'.format(math.floor(max(0, s) * 10 + 1e-6) / 10)
+
+
+def _steps_pieces(items=(), tick=0, width=43):
+    """The picture as rows of (text, tone). items is a list of {'name', 'state', 'seconds'}; state is 'todo', 'run', 'done', or 'fail'."""
+    W = max(24, int(width))
+    room = W - 9
+    wide, rows, total, done, failed = min(room, max([0] + [len(str(s['name'])) for s in items])), [], 0, 0, False
+    for s in items:
+        name, state, secs = _ui_cut(s['name'], room), s.get('state', 'todo'), s.get('seconds') or 0
+        pad, time_ = ' ' * (wide - len(name)), '' if state == 'todo' else _steps_took(secs)
+        tail = (' ' * (7 - len(time_)) + time_, 1)
+        if state == 'done':
+            done, total = done + 1, total + secs
+            rows.append([('✔ ', 'green'), (name + pad, 0), tail])
+        elif state == 'fail':
+            failed, total = True, total + secs
+            rows.append([('✖ ', 'red'), (name + pad, 0), tail])
+        elif state == 'run':
+            rows.append([(_STEPS_SPIN[tick % 10] + ' ', 0), (name + pad, 0), tail])
+        else:
+            rows.append([('· ' + name, 1)])
+    n = len(items)
+    word = ' step' if n == 1 else ' steps'
+    rows.append([('Stopped at step {} of {}'.format(done + 1, n), 'red')] if failed else [('{}{} in {}'.format(n, word, _steps_took(total)), 1)] if done == n and n else [('{} of {}{}'.format(done, n, word), 1)])
+    return rows
+
+
+def steps(items=(), tick=0, width=43, color=True):
+    """Steps, as a picture: a checklist with a tick and a time for each step that is done, a spinner on the one that is running."""
+    return _ui_paint(_steps_pieces(items, tick, width), color)
+
+
+def steps_run(todo, out=None):
+    """Runs the steps in order. A step is a command for the shell, or (name, function). It stops at the first one that fails,
+    prints what that one said, and gives back {'ok', 'code', 'failed', 'seconds'}."""
+    import shutil
+    out = out or sys.stderr
+    items = [{'name': s, 'run': s, 'state': 'todo', 'seconds': 0} if isinstance(s, str) else {'name': str(s[0]), 'run': s[1], 'state': 'todo', 'seconds': 0} for s in todo]
+    live, color, began = _live(out), not os.environ.get('NO_COLOR'), time.time()
+    state, lock, end = {'drawn': 0, 'tick': 0, 'now': None, 'at': 0}, threading.Lock(), threading.Event()
+
+    def draw():
+        with lock:
+            if state['now'] is not None:
+                state['now']['seconds'] = time.time() - state['at']
+            lines = steps([dict(s) for s in items], state['tick'], max(24, min(72, shutil.get_terminal_size((80, 24)).columns - 1)), color)
+            state['tick'] += 1
+            out.write(('\x1b[{}A'.format(state['drawn']) if state['drawn'] else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+            out.flush()
+            state['drawn'] = len(lines)
+
+    def loop():
+        while not end.wait(.08):
+            draw()
+    if live:
+        out.write('\x1b[?25l')
+        draw()
+        threading.Thread(target=loop, daemon=True).start()
+    result = {'ok': True, 'code': 0, 'failed': None}
+    said = ''
+    try:
+        for s in items:
+            s['state'], state['now'], state['at'] = 'run', s, time.time()
+            if isinstance(s['run'], str):
+                got = subprocess.run(s['run'], shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                code, text = got.returncode, got.stdout.decode('utf-8', 'replace')
+            else:
+                try:
+                    s['run']()
+                    code, text = 0, ''
+                except Exception:
+                    import traceback
+                    code, text = 1, traceback.format_exc()
+            with lock:
+                state['now'] = None
+                s['seconds'], s['state'] = time.time() - state['at'], 'fail' if code else 'done'
+            if not live:
+                out.write(('failed ' if code else 'ok ') + s['name'] + ' ' + _steps_took(s['seconds']) + '\n')
+            if code:
+                result, said = {'ok': False, 'code': code, 'failed': s['name']}, text
+                break
+    finally:
+        if live:
+            end.set()
+            draw()
+            out.write('\x1b[?25h')
+        out.flush()
+    if said:
+        out.write('\n' + said + ('' if said.endswith('\n') else '\n'))
+        out.flush()
+    result['seconds'] = time.time() - began
+    return result
+
+
+def _steps(args):
+    if not args:
+        print('Give it the commands to run:  cli-kit steps "npm install" "npm test" "npm run build"', file=sys.stderr)
+        return 1
+    return steps_run(list(args))['code']
+
+
+def _allow_pieces(who='agent', what='run a command', detail='', at=0, width=41):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'green' is green."""
+    W = max(30, int(width))
+    inner, sel = W - 2, max(0, min(2, int(math.floor(at))))
+
+    def line(parts):
+        used = sum(len(p[0]) for p in parts)
+        return [('│ ', 1)] + parts + [(' ' * max(0, inner - 1 - used) + '│', 1)]
+    rows = [[('╭─ ', 1), ('Permission', 0), (' ' + '─' * (inner - 13) + '╮', 1)], line([(_ui_cut(who + ' wants to ' + what, inner - 2), 0)]), line([]), line([('  ' + _ui_cut(detail, inner - 4), 0)]), line([])]
+    for i, (_, label) in enumerate(_ALLOW_CHOICES):
+        rows.append(line([('❯ ', 'green'), (label, 0)] if i == sel else [('  ' + label, 1)]))
+    rows.append([('╰' + '─' * inner + '╯', 1)])
+    return rows
+
+
+def allow(who='agent', what='run a command', detail='', at=0, width=41, color=True):
+    """A permission card for agents, as a picture: who wants to do what, and Allow once, Always allow, or No. at is the chosen row."""
+    return _ui_paint(_allow_pieces(who, what, detail, at, width), color)
+
+
+def allow_run(who='agent', what='run a command', detail=''):
+    """Shows the card and waits: up and down move, Enter chooses, and y, a, and n choose straight away. Esc is a no.
+    Gives back 'once', 'always', or 'no'. Remembering an "always" is yours to do: this only asks."""
+    try:
+        t = _Terminal()
+    except (OSError, ImportError):
+        return 'no'  # nobody to ask is a no
+    color, at, answer = not os.environ.get('NO_COLOR'), 0, 'no'
+    try:
+        t.write('\x1b[?25l')
+        while True:
+            t.draw(allow(who, what, detail, at, max(30, min(60, t.columns() - 1)), color))
+            k = t.key()
+            if k in ('\x1b[A', '\x1bOA', 'k'):
+                at = max(0, at - 1)
+            elif k in ('\x1b[B', '\x1bOB', 'j'):
+                at = min(2, at + 1)
+            elif k in ('\r', '\n'):
+                answer = _ALLOW_CHOICES[at][0]
+                break
+            elif k in ('y', 'a'):
+                answer = 'once' if k == 'y' else 'always'
+                break
+            elif k in ('n', '\x1b', '\x03'):
+                break
+    finally:
+        mark = '✖ Not allowed: ' if answer == 'no' else '✔ Always allowed: ' if answer == 'always' else '✔ Allowed once: '
+        t.close(('\x1b[2m' + mark + detail + '\x1b[22m' if color else mark + detail) + '\n')
+    return answer
+
+
+def _allow(args):
+    args = list(args)
+
+    def opt(name, default):
+        if name not in args:
+            return default
+        i = args.index(name)
+        v = args[i + 1] if i + 1 < len(args) else default
+        del args[i:i + 2]
+        return v
+    who, what = opt('--who', 'agent'), opt('--what', 'run a command')
+    answer = allow_run(who, what, ' '.join(args) or 'git push origin main')
+    print(answer)
+    return 1 if answer == 'no' else 0
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -2739,6 +3043,12 @@ def main():
         return _monitor(args[1:])
     if args[:1] in (['christmas'], ['xmas']):
         return _christmas(args[1:])
+    if args[:1] == ['pick']:
+        return _pick(args[1:])
+    if args[:1] == ['steps']:
+        return _steps(args[1:])
+    if args[:1] == ['allow']:
+        return _allow(args[1:])
     if args[:1] == ['meter']:
         return _meter(args[1:])
     if args[:1] == ['compact']:

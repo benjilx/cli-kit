@@ -742,24 +742,24 @@ def _print(args):
     return 0
 
 
-# Twelve ways to print one line: typewriter, typo, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain.
+# Twelve ways to print one line: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain.
 # Every effect uses only whole characters in whole cells, so all of them work in a real terminal.
 _TEXT_NOISE = '#%&$?!/<>*+='
 _TEXT_DROPS = ("'", '·', '.', '_')
 
 
-def _text_keys(m):
-    """What you would type for the typo: most of the last word with two letters swapped, a pause, then the fix."""
-    n_all = len(m)
-    w = n_all - m[::-1].index(' ') if ' ' in m else 0
-    if n_all - w < 4:
-        return [''.join(m[:n]) for n in range(1, n_all + 1)]
-    k = w + 1
-    wrong = [m[k + 1], m[k], m[k + 2]]
-    out = [''.join(m[:n]) for n in range(1, k + 1)]
-    out += [''.join(m[:k]) + ''.join(wrong[:n]) for n in (1, 2, 3, 3, 2, 1)]
-    out += [''.join(m[:n]) for n in range(k, n_all + 1)]
-    return out
+_TEXT_ABC = 'abcdefghijklmnopqrstuvwxyz'
+
+
+def _text_flap(ch, left):
+    """A split-flap board: the letter this one shows when it still has `left` flips to go."""
+    low = ch.lower()
+    a = _TEXT_ABC.find(low) if len(low) == 1 else -1
+    if a >= 0:
+        c = _TEXT_ABC[(a - left) % 26]
+        return c if ch == low else c.upper()
+    n = '0123456789'.find(ch)
+    return '0123456789'[(n - left) % 10] if n >= 0 else ch
 
 
 def _text_cells(name, m, s, f):
@@ -776,12 +776,12 @@ def _text_cells(name, m, s, f):
         put(0, m[:n])
         if n < n_all or blink:
             put(n, ['█'])
-    elif name == 'typo':
-        keys = _text_keys(m) or ['']
-        i = min(len(keys) - 1, math.floor(s / .1))
-        put(0, list(keys[i]))
-        if i < len(keys) - 1 or blink:
-            put(len(keys[i]), ['█'])
+    elif name == 'flip':
+        for i, ch in enumerate(m):
+            if ch == ' ':
+                continue
+            left = math.ceil((.5 + i * .08 - s) * 15)
+            out[i] = [ch, 1] if left <= 0 else [_text_flap(ch, left), .6]
     elif name == 'decode':
         for i, ch in enumerate(m):
             if s > .25 + i * .1:
@@ -848,13 +848,13 @@ def _text_cells(name, m, s, f):
 
 # how many seconds each one takes to finish
 _TEXT_LENGTH = {
-    'typewriter': lambda m: len(m) * .125, 'typo': lambda m: len(_text_keys(m)) * .1, 'decode': lambda m: .3 + len(m) * .1, 'slide': lambda m: .9,
+    'typewriter': lambda m: len(m) * .125, 'flip': lambda m: .5 + len(m) * .08, 'decode': lambda m: .3 + len(m) * .1, 'slide': lambda m: .9,
     'unfold': lambda m: .9, 'squeeze': lambda m: 1.1, 'wave': lambda m: 1.5, 'fade': lambda m: .6 + len(m) * .07, 'highlight': lambda m: 1.25,
     'redact': lambda m: 1.3, 'glitch': lambda m: 1.3, 'rain': lambda m: 1.25,
 }
 EFFECTS = list(_TEXT_LENGTH)
 # the twelve in the video: how long each one's loop is, and where it is when it opens
-_TEXT_RUN = {'typewriter': (4, .9), 'typo': (4, 1.45), 'decode': (2.4, .75), 'slide': (2, .22), 'unfold': (2.4, .42), 'squeeze': (3, .1), 'wave': (3, .85), 'fade': (2.4, .62), 'highlight': (3, .95), 'redact': (4, .92), 'glitch': (2, .4), 'rain': (3, .62)}
+_TEXT_RUN = {'typewriter': (4, .9), 'flip': (3, .55), 'decode': (2.4, .75), 'slide': (2, .22), 'unfold': (2.4, .42), 'squeeze': (3, .1), 'wave': (3, .85), 'fade': (2.4, .62), 'highlight': (3, .95), 'redact': (4, .92), 'glitch': (2, .4), 'rain': (3, .62)}
 
 
 def _text_paint(row, color):

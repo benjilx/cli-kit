@@ -19,7 +19,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/tqdm.gif" width="560" alt="Twelve tqdm bars: eighths, arrow, pies, shade, tiles, bubbles, braille, lines, stars, rise, dots, and sticks"></p>
 
-<p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world: typewriter, typo, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain"></p>
+<p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world: typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain"></p>
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
@@ -223,14 +223,14 @@ echo
 
 ## 12 ways to print a line
 
-Typewriter, typo, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain. Each one prints your text with a small effect, then leaves the plain text on the line.
+Typewriter, flip, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain. Each one prints your text with a small effect, then leaves the plain text on the line.
 
 <p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world, each one on its own line"></p>
 
 ```
 cli-kit print
 cli-kit print decode "shipping it"
-python3 cli_kit.py print typo "hello, world"
+python3 cli_kit.py print flip "hello, world"
 node print.js
 ```
 

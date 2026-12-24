@@ -15,9 +15,12 @@
 // cli-kit weather [city]                 the weather outside, in the window
 // cli-kit christmas                      a Christmas tree: the lights twinkle and it snows
 // cli-kit christmas --log                the same tree with your last seven commits beside it
+// cli-kit christmas loaders              twelve Christmas loaders in color: tree, cane, globe, deer, and more
+// cli-kit christmas gift -- npm install  one of them while a command runs
 // git branch | cli-kit pick              choose one from any list with the arrow keys
 // cli-kit steps "npm install" "npm test"   run commands as a checklist; only a failure shows its output
 // cli-kit allow git push origin main     a permission card: Allow once, Always allow, or No
+// cli-kit ask "Which one?" "A" "B"        a question card: pick a choice, or type something else
 // cli-kit meter                          a usage meter for agents: how much of the plan is used, in big digits
 // cli-kit meter --cost                   the same meter in dollars
 // your-log | cli-kit compact "summary"    presses the lines you piped in into one
@@ -40,9 +43,11 @@ if (name === 'bar') {
 if (name === 'print') return void require('./print.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'waves') return void require('./waves.js').main();
 if (name === 'border') return void require('./border.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
+if ((name === 'christmas' || name === 'xmas') && a && a[0] !== '-') return void require('./xmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'christmas' || name === 'xmas') return void require('./christmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'pick') return void require('./pick.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'steps') return void require('./steps.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'ask') return void require('./ask.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'allow') return void require('./allow.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'meter') return void require('./meter.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'compact') return void require('./compact.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

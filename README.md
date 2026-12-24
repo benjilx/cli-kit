@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a list to pick from, commands as a checklist, a permission card for agents, a usage meter for agents, a pet for your prompt, and a Christmas tree. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, and 12 Christmas loaders. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), and [a Christmas tree](#a-christmas-tree).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), and [12 Christmas loaders](#12-christmas-loaders).
 
 ## Watch them
 
@@ -430,6 +430,31 @@ Up and down move, Enter chooses, and `y`, `a`, and `n` choose straight away. Esc
 
 In code it is `await allowRun({ who: 'agent', what: 'run a command', detail: 'git push origin main' })` in Node and `allow_run('agent', 'run a command', 'git push origin main')` in Python. Remembering an "always" is yours to do: this only asks.
 
+## A question card for agents
+
+For when the agent's ask is not a yes or a no. It asks, you pick one of its choices, or you type something else.
+
+<p align="center"><img src="previews/ask.gif" width="420" alt="A terminal where an agent asks which sign-in to add in a bordered card with two choices and a last row, Something else; the arrow moves to the last row, magic link by email is typed, and the card folds into one line"></p>
+
+```sh
+cli-kit ask "Which sign-in should I add?" "Email and password" "Google"
+python3 cli_kit.py ask "Which sign-in should I add?" "Email and password" "Google"
+```
+
+```
+╭─ Question ────────────────────────────╮
+│ Which sign-in should I add?           │
+│                                       │
+│   Email and password                  │
+│   Google                              │
+│ ❯ magic link█                         │
+╰───────────────────────────────────────╯
+```
+
+Up and down move and Enter chooses. The last row is always "Something else": move onto it and type your own answer. Esc leaves with nothing. It prints the answer, and when you answer, the card folds into one line. With no choices at all, it is a plain box to type in.
+
+In code it is `await askRun({ question, options: ['Email and password', 'Google'] })` in Node and `ask_run(question, ['Email and password', 'Google'])` in Python: both give the answer back, or nothing if you left.
+
 ## A usage meter for agents
 
 How much of your plan the agent has used, in big digits, the way a taxi shows the fare. It is green, turns yellow past 50%, and red past 80%. The time until the plan resets sits under it, and each step shows what it added. It can show dollars too.
@@ -526,6 +551,43 @@ node christmas.js
 `--log` hangs your last seven commits beside the tree, newest at the top, when you run it inside a git project. Press Ctrl-C to stop.
 
 For the picture alone, `christmas(seconds)` gives the 15 lines back, in Python (`from cli_kit import christmas`) and in Node (`const { christmas } = require('cli-kit')`).
+
+## 12 Christmas loaders
+
+A tree, a candy cane, a snow globe, a reindeer, a wreath, a snowman, a stocking, a snowflake, a cookie, a chimney, a gift, and a fire. Each one is drawn in color with half blocks, 17 characters wide and 9 lines tall, and loops every 6 seconds.
+
+<p align="center"><img src="previews/xmas.gif" width="420" alt="A terminal running cli-kit xmas loaders: four pixel-art Christmas loaders at a time, a tree, a candy cane, a snow globe, and a reindeer, then a wreath, a snowman, a stocking, and a snowflake, then a cookie, a chimney, a gift, and a fire"></p>
+
+```sh
+cli-kit christmas loaders
+cli-kit christmas loaders --list
+cli-kit christmas gift
+cli-kit christmas gift -- npm install
+python3 cli_kit.py christmas loaders
+```
+
+`loaders` shows as many as fit your window and turns the page every 4 seconds, and `--list` puts them one under the other with the name beside each. A name shows that one alone, and with `--` and a command it plays until the command is done, then prints what the command said and passes on its exit code.
+
+The names are `tree`, `cane`, `globe`, `deer`, `wreath`, `snowman`, `stocking`, `flake`, `cookie`, `chimney`, `gift`, and `fire`.
+
+In Node:
+
+```js
+const { xmasStart } = require('cli-kit');
+const loader = xmasStart('gift');
+await work();
+loader.stop();
+```
+
+In Python:
+
+```python
+from cli_kit import xmas_loading
+with xmas_loading('gift'):
+    work()
+```
+
+For the picture alone, `xmas('gift', seconds)` gives the 9 lines back in both. They use full color where the terminal has it, 256 colors where it does not, and plain blocks when `NO_COLOR` is set.
 
 ## git log as a subway map
 

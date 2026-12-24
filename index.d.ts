@@ -45,6 +45,20 @@ export function stepsRun(steps: Iterable<string | [string, () => unknown]>, opti
 export function allow(state?: { who?: string; what?: string; detail?: string; at?: number; width?: number; color?: boolean }): string[];
 /** Shows the card on the terminal and waits for the answer. */
 export function allowRun(ask?: { who?: string; what?: string; detail?: string }): Promise<'once' | 'always' | 'no'>;
+/** A question card for agents, as a picture. at is the chosen row; the row after the last option is "Something else", and text is what was typed there. */
+export function ask(state?: { question?: string; options?: string[]; at?: number; text?: string; width?: number; color?: boolean }): string[];
+/** Shows the card on the terminal and waits. Gives back the answer, or null if you left. */
+export function askRun(ask?: { question?: string; options?: Iterable<string> }): Promise<string | null>;
+/** The names of the twelve Christmas loaders. */
+export const XMAS: string[];
+/** One Christmas loader as 9 lines, 17 characters wide; it loops every 6 seconds. color is true for full color, 256 for older terminals, false for none. */
+export function xmas(name: string, seconds?: number, options?: { color?: boolean | 256 }): string[];
+/** A page of the loaders side by side with their names under them. */
+export function xmasGrid(seconds?: number, options?: { width?: number; height?: number; color?: boolean | 256 }): string[];
+/** The same loaders as a list, one under the other, with the name beside each. */
+export function xmasList(seconds?: number, options?: { height?: number; color?: boolean | 256 }): string[];
+/** Plays one loader on the terminal until you call stop(). */
+export function xmasStart(name?: string, options?: { out?: NodeJS.WriteStream }): { stop(): void };
 /** A Christmas tree: 15 lines of text. t = seconds, it loops every 8. With commits ([hash, message] pairs, newest first, up to seven) they hang beside it. */
 export function christmas(t?: number, options?: { commits?: Array<[string, string]>; width?: number; color?: boolean }): string[];
 /** A usage meter for agents in big digits: with percent it shows how much of a plan is used (resets = seconds until it resets), with cost it shows dollars. */

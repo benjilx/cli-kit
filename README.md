@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, and the weather in the window. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a usage meter for agents, and a pet for your prompt. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), and [the weather, in the window](#the-weather-in-the-window).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), and [a pet on your prompt](#a-pet-on-your-prompt).
 
 ## Watch them
 
@@ -281,15 +281,18 @@ The bar runs around the edge of the window, clockwise from the top left, and the
 
 ```
 cli-kit border
+cli-kit border --fail
 python3 cli_kit.py border
 node border.js
 ```
 
 Around your own loop it is `track(items, 'border', title='npm install')` in Python and `track(items, 'border', { title: 'npm install' })` in Node. It takes the whole window while it runs, and gives back what was there when it ends, so print your own last line after the loop.
 
+When a step fails, the edge turns red where it stopped, the error shows in the window, and the title says failed. Run `cli-kit border --fail` to see it. For your own steps it is `border_each(packages, install, title='npm install')` in Python and `await borderEach(packages, install, { title: 'npm install' })` in Node: when `install` raises an error, the window goes red for a moment and then the error is passed on to you.
+
 The title works with every bar, not only this one: `track(items, 'hearts', title='npm install')` in Python, `track(items, 'hearts', { title: 'npm install' })` in Node. On its own it is `title('npm install — 56%')`, and `title()` gives the old title back.
 
-For the picture alone, `border(done / total)` gives the lines back, and you choose the size and what goes inside: `border(0.4, width=60, height=12, lines=['npm install'])` in Python, `border(0.4, { width: 60, height: 12, lines: ['npm install'] })` in Node.
+For the picture alone, `border(done / total)` gives the lines back, and you choose the size and what goes inside: `border(0.4, width=60, height=12, lines=['npm install'])` in Python, `border(0.4, { width: 60, height: 12, lines: ['npm install'] })` in Node. Add `failed=True` or `failed: true` for the red one.
 
 Good to know: the border is made of box characters, light for what is left and heavy for what is done. Because it takes the whole window, it hides the log of the command, so it suits an installer or a setup screen more than a build you may need to read. In a log file or a CI run, nothing is drawn and the title is left alone. It is not in the Rust version yet.
 
@@ -359,6 +362,81 @@ node weather.js
 With no name it uses the city your clock is set to. When two places share a name, add the state or the country: `cli-kit weather paris, texas` or `cli-kit weather portland me`. The forecast is from [open-meteo.com](https://open-meteo.com), which needs no account, and only the place name is sent. `--demo` needs no network and takes `clear`, `cloudy`, `fog`, `drizzle`, `rain`, `snow`, or `storm`. Press Ctrl-C to stop.
 
 For the picture alone, `weather(kind, t)` gives the 18 lines back, in Python (`from cli_kit import weather`) and in Node (`const { weather } = require('cli-kit')`).
+
+## A usage meter for agents
+
+What the run has cost so far, in big digits, the way a taxi shows the fare. Tokens and seconds sit under it, and each step shows its own share.
+
+<p align="center"><img src="previews/meter.gif" width="420" alt="A terminal where an agent fixes a login bug: a box titled USAGE METER counts up to $0.12 in big yellow digits, with tokens and seconds under it, and four steps listed below with what each one cost"></p>
+
+```sh
+cli-kit meter
+python3 cli_kit.py meter
+node meter.js
+```
+
+Under your own agent, in Node:
+
+```js
+const { meterStart } = require('cli-kit');
+const m = meterStart();
+m.step('Read auth.js');
+m.add({ tokens: 680, cost: 0.02 });
+m.stop();
+```
+
+And in Python:
+
+```python
+from cli_kit import Meter
+m = Meter()
+m.step('Read auth.js')
+m.add(tokens=680, cost=0.02)
+m.stop()
+```
+
+`step` begins a step and finishes the one before it. `add` counts tokens and dollars, and the dollars also go on the step that is running. The seconds are the real clock, and `stop` gives the totals back. You tell it the cost: it does not know any model's prices.
+
+For the picture alone, `meter({ cost: 0.12, tokens: 4080, seconds: 6 })` in Node and `meter(cost=0.12, tokens=4080, seconds=6)` in Python give the lines back. `title` changes the words on the box.
+
+## Compacting, quite literally
+
+When an agent compacts its context, the lines of the session are pressed into one, and the context bar drops with the press.
+
+<p align="center"><img src="previews/compact.gif" width="420" alt="A terminal where twelve lines of an agent session are pressed between two plates into one line, Login fixed, 12 tests pass, while a context bar drops from 92% to 8%"></p>
+
+```sh
+cli-kit compact
+your-log | cli-kit compact "Login fixed, 12 tests pass"
+your-log | cli-kit compact "Login fixed, 12 tests pass" --from 92 --to 8
+python3 cli_kit.py compact
+```
+
+It presses the lines you pipe in into the one line you give it. The summary is yours to write, or your model's: this only draws the press. `--from` and `--to` are how full the context is before and after.
+
+In code it is `await compactRun({ lines, summary, from: 0.92, to: 0.08 })` in Node and `compact_run(lines, summary, start=0.92, end=0.08)` in Python. For the picture alone, `compact({ lines, summary, progress: 0.5 })` and `compact(lines, summary, progress=0.5)` give the lines back, with progress from 0 to 1.
+
+## A pet on your prompt
+
+<p align="center"><img src="previews/pet.gif" width="420" alt="A terminal with a small face at the right end of the prompt: it jumps when npm test passes, winces when a cd fails, and falls asleep after five idle seconds"></p>
+
+A small pet sits at the end of your prompt. It jumps when a command works, winces when one fails, blinks, yawns, and falls asleep after five idle seconds. It gets a little bigger after 3 days in a row, and again after 7.
+
+```sh
+eval "$(cli-kit pet --shell)"
+```
+
+```
+~ % npm test                    (o.o)
+~ %                           \(^o^)/
+~ % cd projcts
+~ %                             (>.<)
+~ %                          (-.-) zZ
+```
+
+That line lasts until you close the window. Put it in your `~/.zshrc` to keep the pet. In zsh it sits at the right end of the prompt and moves on its own; in bash it sits at the start and changes with each command. `cli-kit pet` shows the pet and its days in a row.
+
+For the face alone: `pet(mood='good', since=0)` in Python, and `pet({ mood: 'good', since: 0 })` in Node.
 
 ## git log as a subway map
 

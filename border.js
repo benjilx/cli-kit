@@ -10,6 +10,8 @@
 // The bar starts at the top left and runs clockwise. Your lines sit inside, one row and two columns in from the edge.
 // title(text) puts text in the title of the terminal window or tab, so the percent shows while you are somewhere else. title() gives the title back.
 // Any bar can do it: track(items, 'hearts', { title: 'npm install' }).
+// When a step fails:  await borderEach(items, async x => { ... }, { title: 'npm install' })  turns the edge red where it stopped, then throws the error on.
+// Watch that:  node border.js --fail
 (function () {
   const rnd = x => Math.floor(x + .5), clamp = x => Math.max(0, Math.min(1, x));
   const LIGHT = { h: '─', v: '│', tl: '╭', tr: '╮', br: '╯', bl: '╰' }, HEAVY = { h: '━', v: '┃', tl: '┏', tr: '┓', br: '┛', bl: '┗' };
@@ -23,11 +25,11 @@
     return [H - 2 - i, 0, 'v'];
   };
 
-  // the picture as rows of [text, tone]: tone 2 is the part that is done, 1 is the part still to go, 0 is your text
-  function pieces(progress, width = 40, height = 15, lines = []) {
+  // the picture as rows of [text, tone]: tone 2 is the part that is done (3 when it failed), 1 is the part still to go, 0 is your text
+  function pieces(progress, width = 40, height = 15, lines = [], failed = false) {
     const W = Math.max(8, Math.floor(width)), H = Math.max(3, Math.floor(height)), N = 2 * (W + H) - 4, n = rnd(clamp(progress) * N);
     const grid = Array.from({ length: H }, () => new Array(W).fill(null));
-    for (let i = 0; i < N; i++) { const [r, c, k] = edge(i, W, H); grid[r][c] = i < n ? [HEAVY[k], 2] : [LIGHT[k], 1]; }
+    for (let i = 0; i < N; i++) { const [r, c, k] = edge(i, W, H); grid[r][c] = i < n ? [HEAVY[k], failed ? 3 : 2] : [LIGHT[k], 1]; }
     const room = W - 6, rows = [];
     for (let r = 0; r < H; r++) {
       const out = [], add = (s, tone) => { if (!s) return; if (out.length && out[out.length - 1][1] === tone) out[out.length - 1][0] += s; else out.push([s, tone]); };
@@ -40,9 +42,10 @@
     return rows;
   }
 
-  const paint = (rows, color) => rows.map(row => row.map(([s, tone]) => (!color || !tone ? s : tone === 2 ? `\x1b[32m${s}\x1b[39m` : `\x1b[2m${s}\x1b[22m`)).join(''));
+  const paint = (rows, color) => rows.map(row => row.map(([s, tone]) => (!color || !tone ? s : tone === 2 ? `\x1b[32m${s}\x1b[39m` : tone === 3 ? `\x1b[31m${s}\x1b[39m` : `\x1b[2m${s}\x1b[22m`)).join(''));
   // the picture as lines of text, ready to print
-  function border(progress, { width = 40, height = 15, lines = [], color = true } = {}) { return paint(pieces(progress, width, height, lines), color); }
+  // failed: true turns the part that is done red
+  function border(progress, { width = 40, height = 15, lines = [], color = true, failed = false } = {}) { return paint(pieces(progress, width, height, lines, failed), color); }
 
   // text for the title of the window or tab; title() gives the old title back
   function title(text = '', out = process.stderr) {
@@ -62,10 +65,10 @@
     let size = '';
     return {
       open() { out.write('\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J'); },
-      draw(progress, lines, color) {
+      draw(progress, lines, color, failed = false) {
         const W = out.columns || 80, H = out.rows || 24;
         if (size !== W + 'x' + H) { size = W + 'x' + H; out.write('\x1b[2J'); }
-        out.write(border(progress, { width: W, height: H, lines: lines(H), color }).map((l, r) => `\x1b[${r + 1};1H${l}`).join(''));
+        out.write(border(progress, { width: W, height: H, lines: lines(H), color, failed }).map((l, r) => `\x1b[${r + 1};1H${l}`).join(''));
       },
       close() { out.write('\x1b[?7h\x1b[?25h\x1b[?1049l'); },
     };
@@ -84,26 +87,59 @@
     try { for (const x of list) { now = typeof x === 'string' || typeof x === 'number' ? String(x) : ''; show(); yield x; n++; show(); } } finally { process.removeListener('SIGINT', quit); end(); }
   }
 
+  // await borderEach(items, async x => { ... }, { title: 'npm install' }): the same bar, and when a step throws, the edge turns red where it stopped,
+  // the error's first line shows in the window, it holds for a moment, and then the error is thrown on to you
+  async function borderEach(list, fn, { title: name = '', out = process.stderr, hold = 1500 } = {}) {
+    list = [...list];
+    if (!out.isTTY) { for (const x of list) await fn(x); return; }
+    const color = !process.env.NO_COLOR, scr = screen(out), dim = s => (color ? `\x1b[2m${s}\x1b[22m` : s), red = s => (color ? `\x1b[31m${s}\x1b[39m` : s);
+    let n = 0, now = '';
+    const at = () => (list.length ? n / list.length : 1);
+    const show = () => { scr.draw(at(), H => spread([name, now, dim(n + ' of ' + list.length), percent(at())], H), color); if (name) title(name + ' — ' + percent(at()), out); };
+    const end = () => { scr.close(); if (name) title('', out); };
+    const quit = () => { end(); process.removeListener('SIGINT', quit); if (!process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT'); };
+    if (!process.listenerCount('SIGINT')) process.on('SIGINT', quit);
+    if (name) title.keep(out); scr.open(); show();
+    try { for (const x of list) { now = typeof x === 'string' || typeof x === 'number' ? String(x) : ''; show(); await fn(x); n++; show(); } }
+    catch (e) {
+      const why = String((e && e.message) || e).split('\n')[0];
+      scr.draw(at(), H => spread([name, red('✖') + ' ' + why, dim(n + ' of ' + list.length), red('failed at ' + percent(at()))], H), color, true);
+      if (name) title(name + ' — failed', out);
+      await new Promise(r => setTimeout(r, hold));
+      throw e;
+    } finally { process.removeListener('SIGINT', quit); end(); }
+  }
+
   // the install in the video: 212 packages in eight seconds
   const SECS = 8, PACKAGES = 212, NAMES = ['react', 'react-dom', 'vite', 'typescript', 'eslint', 'prettier', 'tailwindcss', 'postcss', 'zod', 'vitest', 'esbuild', 'rollup', 'chalk', 'semver', 'glob', 'yaml'], SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
   const demoAt = T => { const u = clamp(T / SECS); return T >= SECS ? 1 : .12 + .88 * (u + .05 * Math.sin(u * Math.PI * 4)); };
-  function demoLines(T, height, color = true) {
-    const p = demoAt(T), done = T >= SECS, f = Math.floor(T * 30 + 1e-6), green = s => (color ? `\x1b[32m${s}\x1b[39m` : s), dim = s => (color ? `\x1b[2m${s}\x1b[22m` : s);
+  // with --fail the install stops after five seconds on a package that does not exist
+  const FAIL = 5, MISSING = 'lodahs';
+  function demoLines(T, height, color = true, failed = false) {
+    const p = demoAt(T), done = T >= SECS, f = Math.floor(T * 30 + 1e-6), green = s => (color ? `\x1b[32m${s}\x1b[39m` : s), dim = s => (color ? `\x1b[2m${s}\x1b[22m` : s), red = s => (color ? `\x1b[31m${s}\x1b[39m` : s);
+    if (failed) return spread(['npm install', red('✖') + ' 404 not found ' + dim(MISSING), dim(Math.floor(p * PACKAGES) + ' of ' + PACKAGES + ' packages'), red('failed at ' + percent(p))], height);
     return spread(['npm install',
       done ? green('✔') + ' added ' + PACKAGES + ' packages' : green(SPIN[(f >> 1) % 10]) + ' installing ' + dim(NAMES[Math.floor(p * PACKAGES / 3) % NAMES.length]),
       dim(done ? 'in ' + SECS + 's' : Math.min(PACKAGES, Math.floor(p * PACKAGES)) + ' of ' + PACKAGES + ' packages'),
       done ? green('100%') : percent(p)], height);
   }
 
-  async function main() {
-    const out = process.stdout;
-    if (!out.isTTY) { console.log(border(demoAt(4), { lines: demoLines(4, 15, false), color: false }).join('\n')); return 0; }
+  async function main(args = process.argv.slice(2)) {
+    const out = process.stdout, fail = args.includes('--fail');
+    if (!out.isTTY) { const T = fail ? FAIL : 4; console.log(border(demoAt(T), { lines: demoLines(T, 15, false, fail), color: false, failed: fail }).join('\n')); return 0; }
     const color = !process.env.NO_COLOR, scr = screen(out), start = Date.now();
     const end = () => { scr.close(); title('', out); };
     process.on('SIGINT', () => { end(); process.exit(130); });
     title.keep(out); scr.open();
     for (;;) {
       const T = Math.min(SECS + 1, (Date.now() - start) / 1000);
+      if (fail && T >= FAIL) {   // the edge turns red where it stopped, and it holds for a moment
+        scr.draw(demoAt(FAIL), H => demoLines(FAIL, H, color, true), color, true); title('npm install — failed', out);
+        await new Promise(r => setTimeout(r, 1500));
+        end();
+        console.error('npm error 404 Not Found: ' + MISSING);
+        return 1;
+      }
       scr.draw(demoAt(T), H => demoLines(T, H, color), color); title('npm install — ' + percent(demoAt(T)), out);
       if (T >= SECS + 1) break;
       await new Promise(r => setTimeout(r, 33));
@@ -113,6 +149,6 @@
     return 0;
   }
 
-  module.exports = { border, borderPieces: pieces, title, track, main, demoAt, demoLines };
+  module.exports = { border, borderPieces: pieces, borderEach, title, track, main, demoAt, demoLines };
   if (require.main === module) main().then(code => process.exit(code || 0));
 })();

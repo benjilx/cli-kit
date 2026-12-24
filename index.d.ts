@@ -17,7 +17,9 @@ export function toy(name: Toy, progress: number, tick?: number, after?: number, 
 export function track<T>(items: Iterable<T>, name?: LoadingState | TqdmBar | Animal | Toy | 'waves' | 'border', width?: number, options?: { title?: string }): AsyncGenerator<T, void, void>;
 export function track<T>(items: Iterable<T>, name: LoadingState | TqdmBar | Animal | Toy | 'waves' | 'border', options: { title?: string }): AsyncGenerator<T, void, void>;
 /** The edge of the window is the progress bar: `height` lines of text, each `width` characters. progress goes from 0 to 1, and it runs clockwise from the top left. Your lines sit inside. */
-export function border(progress: number, options?: { width?: number; height?: number; lines?: string[]; color?: boolean }): string[];
+export function border(progress: number, options?: { width?: number; height?: number; lines?: string[]; color?: boolean; failed?: boolean }): string[];
+/** The border bar around your own steps. When a step throws, the edge turns red where it stopped, holds for a moment, and the error is thrown on. */
+export function borderEach<T>(items: Iterable<T>, fn: (item: T) => unknown, options?: { title?: string; hold?: number }): Promise<void>;
 /** Puts text in the title of the terminal window or tab. With no text it gives the old title back. */
 export function title(text?: string, out?: NodeJS.WriteStream): void;
 /** Starts a spinner and gives back a function that stops it. */
@@ -31,8 +33,18 @@ export function subway(count?: number, options?: { cwd?: string; color?: boolean
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
 /** ping, but it's a heart monitor: 20 lines of text. beats = reply times in ms, oldest first, null for a lost one; t = seconds on the monitor's clock. */
 export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
+/** A usage meter for agents: the cost so far in big digits, with tokens, seconds, and the steps under it. cost is in dollars. */
+export function meter(state?: { cost?: number; tokens?: number; seconds?: number; steps?: Array<{ name: string; cost?: number; done?: boolean }>; title?: string; tick?: number; color?: boolean }): string[];
+/** A live usage meter that redraws itself. step() begins a step, add() counts tokens and dollars, stop() ends it and gives the totals. */
+export function meterStart(options?: { title?: string; out?: NodeJS.WriteStream }): { step(name: string): void; add(spent?: { tokens?: number; cost?: number }): void; stop(): { cost: number; tokens: number; seconds: number } };
+/** Compacting, quite literally: lines.length + 3 lines of text. progress goes from 0 to 1; from and to are how full the context is. */
+export function compact(state?: { lines?: string[]; summary?: string; progress?: number; from?: number; to?: number; width?: number; color?: boolean }): string[];
+/** Plays the press in place, then leaves the bar and the summary on the screen. */
+export function compactRun(options?: { lines?: string[]; summary?: string; from?: number; to?: number; out?: NodeJS.WriteStream }): Promise<void>;
 /** The weather as a picture: 18 lines of text, 43 wide. t = seconds since it started. */
 export function weather(kind: 'clear' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm', t: number, options?: { city?: string; temp?: string; night?: boolean; color?: boolean }): string[];
+/** The prompt pet's face. mood = how the last command went, since = seconds since it finished, idle = seconds since you typed, clock = whole seconds, days = days in a row. */
+export function pet(state?: { mood?: 'ok' | 'good' | 'bad'; since?: number; idle?: number; clock?: number; days?: number }): { face: string; tone: '' | 'good' | 'bad' | 'asleep' };
 export type TextEffect = 'typewriter' | 'flip' | 'decode' | 'slide' | 'unfold' | 'squeeze' | 'wave' | 'fade' | 'highlight' | 'shuffle' | 'glitch' | 'rain';
 /** The names of the twelve text effects. */
 export const EFFECTS: TextEffect[];

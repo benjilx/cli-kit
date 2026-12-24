@@ -13,7 +13,11 @@
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
 // cli-kit weather [city]                 the weather outside, in the window
+// cli-kit meter                          a usage meter for agents: the cost so far in big digits
+// your-log | cli-kit compact "summary"    presses the lines you piped in into one
+// eval "$(cli-kit pet --shell)"           a small pet on your prompt
 // cli-kit border                         the edge of the window is the progress bar, percent in the title
+// cli-kit border --fail                  the same install failing: the edge turns red where it stopped
 // cli-kit cat                            a cat; then cli-kit cat touch, more, sleep 3, meow
 const { BARS, TQDM, ZOO, bar } = require('./bars.js');
 const known = n => BARS[n] || TQDM[n] || ZOO[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
@@ -29,8 +33,11 @@ if (name === 'bar') {
 }
 if (name === 'print') return void require('./print.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'waves') return void require('./waves.js').main();
-if (name === 'border') return void require('./border.js').main().then(code => process.exit(code || 0));
+if (name === 'border') return void require('./border.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
+if (name === 'meter') return void require('./meter.js').main().then(code => process.exit(code || 0));
+if (name === 'compact') return void require('./compact.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'weather') return void require('./weather.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
+if (name === 'pet') return void process.exit(require('./pet.js').main([a, b, ...more].filter(x => x !== undefined)) || 0);
 if (name === 'monitor') return void require('./monitor.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'cat') return void require('./cat.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'subway') return void require('./subway.js').main([a].filter(Boolean)).then(code => process.exit(code));

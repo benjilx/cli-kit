@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'border', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'pet', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -1755,6 +1755,62 @@ def _weather(args):
         out.flush()
 
 
+
+# ---------------------------------------------------------------------------
+# A small pet that lives on your prompt:  eval "$(cli-kit pet --shell)"
+
+_PET_SHELL = '# cli-kit pet: a small pet on your prompt. It lasts until you close this window.\n_pet_dir="${XDG_STATE_HOME:-$HOME/.local/state}"; _pet_file="$_pet_dir/cli-kit-pet"; _pet_days=1\n_pet_count() {  # how many days in a row you have opened a terminal with the pet\n  local today last n; today=$(date +%F); last=; n=0\n  mkdir -p "$_pet_dir" 2>/dev/null; [ -r "$_pet_file" ] && read -r last n < "$_pet_file"\n  case "$n" in \'\'|*[!0-9]*) n=0;; esac\n  if [ "$last" != "$today" ]; then\n    if [ "$last" = "$(date -v-1d +%F 2>/dev/null || date -d yesterday +%F 2>/dev/null)" ]; then n=$((n + 1)); else n=1; fi\n  fi\n  [ "$n" -lt 1 ] && n=1\n  printf \'%s %s\\n\' "$today" "$n" > "$_pet_file" 2>/dev/null; _pet_days=$n\n}\n_pet_count\nif [ -n "$ZSH_VERSION" ]; then zmodload zsh/datetime 2>/dev/null; _pet_now() { _pet_t=$EPOCHSECONDS; }; else _pet_now() { _pet_t=$(date +%s); }; fi\n_pet_now; _pet_last=$_pet_t; _pet_at=0; _pet_mood=ok; _pet_ran=0; _pet_face=; _pet_tone=\n_pet_draw() {  # the face, from how the last command went, the clock, and how long you have been idle\n  local idle since eyes left right tail pad\n  _pet_now; idle=$((_pet_t - _pet_last)); since=$((_pet_t - _pet_at)); left=\'(\'; right=\')\'; tail=; _pet_tone=\n  if [ "$since" -lt 2 ] && [ "$_pet_mood" = good ]; then eyes=\'^o^\'; left=\'\\(\'; right=\')/\'; _pet_tone=good\n  elif [ "$since" -lt 2 ] && [ "$_pet_mood" = bad ]; then eyes=\'>.<\'; _pet_tone=bad\n  elif [ "$idle" -ge 5 ]; then eyes=\'-.-\'; _pet_tone=asleep; if [ $((_pet_t % 2)) -eq 0 ]; then tail=\' zz\'; else tail=\' zZ\'; fi\n  elif [ "$idle" -eq 4 ]; then eyes=\'-o-\'\n  elif [ $((_pet_t % 4)) -eq 3 ]; then eyes=\'-.-\'\n  else eyes=\'o.o\'; fi\n  if [ "$_pet_days" -ge 7 ]; then pad=\'  \'; elif [ "$_pet_days" -ge 3 ]; then pad=\' \'; else pad=; fi\n  _pet_face="$left$pad$eyes$pad$right$tail"\n}\nif [ -n "$ZSH_VERSION" ]; then\n  _pet_show() { _pet_draw; case $_pet_tone in good) RPROMPT="%F{green}${_pet_face}%f";; bad) RPROMPT="%F{red}${_pet_face}%f";; asleep) RPROMPT="%F{8}${_pet_face}%f";; *) RPROMPT=$_pet_face;; esac; }\n  _pet_precmd() { local s=$?; if [ "$_pet_ran" = 1 ]; then if [ $s -eq 0 ]; then _pet_mood=good; else _pet_mood=bad; fi; _pet_now; _pet_at=$_pet_t; fi; _pet_ran=0; _pet_now; _pet_last=$_pet_t; _pet_show; }\n  _pet_preexec() { _pet_ran=1; }\n  autoload -Uz add-zsh-hook; add-zsh-hook precmd _pet_precmd; add-zsh-hook preexec _pet_preexec\n  _pet_key() { _pet_now; _pet_last=$_pet_t; zle .self-insert; }; zle -N self-insert _pet_key\n  setopt transient_rprompt\n  TMOUT=1; TRAPALRM() { _pet_show; zle && zle reset-prompt; }\nelse\n  _pet_ps1=$PS1; _pet_seen=$(history 1 2>/dev/null | awk \'{print $1}\')\n  _pet_prompt() { local s=$? n; n=$(history 1 2>/dev/null | awk \'{print $1}\'); if [ "$n" != "$_pet_seen" ]; then if [ $s -eq 0 ]; then _pet_mood=good; else _pet_mood=bad; fi; _pet_now; _pet_at=$_pet_t; _pet_seen=$n; fi; _pet_now; _pet_last=$_pet_t; _pet_draw; PS1="${_pet_face//\\\\/\\\\\\\\} $_pet_ps1"; }\n  PROMPT_COMMAND="_pet_prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"\nfi'
+
+
+def pet(mood='ok', since=99, idle=0, clock=0, days=1):
+    """The pet's face and tone, as (face, tone).
+
+    mood is how the last command went: 'ok', 'good', or 'bad'. since is seconds since it finished, idle is seconds since you last typed,
+    clock is the time in whole seconds (for the blink), and days is days in a row. tone is '', 'good', 'bad', or 'asleep'."""
+    eyes, left, right, tail, tone = 'o.o', '(', ')', '', ''
+    if since < 2 and mood == 'good':
+        eyes, left, right, tone = '^o^', '\\(', ')/', 'good'
+    elif since < 2 and mood == 'bad':
+        eyes, tone = '>.<', 'bad'
+    elif idle >= 5:
+        eyes, tone, tail = '-.-', 'asleep', ' zZ' if clock % 2 else ' zz'
+    elif idle == 4:
+        eyes = '-o-'
+    elif clock % 4 == 3:
+        eyes = '-.-'
+    pad = '  ' if days >= 7 else ' ' if days >= 3 else ''
+    return left + pad + eyes + pad + right + tail, tone
+
+
+def _pet_streak():
+    """Days in a row, from the same file the shell lines keep."""
+    import datetime
+    path = os.path.join(os.environ.get('XDG_STATE_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'state'), 'cli-kit-pet')
+    try:
+        with open(path) as f:
+            day, n = f.read().split()[:2]
+        today = datetime.date.today()
+        return max(1, int(n)) if day in (str(today), str(today - datetime.timedelta(days=1))) else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def _pet(args):
+    if args[:1] == ['--shell']:
+        print(_PET_SHELL)
+        return 0
+    if args:
+        print('Usage: cli-kit pet\n       eval "$(cli-kit pet --shell)"', file=sys.stderr)
+        return 1
+    days = _pet_streak()
+    print(pet(days=days or 1)[0] + '  ' + ('{} {} in a row'.format(days, 'day' if days == 1 else 'days') if days else 'not on your prompt yet'))
+    print('\nPut it on your prompt:  eval "$(cli-kit pet --shell)"')
+    return 0
+
+
+
+
+
 def waves(progress, tick=None, after=0, width=43, height=21, color=True):
     """A download that fills the window with water: `height` lines of text, each `width` characters.
 
@@ -2012,15 +2068,15 @@ def _border_edge(i, W, H):
     return H - 2 - i, 0, 'v'
 
 
-def _border_pieces(progress, width=40, height=15, lines=()):
-    """The picture as rows of (text, tone): tone 2 is the part that is done, 1 is the part still to go, 0 is your text."""
+def _border_pieces(progress, width=40, height=15, lines=(), failed=False):
+    """The picture as rows of (text, tone): tone 2 is the part that is done (3 when it failed), 1 is the part still to go, 0 is your text."""
     W, H = max(8, int(width)), max(3, int(height))
     N = 2 * (W + H) - 4
     n = _round(_clamp(progress) * N)
     grid = [[None] * W for _ in range(H)]
     for i in range(N):
         r, c, k = _border_edge(i, W, H)
-        grid[r][c] = (_BORDER_HEAVY[k], 2) if i < n else (_BORDER_LIGHT[k], 1)
+        grid[r][c] = (_BORDER_HEAVY[k], 3 if failed else 2) if i < n else (_BORDER_LIGHT[k], 1)
     room, rows = W - 6, []
     for r in range(H):
         out = []
@@ -2047,10 +2103,11 @@ def _border_pieces(progress, width=40, height=15, lines=()):
     return rows
 
 
-def border(progress, width=40, height=15, lines=(), color=True):
+def border(progress, width=40, height=15, lines=(), color=True, failed=False):
     """The edge of the window is the progress bar: `height` lines of text, each `width` characters.
-    progress goes from 0 to 1, and it runs clockwise from the top left. Your lines sit inside, one row and two columns in."""
-    return [''.join(s if not color or not tone else '\x1b[32m' + s + '\x1b[39m' if tone == 2 else '\x1b[2m' + s + '\x1b[22m' for s, tone in row) for row in _border_pieces(progress, width, height, lines)]
+    progress goes from 0 to 1, and it runs clockwise from the top left. Your lines sit inside, one row and two columns in.
+    failed=True turns the part that is done red."""
+    return [''.join(s if not color or not tone else '\x1b[32m' + s + '\x1b[39m' if tone == 2 else '\x1b[31m' + s + '\x1b[39m' if tone == 3 else '\x1b[2m' + s + '\x1b[22m' for s, tone in row) for row in _border_pieces(progress, width, height, lines, failed)]
 
 
 def title(text='', out=None):
@@ -2090,7 +2147,7 @@ class _BorderScreen:
     def open(self):
         self.out.write('\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J')
 
-    def draw(self, progress, lines, color):
+    def draw(self, progress, lines, color, failed=False):
         try:
             W, H = os.get_terminal_size(self.out.fileno())
         except (OSError, ValueError, AttributeError):
@@ -2098,7 +2155,7 @@ class _BorderScreen:
         if self.size != (W, H):
             self.size = (W, H)
             self.out.write('\x1b[2J')
-        self.out.write(''.join('\x1b[{};1H{}'.format(r + 1, l) for r, l in enumerate(border(progress, W, H, lines(H), color))))
+        self.out.write(''.join('\x1b[{};1H{}'.format(r + 1, l) for r, l in enumerate(border(progress, W, H, lines(H), color, failed))))
         self.out.flush()
 
     def close(self):
@@ -2138,15 +2195,67 @@ def _border_track(items, total, out, name):
             title('', out)
 
 
+def border_each(items, fn, title='', out=None, hold=1.5):
+    """The same bar around your own steps:  border_each(packages, install, title='npm install')
+    When a step raises, the edge turns red where it stopped, the error's first line shows in the window, it holds for a moment, and the error is raised on to you."""
+    out, say = out or sys.stderr, globals()['title']
+    items = items if hasattr(items, '__len__') else list(items)
+    total, name = len(items), str(title) if title else ''
+    if not _live(out):
+        for x in items:
+            fn(x)
+        return
+    color, scr = not os.environ.get('NO_COLOR'), _BorderScreen(out)
+    dim = (lambda s: '\x1b[2m' + s + '\x1b[22m') if color else (lambda s: s)
+    red = (lambda s: '\x1b[31m' + s + '\x1b[39m') if color else (lambda s: s)
+    state = {'n': 0, 'now': ''}
+
+    def at():
+        return min(1, state['n'] / total) if total else 1
+
+    def show():
+        scr.draw(at(), lambda H: _border_spread([name, state['now'], dim('{} of {}'.format(state['n'], total)), _border_percent(at())], H), color)
+        if name:
+            say(name + ' — ' + _border_percent(at()), out)
+    if name:
+        _title_keep(out)
+    scr.open()
+    try:
+        show()
+        for x in items:
+            state['now'] = str(x) if isinstance(x, (str, int, float)) and not isinstance(x, bool) else ''
+            show()
+            fn(x)
+            state['n'] += 1
+            show()
+    except Exception as e:
+        why = (str(e) or type(e).__name__).split('\n')[0]
+        scr.draw(at(), lambda H: _border_spread([name, red('✖') + ' ' + why, dim('{} of {}'.format(state['n'], total)), red('failed at ' + _border_percent(at()))], H), color, True)
+        if name:
+            say(name + ' — failed', out)
+        time.sleep(hold)
+        raise
+    finally:
+        scr.close()
+        if name:
+            say('', out)
+
+
+_BORDER_FAIL, _BORDER_MISSING = 5, 'lodahs'  # with --fail the install stops after five seconds on a package that does not exist
+
+
 def _border_at(T):
     u = _clamp(T / _BORDER_SECS)
     return 1 if T >= _BORDER_SECS else .12 + .88 * (u + .05 * math.sin(u * math.pi * 4))
 
 
-def _border_lines(T, height, color=True):
+def _border_lines(T, height, color=True, failed=False):
     p, done, f = _border_at(T), T >= _BORDER_SECS, int(T * 30 + 1e-6)
     green = (lambda s: '\x1b[32m' + s + '\x1b[39m') if color else (lambda s: s)
     dim = (lambda s: '\x1b[2m' + s + '\x1b[22m') if color else (lambda s: s)
+    red = (lambda s: '\x1b[31m' + s + '\x1b[39m') if color else (lambda s: s)
+    if failed:
+        return _border_spread(['npm install', red('✖') + ' 404 not found ' + dim(_BORDER_MISSING), dim('{} of {} packages'.format(int(p * _BORDER_PACKAGES), _BORDER_PACKAGES)), red('failed at ' + _border_percent(p))], height)
     return _border_spread([
         'npm install',
         green('✔') + ' added {} packages'.format(_BORDER_PACKAGES) if done else green(_BORDER_SPIN[(f >> 1) % 10]) + ' installing ' + dim(_BORDER_NAMES[int(p * _BORDER_PACKAGES / 3) % len(_BORDER_NAMES)]),
@@ -2154,11 +2263,12 @@ def _border_lines(T, height, color=True):
         green('100%') if done else _border_percent(p)], height)
 
 
-def _border_watch():
-    """The install in the video: 212 packages in eight seconds."""
-    out = sys.stdout
+def _border_watch(args=()):
+    """The install in the video: 212 packages in eight seconds. With --fail it stops after five, and the edge turns red."""
+    out, fail = sys.stdout, '--fail' in args
     if not _live(out):
-        print('\n'.join(border(_border_at(4), lines=_border_lines(4, 15, False), color=False)))
+        T = _BORDER_FAIL if fail else 4
+        print('\n'.join(border(_border_at(T), lines=_border_lines(T, 15, False, fail), color=False, failed=fail)))
         return 0
     color, scr, start = not os.environ.get('NO_COLOR'), _BorderScreen(out), time.time()
     _title_keep(out)
@@ -2166,6 +2276,14 @@ def _border_watch():
     try:
         while True:
             T = min(_BORDER_SECS + 1, time.time() - start)
+            if fail and T >= _BORDER_FAIL:  # the edge turns red where it stopped, and it holds for a moment
+                scr.draw(_border_at(_BORDER_FAIL), lambda H: _border_lines(_BORDER_FAIL, H, color, True), color, True)
+                title('npm install — failed', out)
+                time.sleep(1.5)
+                scr.close()
+                title('', out)
+                print('npm error 404 Not Found: ' + _BORDER_MISSING, file=sys.stderr)
+                return 1
             scr.draw(_border_at(T), lambda H: _border_lines(T, H, color), color)
             title('npm install — ' + _border_percent(_border_at(T)), out)
             if T >= _BORDER_SECS + 1:
@@ -2178,6 +2296,264 @@ def _border_watch():
     scr.close()
     title('', out)
     print('added {} packages in {}s'.format(_BORDER_PACKAGES, _BORDER_SECS))
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# A usage meter for agents: what the run has cost so far, in big digits, the way a taxi shows the fare.
+
+_METER_FONT = {'0': ['███', '█ █', '█ █', '█ █', '███'], '1': [' █ ', '██ ', ' █ ', ' █ ', '███'], '2': ['███', '  █', '███', '█  ', '███'], '3': ['███', '  █', '███', '  █', '███'], '4': ['█ █', '█ █', '███', '  █', '  █'], '5': ['███', '█  ', '███', '  █', '███'], '6': ['███', '█  ', '███', '█ █', '███'], '7': ['███', '  █', '  █', '  █', '  █'], '8': ['███', '█ █', '███', '█ █', '███'], '9': ['███', '█ █', '███', '  █', '███']}
+_METER_SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+_METER_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'yellow': ('\x1b[33m', '\x1b[39m'), 'green': ('\x1b[32m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m')}
+_METER_DEMO = [('Read auth.js', 1.2, 2), ('Read session.js', 1.2, 2), ('Edit auth.js', 2.0, 5), ('Run npm test', 2.4, 3)]
+_METER_RUN = sum(s[1] for s in _METER_DEMO)
+
+
+def _meter_money(cost):
+    cents = int(math.floor(max(0, cost) * 100 + .5))
+    return '{}.{:02d}'.format(cents // 100, cents % 100)
+
+
+def _meter_count(n):
+    n = max(0, int(math.floor(n)))
+    return '{} tokens'.format(n) if n < 1000 else '{:.1f}k tokens'.format(n // 100 / 10) if n < 1e6 else '{:.1f}M tokens'.format(n // 100000 / 10)
+
+
+def _meter_cut(s, n):
+    s = str(s)
+    return s[:max(0, n - 1)] + '…' if len(s) > n else s
+
+
+def _meter_big(text):
+    """The five rows of the big number, with the $ in front."""
+    rows = ['', '', '', '', '']
+    for i, ch in enumerate(text):
+        dot = ch == '.'
+        gap = '' if i == 0 else ' ' if dot or text[i - 1] == '.' else '  '
+        for r in range(5):
+            rows[r] += gap + (('▄' if r == 4 else ' ') if dot else _METER_FONT[ch][r])
+    return [('$ ' if r == 2 else '  ') + s for r, s in enumerate(rows)]
+
+
+def _meter_pieces(cost=0, tokens=0, seconds=0, steps=(), title='USAGE METER', tick=0):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'yellow' and 'green' are colors."""
+    digits, name = _meter_big(_meter_money(cost)), _meter_cut(title, 30)
+    inner = max(25, len(digits[0]) + 4, len(name) + 6)
+    left, info, secs = (inner - len(digits[0])) // 2, _meter_count(tokens), '{} s'.format(int(math.floor(max(0, seconds) + 1e-6)))
+    rows = [[('╭─ ', 1), (name, 0), (' ' + '─' * (inner - 3 - len(name)) + '╮', 1)], [('│' + ' ' * inner + '│', 1)]]
+    for d in digits:
+        rows.append([('│', 1), (' ' * left + d + ' ' * (inner - left - len(d)), 'yellow'), ('│', 1)])
+    rows.append([('│' + ' ' * inner + '│', 1)])
+    rows.append([('│ ' + info + ' ' * max(1, inner - 2 - len(info) - len(secs)) + secs + ' │', 1)])
+    rows.append([('╰' + '─' * inner + '╯', 1)])
+    for s in steps:
+        price = '$' + _meter_money(s.get('cost') or 0)
+        label = _meter_cut(s.get('name') or '', inner - 3 - len(price))
+        rows.append([('●', 'green') if s.get('done') else (_METER_SPIN[tick % 10], 0), (' ' + label + ' ' * (inner - 1 - len(label) - len(price)), 0), (' ' + price, 1)])
+    return rows
+
+
+def _meter_paint(rows, color):
+    return [''.join(s if not color or not tone else _METER_CODE[tone][0] + s + _METER_CODE[tone][1] for s, tone in row) for row in rows]
+
+
+def meter(cost=0, tokens=0, seconds=0, steps=(), title='USAGE METER', tick=0, color=True):
+    """A usage meter for agents: what the run has cost so far, in big digits. cost is in dollars.
+    steps is a list of {'name': ..., 'cost': ..., 'done': ...}: a step that is not done gets a spinner, and tick moves it on."""
+    return _meter_paint(_meter_pieces(cost, tokens, seconds, steps, title, tick), color)
+
+
+class Meter:
+    """A live meter under your agent: it redraws itself ten times a second, and the seconds are the real clock.
+    m = Meter(); m.step('Read auth.js'); m.add(tokens=680, cost=0.02); ...; m.stop()"""
+
+    def __init__(self, title='USAGE METER', out=None):
+        self.out, self.title = out or sys.stderr, title
+        self.cost, self.tokens, self.steps = 0, 0, []
+        self._start, self._height, self._tick, self._live, self._lock = time.time(), 0, 0, _live(self.out), threading.Lock()
+        self._color, self._end = not os.environ.get('NO_COLOR'), threading.Event()
+        if self._live:
+            self.out.write('\x1b[?25l')
+            self._draw()
+            threading.Thread(target=self._loop, daemon=True).start()
+
+    def _draw(self):
+        with self._lock:
+            lines = meter(self.cost, self.tokens, time.time() - self._start, [dict(s) for s in self.steps], self.title, self._tick, self._color)
+            self._tick += 1
+            self.out.write(('\x1b[{}A'.format(self._height) if self._height else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+            self.out.flush()
+            self._height = len(lines)
+
+    def _loop(self):
+        while not self._end.wait(.1):
+            self._draw()
+
+    def step(self, name):
+        """A new step begins, and the one before it is done."""
+        if self.steps:
+            self.steps[-1]['done'] = True
+        self.steps.append({'name': str(name), 'cost': 0, 'done': False})
+
+    def add(self, tokens=0, cost=0):
+        """Tokens and dollars spent just now; the dollars also go on the step that is running."""
+        self.tokens += tokens
+        self.cost += cost
+        if self.steps and not self.steps[-1]['done']:
+            self.steps[-1]['cost'] += cost
+
+    def stop(self):
+        if self.steps:
+            self.steps[-1]['done'] = True
+        if self._live:
+            self._end.set()
+            self._draw()
+            self.out.write('\x1b[?25h')
+            self.out.flush()
+        return {'cost': self.cost, 'tokens': self.tokens, 'seconds': time.time() - self._start}
+
+
+def _meter_demo(T):
+    """The run in the video: four steps, twelve cents, 7 seconds."""
+    t0, cents, steps = 0, 0, []
+    for name, secs, c in _METER_DEMO:
+        u = max(0, min(1, (T - t0) / secs))
+        got = c if u >= 1 else int(math.floor(u * c + 1e-6))
+        cents += got
+        if T >= t0:
+            steps.append({'name': name, 'cost': got / 100, 'done': u >= 1})
+        t0 += secs
+    return {'cost': cents / 100, 'tokens': cents * 340, 'seconds': min(T, _METER_RUN), 'steps': steps, 'tick': int(T * 30 + 1e-6) >> 1}
+
+
+def _meter(args):
+    out = sys.stdout
+    if not _live(out):
+        print('\n'.join(meter(color=False, **_meter_demo(_METER_RUN))))
+        return 0
+    color, start, height = not os.environ.get('NO_COLOR'), time.time(), 0
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            T = time.time() - start
+            lines = meter(color=color, **_meter_demo(T))
+            out.write(('\x1b[{}A'.format(height) if height else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+            out.flush()
+            height = len(lines)
+            if T >= _METER_RUN:
+                break
+            time.sleep(.033)
+    except KeyboardInterrupt:
+        out.write('\x1b[?25h')
+        return 130
+    out.write('\x1b[?25h')
+    out.flush()
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Compacting, quite literally: the lines of a session are pressed into one, and the context bar drops with the press.
+
+_COMPACT_DEMO = ['> fix the login bug', '● Read auth.js', '● Read session.js', '  The token expires an hour early.', '● Edit auth.js', '● Run npm test', '  2 failed', '● Edit session.js', '● Run npm test', '  12 passed', '> add a logout button', '● Edit nav.js']
+_COMPACT_SAID = 'Login fixed, 12 tests pass. Next: logout'
+_COMPACT_HOLD, _COMPACT_PRESS, _COMPACT_MOST, _COMPACT_BAR = .5, 2.2, 16, 22
+
+
+def _compact_cut(s, n):
+    s = re.sub(r'\x1b\[[0-9;]*m', '', str(s)).replace('\t', '  ')
+    return s[:max(0, n - 1)] + '…' if len(s) > n else s
+
+
+def _compact_row(s, dim):
+    """One line of the session: a green dot in front of "● ...", plain for "> ...", dim for the rest."""
+    if s[:1] == '●':
+        return [('●', 1 if dim else 'green'), (s[1:], 1 if dim else 0)]
+    return [(s, 1 if dim or s[:1] != '>' else 0)]
+
+
+def _compact_pieces(lines=(), summary='', progress=0, start=.92, end=.08, width=43):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'green', 'yellow' and 'red' are colors."""
+    W = max(40, int(width))
+    rows_in = [_compact_cut(l, W) for l in lines]
+    N, q = len(rows_in), _clamp(progress)
+    ease = q * q * (3 - 2 * q)
+    full = _clamp(start + (end - start) * ease)
+    e = _round(full * _COMPACT_BAR * 8)
+    bar = '█' * (e >> 3) + ('▏▎▍▌▋▊▉'[(e & 7) - 1] if e & 7 else '')
+    pct = str(int(full * 100 + 1e-9)) + '%'
+    label = 'Context' if q <= 0 else 'Compacting' if q < 1 else 'Compacted'
+    rows = [[(label + ' ' * (12 - len(label)), 1), (bar, 'red' if full > .8 else 'yellow' if full > .5 else 'green'), ('░' * (_COMPACT_BAR - len(bar)), 1), (' ' * (6 - len(pct)) + pct, 0)]]
+    if q >= 1 or N == 0:
+        rows.append([])
+        rows.append(_compact_row(_compact_cut(summary if summary[:1] == '●' else '● ' + summary, W), False))
+    else:
+        k, press = max(1, _round(N + (1 - N) * ease)), q > 0
+        rows.append([('▁' * W, 1)] if press else [])
+        for j in range(k):
+            rows.append(_compact_row(rows_in[min(N - 1, int((j + .5) * N / k))], ease > .55))
+        rows.append([('▔' * W, 1)] if press else [])
+    while len(rows) < N + 3:
+        rows.append([])
+    return rows
+
+
+def compact(lines=(), summary='', progress=0, start=.92, end=.08, width=43, color=True):
+    """Compacting, quite literally: len(lines) + 3 lines of text. progress goes from 0 (nothing pressed yet) to 1 (only the summary is left).
+    start and end are how full the context is, 0 to 1. The summary is yours to write: this only draws the press."""
+    return _meter_paint(_compact_pieces(lines, summary, progress, start, end, width), color)
+
+
+def compact_run(lines=(), summary='', start=.92, end=.08, out=None):
+    """Plays the press in place, then leaves the bar and the summary on the screen."""
+    out = out or sys.stdout
+    said = summary if summary[:1] == '●' else '● ' + summary
+    if not _live(out):
+        out.write(said + '\n')
+        return
+    import shutil
+    rows_in = list(lines)[-_COMPACT_MOST:]
+    width, color, began, H, drawn = max(40, min(72, shutil.get_terminal_size((80, 24)).columns - 1)), not os.environ.get('NO_COLOR'), time.time(), len(rows_in) + 3, False
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            progress = _clamp((time.time() - began - _COMPACT_HOLD) / _COMPACT_PRESS)
+            out.write(('\x1b[{}A'.format(H) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in compact(rows_in, summary, progress, start, end, width, color)) + '\n')
+            out.flush()
+            drawn = True
+            if progress >= 1:
+                break
+            time.sleep(.033)
+        if H > 3:
+            out.write('\x1b[{}A'.format(H - 3))  # the cursor goes back up to just under the summary
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+
+
+def _compact(args):
+    args = list(args)
+
+    def opt(name, default):
+        if name not in args:
+            return default
+        i = args.index(name)
+        try:
+            v = float(args[i + 1])
+        except (IndexError, ValueError):
+            v = default
+        del args[i:i + 2]
+        return v / 100 if v > 1 else v
+    start, end, summary, lines = opt('--from', .92), opt('--to', .08), ' '.join(args), _COMPACT_DEMO
+    if not sys.stdin.isatty():
+        lines = [l for l in sys.stdin.read().split('\n') if l.strip()]
+    elif summary:
+        print('Pipe some lines in:  your-log | cli-kit compact "what it comes down to"', file=sys.stderr)
+        return 1
+    try:
+        compact_run(lines, summary or _COMPACT_SAID, start, end)
+    except KeyboardInterrupt:
+        print()
+        return 130
     return 0
 
 
@@ -2197,13 +2573,19 @@ def main():
     if args[:1] == ['waves']:
         return _waves_watch()
     if args[:1] == ['border']:
-        return _border_watch()
+        return _border_watch(args[1:])
     if args[:1] == ['cat']:
         return _cat(args[1:])
     if args[:1] == ['monitor']:
         return _monitor(args[1:])
+    if args[:1] == ['meter']:
+        return _meter(args[1:])
+    if args[:1] == ['compact']:
+        return _compact(args[1:])
     if args[:1] == ['weather']:
         return _weather(args[1:])
+    if args[:1] == ['pet']:
+        return _pet(args[1:])
     if args[:1] == ['subway']:
         return _subway(args[1:])
     if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys', 'zoo'):

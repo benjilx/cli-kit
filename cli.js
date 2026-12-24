@@ -8,6 +8,8 @@
 // cli-kit run installing -- npm install   a spinner while a command runs
 // cli-kit bar hearts 40                   one bar at 40%, for shell scripts
 // cli-kit subway                         the git history of this project as a subway map
+// cli-kit print                          twelve ways to print one line
+// cli-kit print decode "shipping it"      one of them, with your own words
 // cli-kit waves                          a download that fills the window with water
 const { BARS, TQDM, bar } = require('./bars.js');
 const known = n => BARS[n] || TQDM[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
@@ -21,6 +23,7 @@ if (name === 'bar') {
   console.log(bar(a, parseFloat(b) / 100, Number(more[0]) || 26));
   process.exit(0);
 }
+if (name === 'print') return void require('./print.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'waves') return void require('./waves.js').main();
 if (name === 'subway') return void require('./subway.js').main([a].filter(Boolean)).then(code => process.exit(code));
 if (name === 'run') {

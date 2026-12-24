@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "34 loading states, 12 tqdm bars, and 23 agent spinners made only of typed characters, plus a download that fills the window with water, and git log as a subway map",
   "type": "commonjs",
@@ -19,6 +19,7 @@
     "toys.js",
     "subway.js",
     "waves.js",
+    "print.js",
     "spinners.js",
     "plop.js",
     "spinners.json",
@@ -39,6 +40,7 @@
     "./toys": "./toys.js",
     "./subway": "./subway.js",
     "./waves": "./waves.js",
+    "./print": "./print.js",
     "./spinners": "./spinners.js",
     "./*": "./*"
   }

@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'EFFECTS', 'effect', 'reveal']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -742,6 +742,215 @@ def _print(args):
     return 0
 
 
+# Twelve ways to print one line: typewriter, typo, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain.
+# Every effect uses only whole characters in whole cells, so all of them work in a real terminal.
+_TEXT_NOISE = '#%&$?!/<>*+='
+_TEXT_DROPS = ("'", '·', '.', '_')
+
+
+def _text_keys(m):
+    """What you would type for the typo: most of the last word with two letters swapped, a pause, then the fix."""
+    n_all = len(m)
+    w = n_all - m[::-1].index(' ') if ' ' in m else 0
+    if n_all - w < 4:
+        return [''.join(m[:n]) for n in range(1, n_all + 1)]
+    k = w + 1
+    wrong = [m[k + 1], m[k], m[k + 2]]
+    out = [''.join(m[:n]) for n in range(1, k + 1)]
+    out += [''.join(m[:k]) + ''.join(wrong[:n]) for n in (1, 2, 3, 3, 2, 1)]
+    out += [''.join(m[:n]) for n in range(k, n_all + 1)]
+    return out
+
+
+def _text_cells(name, m, s, f):
+    """One effect at s seconds, as a row of cells: [character, tone]. Tone 1 is plain, a smaller number is grayer, or 'inv', 'red', 'cyan'."""
+    n_all, out, blink = len(m), {}, (f >> 4) % 2 == 0
+
+    def put(c, chars, tone=1):
+        for i, ch in enumerate(chars):
+            if c + i >= 0:
+                out[c + i] = [ch, tone]
+
+    if name == 'typewriter':
+        n = min(n_all, math.floor(s / (n_all * .125) * (n_all + 1))) if n_all else 0
+        put(0, m[:n])
+        if n < n_all or blink:
+            put(n, ['█'])
+    elif name == 'typo':
+        keys = _text_keys(m) or ['']
+        i = min(len(keys) - 1, math.floor(s / .1))
+        put(0, list(keys[i]))
+        if i < len(keys) - 1 or blink:
+            put(len(keys[i]), ['█'])
+    elif name == 'decode':
+        for i, ch in enumerate(m):
+            if s > .25 + i * .1:
+                out[i] = [ch, 1]
+            elif ch != ' ':
+                out[i] = [_TEXT_NOISE[math.floor(_hash(i, f >> 1) * 12)], .5]
+    elif name == 'slide':
+        u = 1 - _clamp(s / .9)
+        x = _round(14 * u * u * u)
+        put(x, m)
+        if x:
+            put(0, ['·'] * x, .3)
+    elif name == 'unfold':
+        half = n_all / 2
+        n = min(math.ceil(half), math.ceil(_clamp(s / .9) * half))
+        mid = math.floor(half)
+        a, b = max(0, mid - n), min(n_all, mid + n)
+        put(a, m[a:b])
+        if a > 0 or b < n_all:
+            if a >= 1:
+                put(a - 1, ['['], .55)
+            if b < n_all:
+                put(b, [']'], .55)
+    elif name == 'squeeze':
+        g = 1 - _ease(s / 1.1)
+        for i, ch in enumerate(m):
+            put(i + _round(i * g), [ch])
+    elif name == 'wave':
+        x = -2 + (s % 1.5) * (n_all + 1)
+        for i, ch in enumerate(m):
+            out[i] = [ch.upper(), 1] if abs(i - x) < 1.6 else [ch, .72]
+    elif name == 'fade':
+        for i, ch in enumerate(m):
+            v = _clamp((s - i * .07) / .6)
+            if v > .04:
+                out[i] = [ch, math.ceil(v * 5) / 5]
+    elif name == 'highlight':
+        n, a = math.floor(_clamp(s / .5) * n_all), math.floor(_clamp((s - .75) / .5) * n_all)
+        put(0, m[:a])
+        if n > a:
+            put(a, m[a:n], 'inv')
+    elif name == 'redact':
+        a = math.floor(_clamp((s - .5) / .8) * n_all)
+        put(0, m[:a])
+        put(a, ['█'] * (n_all - a))
+    elif name == 'glitch':
+        for i, ch in enumerate(m):
+            h = _hash(i, f >> 1)
+            if s < 1.3 and ch != ' ' and h > .72:
+                out[i] = [_TEXT_NOISE[math.floor(_hash(i + 40, f >> 1) * 12)], 'red' if h > .86 else 'cyan']
+            else:
+                out[i] = [ch, 1]
+    elif name == 'rain':
+        for i, ch in enumerate(m):
+            if ch == ' ':
+                continue
+            k = math.floor((s - _hash(i, 5) * .8) / .1)
+            if k >= 0:
+                out[i] = [_TEXT_DROPS[k], .7] if k < 4 else [ch, 1]
+    else:
+        return None
+    return [out.get(i, [' ', 1]) for i in range(max(out) + 1)] if out else []
+
+
+# how many seconds each one takes to finish
+_TEXT_LENGTH = {
+    'typewriter': lambda m: len(m) * .125, 'typo': lambda m: len(_text_keys(m)) * .1, 'decode': lambda m: .3 + len(m) * .1, 'slide': lambda m: .9,
+    'unfold': lambda m: .9, 'squeeze': lambda m: 1.1, 'wave': lambda m: 1.5, 'fade': lambda m: .6 + len(m) * .07, 'highlight': lambda m: 1.25,
+    'redact': lambda m: 1.3, 'glitch': lambda m: 1.3, 'rain': lambda m: 1.25,
+}
+EFFECTS = list(_TEXT_LENGTH)
+# the twelve in the video: how long each one's loop is, and where it is when it opens
+_TEXT_RUN = {'typewriter': (4, .9), 'typo': (4, 1.45), 'decode': (2.4, .75), 'slide': (2, .22), 'unfold': (2.4, .42), 'squeeze': (3, .1), 'wave': (3, .85), 'fade': (2.4, .62), 'highlight': (3, .95), 'redact': (4, .92), 'glitch': (2, .4), 'rain': (3, .62)}
+
+
+def _text_paint(row, color):
+    out, i = '', 0
+    while i < len(row):
+        j, s, tone = i, '', row[i][1]
+        while j < len(row) and row[j][1] == tone:
+            s += row[j][0]
+            j += 1
+        if not color or tone == 1:
+            out += s
+        elif tone == 'inv':
+            out += '\x1b[7m' + s + '\x1b[27m'
+        else:
+            out += '\x1b[38;5;{}m{}\x1b[39m'.format(203 if tone == 'red' else 80 if tone == 'cyan' else 232 + _round(tone * 21), s)
+        i = j
+    return out.rstrip(' ') if color else out.rstrip()
+
+
+def _text_check(name):
+    if name not in _TEXT_LENGTH:
+        raise ValueError('No text effect called "{}". Try one of these: {}'.format(name, ', '.join(EFFECTS)))
+
+
+def effect(name, text, seconds, tick=None, color=True):
+    """The line at `seconds` into the effect, as text ready to print. Once the effect has finished it is the plain text.
+
+        print(effect('decode', 'hello, world', 0.6))"""
+    _text_check(name)
+    m = list(str(text))
+    if seconds >= _TEXT_LENGTH[name](m):
+        return ''.join(m)
+    return _text_paint(_text_cells(name, m, seconds, math.floor(seconds * 30 + 1e-6) if tick is None else tick), color)
+
+
+def reveal(text, name='typewriter', out=None):
+    """Prints the text with an effect, and leaves the plain text on the line when it has finished.
+
+        reveal('hello, world', 'decode')"""
+    _text_check(name)
+    out = out or sys.stdout
+    text = re.sub(r'\s*\n\s*', ' ', str(text))
+    if not _live(out):
+        out.write(text + '\n')
+        return
+    total, start, color = _TEXT_LENGTH[name](list(text)), time.time(), not os.environ.get('NO_COLOR')
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            s = time.time() - start
+            if s >= total:
+                break
+            out.write('\r\x1b[2K' + effect(name, text, s, color=color))
+            out.flush()
+            time.sleep(1 / 30)
+    finally:
+        out.write('\r\x1b[2K' + text + '\n\x1b[?25h')
+        out.flush()
+
+
+def _text_rows(f, color, text='hello, world'):
+    m, out = list(text), []
+    for n in EFFECTS:
+        c, o = _TEXT_RUN[n]
+        s = ((f + _round(o * 30)) % _round(c * 30)) / 30
+        label = n.ljust(13)
+        out.append((('\x1b[38;5;244m' + label + '\x1b[39m' if color else label) + _text_paint(_text_cells(n, m, s, f), color)).rstrip())
+    return out
+
+
+def _text_watch(args):
+    out = sys.stdout
+    if args and args[0] not in _TEXT_LENGTH:
+        print('Nothing called "{}".\nText effects: {}'.format(args[0], ', '.join(EFFECTS)))
+        return 1
+    if args:
+        reveal(' '.join(args[1:]) or 'hello, world', args[0])
+        return 0
+    if not _live(out):
+        print('\n'.join(_text_rows(0, False)))
+        return 0
+    color, start = not os.environ.get('NO_COLOR'), time.time()
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            out.write('\n'.join('\r\x1b[2K' + l for l in _text_rows(math.floor((time.time() - start) * 30), color)) + '\x1b[{}A\r'.format(len(EFFECTS) - 1))
+            out.flush()
+            time.sleep(1 / 30)
+    except KeyboardInterrupt:
+        out.write('\n' * len(EFFECTS))
+        return 130
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+
+
 # A download that fills the window with water, drawn in braille dots: the level is the progress.
 # A character has one color, as in a real terminal: the waterline is light blue and the water under it is a darker blue.
 # Seven bubbles: how fast each one rises, where in its trip it starts, how far across it sits, and how big it is.
@@ -1063,6 +1272,8 @@ def main():
         return _run(args[1:])
     if args[:1] == ['bar']:
         return _print(args[1:])
+    if args[:1] == ['print']:
+        return _text_watch(args[1:])
     if args[:1] == ['waves']:
         return _waves_watch()
     if args[:1] == ['subway']:

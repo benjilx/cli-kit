@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Also `cli-kit waves`, a download that fills the window with water, and `cli-kit subway`, which draws the git history of a project as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+34 loading states, 12 tqdm bars, and 23 agent spinners for the terminal, made only of typed characters. Also `cli-kit print`, twelve ways to print one line, `cli-kit waves`, a download that fills the window with water, and `cli-kit subway`, which draws the git history of a project as a subway map. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -19,9 +19,11 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/tqdm.gif" width="560" alt="Twelve tqdm bars: eighths, arrow, pies, shade, tiles, bubbles, braille, lines, stars, rise, dots, and sticks"></p>
 
+<p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world: typewriter, typo, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain"></p>
+
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [download waves](#download-waves), and [git log as a subway map](#git-log-as-a-subway-map).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), and [git log as a subway map](#git-log-as-a-subway-map).
 
 ## Watch them
 
@@ -218,6 +220,37 @@ echo
 - The two-line ones are 22 characters wide and drawn in braille dots, which Terminal, iTerm, VS Code, and Windows Terminal all show. Two of them, the candy cane and the reindeer, use red.
 - In a log file or a CI run, `track`, `spin`, and `cli-kit run` don't animate, so your logs stay clean. tqdm still prints its progress, as it always does.
 - Python 3.8 or newer. Rust 1.70 or newer. Tested with Python 3.9, Node 26, and Rust 1.100.
+
+## 12 ways to print a line
+
+Typewriter, typo, decode, slide, unfold, squeeze, wave, fade, highlight, redact, glitch, and rain. Each one prints your text with a small effect, then leaves the plain text on the line.
+
+<p align="center"><img src="previews/print.gif" width="560" alt="Twelve ways to print hello, world, each one on its own line"></p>
+
+```
+cli-kit print
+cli-kit print decode "shipping it"
+python3 cli_kit.py print typo "hello, world"
+node print.js
+```
+
+In your own code it is one call. Python:
+
+```python
+from cli_kit import reveal
+reveal('hello, world', 'decode')
+```
+
+Node:
+
+```js
+const { reveal } = require('cli-kit');
+await reveal('hello, world', 'decode');
+```
+
+For the text alone, `effect('decode', 'hello, world', seconds)` gives the line at that moment, in both.
+
+Good to know: every effect uses whole characters only. Gray comes from the 256 colors, highlight is the terminal's own inverse, and glitch uses red and cyan. In a log file or a CI run, `reveal` prints the plain text once. It is not in the Rust version yet.
 
 ## Download waves
 

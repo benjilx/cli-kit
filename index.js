@@ -4,5 +4,6 @@ const { TOYS, toy } = require('./toys.js');
 const { spinners, frame, spin } = require('./spinners.js');
 const { subway } = require('./subway.js');
 const { waves } = require('./waves.js');
+const { EFFECTS, effect, reveal } = require('./print.js');
 
-module.exports = { BARS, TQDM, TOYS, bar, toy, track, spinners, frame, spin, subway, waves };
+module.exports = { BARS, TQDM, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal };

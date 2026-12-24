@@ -23,6 +23,13 @@ export const spinners: Record<Spinner, { verb: string; interval: number; frames:
 export function subway(count?: number, options?: { cwd?: string; color?: boolean; width?: number }): string[] | null;
 /** A download that fills the window with water: `height` lines of text, each `width` characters. progress goes from 0 to 1. */
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
+export type TextEffect = 'typewriter' | 'typo' | 'decode' | 'slide' | 'unfold' | 'squeeze' | 'wave' | 'fade' | 'highlight' | 'redact' | 'glitch' | 'rain';
+/** The names of the twelve text effects. */
+export const EFFECTS: TextEffect[];
+/** The line at `seconds` into the effect, as text ready to print. Once the effect has finished it is the plain text. */
+export function effect(name: TextEffect, text: string, seconds: number, options?: { tick?: number; color?: boolean }): string;
+/** Prints the text with an effect, and leaves the plain text on the line when it has finished. */
+export function reveal(text: string, name?: TextEffect, options?: { out?: NodeJS.WriteStream }): Promise<void>;
 export const TQDM: Record<TqdmBar, string>;
 export const TOYS: Record<Toy, (strip: unknown, p: number, f: number, h: number) => void>;
 export const BARS: Record<LoadingState, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red'][]>;

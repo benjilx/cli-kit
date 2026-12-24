@@ -2300,13 +2300,14 @@ def _border_watch(args=()):
 
 
 # ---------------------------------------------------------------------------
-# A usage meter for agents: what the run has cost so far, in big digits, the way a taxi shows the fare.
+# A usage meter for agents, in big digits, the way a taxi shows the fare: how much of your plan is used, or what the run has cost.
 
-_METER_FONT = {'0': ['███', '█ █', '█ █', '█ █', '███'], '1': [' █ ', '██ ', ' █ ', ' █ ', '███'], '2': ['███', '  █', '███', '█  ', '███'], '3': ['███', '  █', '███', '  █', '███'], '4': ['█ █', '█ █', '███', '  █', '  █'], '5': ['███', '█  ', '███', '  █', '███'], '6': ['███', '█  ', '███', '█ █', '███'], '7': ['███', '  █', '  █', '  █', '  █'], '8': ['███', '█ █', '███', '█ █', '███'], '9': ['███', '█ █', '███', '  █', '███']}
+_METER_FONT = {'0': ['███', '█ █', '█ █', '█ █', '███'], '1': [' █ ', '██ ', ' █ ', ' █ ', '███'], '2': ['███', '  █', '███', '█  ', '███'], '3': ['███', '  █', '███', '  █', '███'], '4': ['█ █', '█ █', '███', '  █', '  █'], '5': ['███', '█  ', '███', '  █', '███'], '6': ['███', '█  ', '███', '█ █', '███'], '7': ['███', '  █', '  █', '  █', '  █'], '8': ['███', '█ █', '███', '█ █', '███'], '9': ['███', '█ █', '███', '  █', '███'], '%': ['██  █', '██ █ ', '  █  ', ' █ ██', '█  ██']}
 _METER_SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
 _METER_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'yellow': ('\x1b[33m', '\x1b[39m'), 'green': ('\x1b[32m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m')}
 _METER_DEMO = [('Read auth.js', 1.2, 2), ('Read session.js', 1.2, 2), ('Edit auth.js', 2.0, 5), ('Run npm test', 2.4, 3)]
 _METER_RUN = sum(s[1] for s in _METER_DEMO)
+_METER_PLAN, _METER_FROM, _METER_RESETS = [1, 1, 3, 2], 47, 8043  # on a plan the same run takes it from 47% to 54%, with 2 h 14 m until it resets
 
 
 def _meter_money(cost):
@@ -2324,30 +2325,44 @@ def _meter_cut(s, n):
     return s[:max(0, n - 1)] + '…' if len(s) > n else s
 
 
-def _meter_big(text):
-    """The five rows of the big number, with the $ in front."""
+def _meter_share(p):
+    v = math.floor(max(0, p) * 10 + .5) / 10
+    return '+' + (str(int(v)) if v % 1 == 0 else '{:.1f}'.format(v)) + '%'
+
+
+def _meter_until(s):
+    s = max(0, int(math.floor(s)))
+    return 'resets in ' + ('{} h {} m'.format(s // 3600, s % 3600 // 60) if s >= 3600 else '{} m'.format(s // 60) if s >= 60 else '{} s'.format(s))
+
+
+def _meter_big(text, dollars=True):
+    """The five rows of the big number, with the $ in front of dollars."""
     rows = ['', '', '', '', '']
     for i, ch in enumerate(text):
         dot = ch == '.'
         gap = '' if i == 0 else ' ' if dot or text[i - 1] == '.' else '  '
         for r in range(5):
             rows[r] += gap + (('▄' if r == 4 else ' ') if dot else _METER_FONT[ch][r])
-    return [('$ ' if r == 2 else '  ') + s for r, s in enumerate(rows)]
+    return [('$ ' if r == 2 else '  ') + s for r, s in enumerate(rows)] if dollars else rows
 
 
-def _meter_pieces(cost=0, tokens=0, seconds=0, steps=(), title='USAGE METER', tick=0):
+def _meter_pieces(cost=0, tokens=0, seconds=0, steps=(), title='USAGE METER', tick=0, percent=None, resets=None):
     """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'yellow' and 'green' are colors."""
-    digits, name = _meter_big(_meter_money(cost)), _meter_cut(title, 30)
+    plan = percent is not None
+    used = int(math.floor(max(0, percent) + 1e-9)) if plan else 0
+    tone = 'yellow' if not plan else 'red' if used > 80 else 'yellow' if used > 50 else 'green'
+    digits, name = _meter_big(str(used) + '%', False) if plan else _meter_big(_meter_money(cost)), _meter_cut(title, 30)
     inner = max(25, len(digits[0]) + 4, len(name) + 6)
-    left, info, secs = (inner - len(digits[0])) // 2, _meter_count(tokens), '{} s'.format(int(math.floor(max(0, seconds) + 1e-6)))
+    info = (_meter_until(resets) if isinstance(resets, (int, float)) else _meter_cut(resets, inner - 8)) if plan and resets is not None else _meter_count(tokens)
+    left, secs = (inner - len(digits[0])) // 2, '{} s'.format(int(math.floor(max(0, seconds) + 1e-6)))
     rows = [[('╭─ ', 1), (name, 0), (' ' + '─' * (inner - 3 - len(name)) + '╮', 1)], [('│' + ' ' * inner + '│', 1)]]
     for d in digits:
-        rows.append([('│', 1), (' ' * left + d + ' ' * (inner - left - len(d)), 'yellow'), ('│', 1)])
+        rows.append([('│', 1), (' ' * left + d + ' ' * (inner - left - len(d)), tone), ('│', 1)])
     rows.append([('│' + ' ' * inner + '│', 1)])
     rows.append([('│ ' + info + ' ' * max(1, inner - 2 - len(info) - len(secs)) + secs + ' │', 1)])
     rows.append([('╰' + '─' * inner + '╯', 1)])
     for s in steps:
-        price = '$' + _meter_money(s.get('cost') or 0)
+        price = _meter_share(s.get('percent') or 0) if plan else '$' + _meter_money(s.get('cost') or 0)
         label = _meter_cut(s.get('name') or '', inner - 3 - len(price))
         rows.append([('●', 'green') if s.get('done') else (_METER_SPIN[tick % 10], 0), (' ' + label + ' ' * (inner - 1 - len(label) - len(price)), 0), (' ' + price, 1)])
     return rows
@@ -2357,18 +2372,20 @@ def _meter_paint(rows, color):
     return [''.join(s if not color or not tone else _METER_CODE[tone][0] + s + _METER_CODE[tone][1] for s, tone in row) for row in rows]
 
 
-def meter(cost=0, tokens=0, seconds=0, steps=(), title='USAGE METER', tick=0, color=True):
-    """A usage meter for agents: what the run has cost so far, in big digits. cost is in dollars.
+def meter(cost=0, tokens=0, seconds=0, steps=(), title='USAGE METER', tick=0, color=True, percent=None, resets=None):
+    """A usage meter for agents, in big digits. With cost it shows dollars. With percent it shows how much of a plan is used,
+    green, yellow past 50, red past 80, and resets is the seconds until the plan resets. You pass the numbers in.
     steps is a list of {'name': ..., 'cost': ..., 'done': ...}: a step that is not done gets a spinner, and tick moves it on."""
-    return _meter_paint(_meter_pieces(cost, tokens, seconds, steps, title, tick), color)
+    return _meter_paint(_meter_pieces(cost, tokens, seconds, steps, title, tick, percent, resets), color)
 
 
 class Meter:
     """A live meter under your agent: it redraws itself ten times a second, and the seconds are the real clock.
-    m = Meter(); m.step('Read auth.js'); m.add(tokens=680, cost=0.02); ...; m.stop()"""
+    m = Meter(); m.step('Read auth.js'); m.add(tokens=680, cost=0.02); ...; m.stop()
+    On a plan: m = Meter(percent=47, resets=8043); m.add(percent=1)   percent of the plan used, and seconds until it resets."""
 
-    def __init__(self, title='USAGE METER', out=None):
-        self.out, self.title = out or sys.stderr, title
+    def __init__(self, title='USAGE METER', out=None, percent=None, resets=None):
+        self.out, self.title, self.percent, self.resets = out or sys.stderr, title, percent, resets
         self.cost, self.tokens, self.steps = 0, 0, []
         self._start, self._height, self._tick, self._live, self._lock = time.time(), 0, 0, _live(self.out), threading.Lock()
         self._color, self._end = not os.environ.get('NO_COLOR'), threading.Event()
@@ -2379,7 +2396,8 @@ class Meter:
 
     def _draw(self):
         with self._lock:
-            lines = meter(self.cost, self.tokens, time.time() - self._start, [dict(s) for s in self.steps], self.title, self._tick, self._color)
+            secs = time.time() - self._start
+            lines = meter(self.cost, self.tokens, secs, [dict(s) for s in self.steps], self.title, self._tick, self._color, self.percent, self.resets - secs if isinstance(self.resets, (int, float)) else self.resets)
             self._tick += 1
             self.out.write(('\x1b[{}A'.format(self._height) if self._height else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
             self.out.flush()
@@ -2393,14 +2411,17 @@ class Meter:
         """A new step begins, and the one before it is done."""
         if self.steps:
             self.steps[-1]['done'] = True
-        self.steps.append({'name': str(name), 'cost': 0, 'done': False})
+        self.steps.append({'name': str(name), 'cost': 0, 'percent': 0, 'done': False})
 
-    def add(self, tokens=0, cost=0):
-        """Tokens and dollars spent just now; the dollars also go on the step that is running."""
+    def add(self, tokens=0, cost=0, percent=0):
+        """Tokens, dollars, and percent of the plan spent just now; the dollars and the percent also go on the step that is running."""
         self.tokens += tokens
         self.cost += cost
+        if percent:
+            self.percent = (self.percent or 0) + percent
         if self.steps and not self.steps[-1]['done']:
             self.steps[-1]['cost'] += cost
+            self.steps[-1]['percent'] += percent
 
     def stop(self):
         if self.steps:
@@ -2410,12 +2431,22 @@ class Meter:
             self._draw()
             self.out.write('\x1b[?25h')
             self.out.flush()
-        return {'cost': self.cost, 'tokens': self.tokens, 'seconds': time.time() - self._start}
+        return {'cost': self.cost, 'tokens': self.tokens, 'percent': self.percent, 'seconds': time.time() - self._start}
 
 
-def _meter_demo(T):
-    """The run in the video: four steps, twelve cents, 7 seconds."""
+def _meter_demo(T, plan=False):
+    """The run in the videos: four steps in 6.8 seconds."""
     t0, cents, steps = 0, 0, []
+    if plan:
+        for i, (name, secs, _) in enumerate(_METER_DEMO):
+            c = _METER_PLAN[i]
+            u = max(0, min(1, (T - t0) / secs))
+            got = c if u >= 1 else int(math.floor(u * c + 1e-6))
+            cents += got
+            if T >= t0:
+                steps.append({'name': name, 'percent': got, 'done': u >= 1})
+            t0 += secs
+        return {'percent': _METER_FROM + cents, 'resets': _METER_RESETS - min(T, _METER_RUN), 'seconds': min(T, _METER_RUN), 'steps': steps, 'tick': int(T * 30 + 1e-6) >> 1}
     for name, secs, c in _METER_DEMO:
         u = max(0, min(1, (T - t0) / secs))
         got = c if u >= 1 else int(math.floor(u * c + 1e-6))
@@ -2427,16 +2458,16 @@ def _meter_demo(T):
 
 
 def _meter(args):
-    out = sys.stdout
+    out, plan = sys.stdout, '--cost' not in args
     if not _live(out):
-        print('\n'.join(meter(color=False, **_meter_demo(_METER_RUN))))
+        print('\n'.join(meter(color=False, **_meter_demo(_METER_RUN, plan))))
         return 0
     color, start, height = not os.environ.get('NO_COLOR'), time.time(), 0
     out.write('\x1b[?25l')
     try:
         while True:
             T = time.time() - start
-            lines = meter(color=color, **_meter_demo(T))
+            lines = meter(color=color, **_meter_demo(T, plan))
             out.write(('\x1b[{}A'.format(height) if height else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
             out.flush()
             height = len(lines)

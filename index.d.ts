@@ -33,10 +33,10 @@ export function subway(count?: number, options?: { cwd?: string; color?: boolean
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
 /** ping, but it's a heart monitor: 20 lines of text. beats = reply times in ms, oldest first, null for a lost one; t = seconds on the monitor's clock. */
 export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
-/** A usage meter for agents: the cost so far in big digits, with tokens, seconds, and the steps under it. cost is in dollars. */
-export function meter(state?: { cost?: number; tokens?: number; seconds?: number; steps?: Array<{ name: string; cost?: number; done?: boolean }>; title?: string; tick?: number; color?: boolean }): string[];
+/** A usage meter for agents in big digits: with percent it shows how much of a plan is used (resets = seconds until it resets), with cost it shows dollars. */
+export function meter(state?: { cost?: number; percent?: number; resets?: number | string; tokens?: number; seconds?: number; steps?: Array<{ name: string; cost?: number; percent?: number; done?: boolean }>; title?: string; tick?: number; color?: boolean }): string[];
 /** A live usage meter that redraws itself. step() begins a step, add() counts tokens and dollars, stop() ends it and gives the totals. */
-export function meterStart(options?: { title?: string; out?: NodeJS.WriteStream }): { step(name: string): void; add(spent?: { tokens?: number; cost?: number }): void; stop(): { cost: number; tokens: number; seconds: number } };
+export function meterStart(options?: { title?: string; out?: NodeJS.WriteStream; percent?: number; resets?: number | string }): { step(name: string): void; add(spent?: { tokens?: number; cost?: number; percent?: number }): void; stop(): { cost: number; tokens: number; percent?: number; seconds: number } };
 /** Compacting, quite literally: lines.length + 3 lines of text. progress goes from 0 to 1; from and to are how full the context is. */
 export function compact(state?: { lines?: string[]; summary?: string; progress?: number; from?: number; to?: number; width?: number; color?: boolean }): string[];
 /** Plays the press in place, then leaves the bar and the summary on the screen. */

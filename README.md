@@ -365,12 +365,13 @@ For the picture alone, `weather(kind, t)` gives the 18 lines back, in Python (`f
 
 ## A usage meter for agents
 
-What the run has cost so far, in big digits, the way a taxi shows the fare. Tokens and seconds sit under it, and each step shows its own share.
+How much of your plan the agent has used, in big digits, the way a taxi shows the fare. It is green, turns yellow past 50%, and red past 80%. The time until the plan resets sits under it, and each step shows what it added. It can show dollars too.
 
-<p align="center"><img src="previews/meter.gif" width="420" alt="A terminal where an agent fixes a login bug: a box titled USAGE METER counts up to $0.12 in big yellow digits, with tokens and seconds under it, and four steps listed below with what each one cost"></p>
+<p align="center"><img src="previews/meter.gif" width="420" alt="A terminal where an agent fixes a login bug: a box titled USAGE METER counts from 47% to 54% in big digits and turns from green to yellow, with resets in 2 h 13 m under it, and four steps listed below with the percent each one added"></p>
 
 ```sh
 cli-kit meter
+cli-kit meter --cost
 python3 cli_kit.py meter
 node meter.js
 ```
@@ -379,9 +380,9 @@ Under your own agent, in Node:
 
 ```js
 const { meterStart } = require('cli-kit');
-const m = meterStart();
+const m = meterStart({ percent: 47, resets: 8043 });
 m.step('Read auth.js');
-m.add({ tokens: 680, cost: 0.02 });
+m.add({ percent: 1 });
 m.stop();
 ```
 
@@ -389,15 +390,19 @@ And in Python:
 
 ```python
 from cli_kit import Meter
-m = Meter()
+m = Meter(percent=47, resets=8043)
 m.step('Read auth.js')
-m.add(tokens=680, cost=0.02)
+m.add(percent=1)
 m.stop()
 ```
 
-`step` begins a step and finishes the one before it. `add` counts tokens and dollars, and the dollars also go on the step that is running. The seconds are the real clock, and `stop` gives the totals back. You tell it the cost: it does not know any model's prices.
+You start it with the percent of the plan used so far and the seconds until it resets, and that time counts down by the real clock. `step` begins a step and finishes the one before it. `add` counts what was just used, and it also goes on the step that is running. `stop` gives the totals back.
 
-For the picture alone, `meter({ cost: 0.12, tokens: 4080, seconds: 6 })` in Node and `meter(cost=0.12, tokens=4080, seconds=6)` in Python give the lines back. `title` changes the words on the box.
+For dollars, start it with nothing and add costs: `meterStart()` then `m.add({ tokens: 680, cost: 0.02 })` in Node, `Meter()` then `m.add(tokens=680, cost=0.02)` in Python. `cli-kit meter --cost` shows that one.
+
+You pass the numbers in: it does not know anyone's plan or any model's prices, so your agent tool has to tell it.
+
+For the picture alone, `meter({ percent: 54, resets: 8036, seconds: 6 })` in Node and `meter(percent=54, resets=8036, seconds=6)` in Python give the lines back, and `cost` in place of `percent` gives the dollar one. `title` changes the words on the box.
 
 ## Compacting, quite literally
 

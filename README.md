@@ -443,6 +443,22 @@ That line lasts until you close the window. Put it in your `~/.zshrc` to keep th
 
 For the face alone: `pet(mood='good', since=0)` in Python, and `pet({ mood: 'good', since: 0 })` in Node.
 
+## git log as a Christmas tree
+
+Your last seven commits hang on a tree made of the same characters `git log --graph` draws with. The lights twinkle and it snows.
+
+<p align="center"><img src="previews/christmas.gif" width="420" alt="A terminal running cli-kit christmas: a Christmas tree drawn with slashes and bars, with a yellow star, colored lights that twinkle, snow falling, and seven commits beside it from buy tree up to add star"></p>
+
+```sh
+cli-kit christmas
+python3 cli_kit.py christmas
+node christmas.js
+```
+
+Run it inside a git project and the commits are yours, newest at the top. Anywhere else it shows its own. Press Ctrl-C to stop.
+
+For the picture alone, `christmas(seconds)` gives the 15 lines back, in Python (`from cli_kit import christmas`) and in Node (`const { christmas } = require('cli-kit')`). Pass your own with `commits`: a list of hash and message pairs.
+
 ## git log as a subway map
 
 Branches are lines, commits are stations, and merges are transfers. Run it inside any git project:

@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'pet', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'pet', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -2588,6 +2588,133 @@ def _compact(args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# git log as a Christmas tree: your last seven commits hang on a tree made of git's own graph characters. The lights twinkle and it snows.
+
+_XMAS_TREE = ['*', '/|\\', '/*|\\', '//|*\\', '/*/|\\\\', '//|*|\\\\', '/*/||*\\\\', '//|/*|\\\\*\\', '//*/||\\\\*\\', '/|*//|\\|*\\\\', '/*//|*|\\\\|*\\', '//|*//|\\*\\|\\\\', '|||', '|||']
+_XMAS_DEMO = [('4fe21c0', 'add star'), ('b71d9a3', 'hang lights'), ('09ce5f2', 'fix lights'), ('e3a8b14', 'fix lights'), ('71c04dd', 'lights final'), ('c5520ea', 'water tree'), ('a10f3b7', 'buy tree')]
+_XMAS_COLORS = ['red', 'yellow', 'green', 'blue', 'magenta']
+_XMAS_CODE = {'red': 31, 'yellow': 33, 'green': 32, 'blue': 34, 'magenta': 35}
+_XMAS_MID, _XMAS_AT, _XMAS_LOOP = 9, 19, 8
+
+
+def _xmas_hash(i, k):
+    """A number from 0 to 1 that is always the same for the same two whole numbers."""
+    M = 0xffffffff
+    x = ((i * 73856093) & M) ^ ((k * 19349663) & M)
+    x = ((x ^ (x >> 13)) * 1274126177) & M
+    x = x ^ (x >> 16)
+    return x / 4294967296
+
+
+def _xmas_frac(x):
+    return x - math.floor(x)
+
+
+def _xmas_sway(x):
+    u = _xmas_frac(x)
+    return 4 * u - 1 if u < .5 else 3 - 4 * u
+
+
+def _xmas_pieces(t=0, commits=None, width=43):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, a color name is that color, and a color name with - after it is that color dimmed."""
+    commits = _XMAS_DEMO if commits is None else commits
+    W, H = max(40, int(width)), len(_XMAS_TREE)
+    T = _xmas_frac(max(0, t) / _XMAS_LOOP) * _XMAS_LOOP
+    grid = [[None] * W for _ in range(H)]
+
+    def put(r, c, ch, tone):
+        if 0 <= r < H and 0 <= c < W:
+            grid[r][c] = (ch, tone)
+    for r, s in enumerate(_XMAS_TREE):
+        x = _XMAS_MID - len(s) // 2
+        for i, ch in enumerate(s):
+            if ch != '*':
+                put(r, x + i, ch, 0 if r > 11 else 1)
+            elif r == 0:
+                put(r, x + i, '★', 'yellow')
+            else:
+                n = r * 31 + i * 7
+                off, color = _xmas_frac(T / 1.6 + _xmas_hash(n, 2)) > .62, _XMAS_COLORS[n % 5]
+                put(r, x + i, 'o' if off else '●', color + '-' if off else color)
+    for n, (short, said) in enumerate(list(commits)[:7]):
+        said = str(said)
+        room = W - _XMAS_AT - 8
+        text = said[:max(0, room - 1)] + '…' if len(said) > room else said
+        for i, ch in enumerate(str(short)[:7]):
+            put(n * 2, _XMAS_AT + i, ch, 'yellow')
+        for i, ch in enumerate(text):
+            put(n * 2, _XMAS_AT + 8 + i, ch, 0)
+    for i in range(26):  # snow falls through the empty places, and keeps one column clear of the tree and the words
+        laps = 1 + i % 2
+        r = int(math.floor(_xmas_frac(T / _XMAS_LOOP * laps + _xmas_hash(i, 1)) * 15))
+        c = int(math.floor(_xmas_hash(i, 2) * 41 + _xmas_sway(T / _XMAS_LOOP * laps + _xmas_hash(i, 3)) * 1.2 + .5))
+        if r >= H or c < 0 or c >= W or grid[r][c] or (c > 0 and grid[r][c - 1]) or (c < W - 1 and grid[r][c + 1]):
+            continue
+        grid[r][c] = ('·' if i % 3 else '*', 1)
+    rows = []
+    for line in grid:
+        end = W
+        while end > 0 and not line[end - 1]:
+            end -= 1
+        out = []
+        for c in range(end):
+            ch, tone = line[c] or (' ', 0)
+            if out and out[-1][1] == tone:
+                out[-1][0] += ch
+            else:
+                out.append([ch, tone])
+        rows.append(out)
+    rows.append([['~' * (W - 1), 1]])
+    return rows
+
+
+def christmas(t=0, commits=None, width=43, color=True):
+    """git log as a Christmas tree: 15 lines of text. t is seconds; it loops every 8.
+    commits is a list of (hash, message), newest first. Up to seven are shown."""
+    def paint(s, tone):
+        if not color or not tone:
+            return s
+        if tone == 1:
+            return '\x1b[2m' + s + '\x1b[22m'
+        if tone.endswith('-'):
+            return '\x1b[2;{}m{}\x1b[22;39m'.format(_XMAS_CODE[tone[:-1]], s)
+        return '\x1b[{}m{}\x1b[39m'.format(_XMAS_CODE[tone], s)
+    return [''.join(paint(s, tone) for s, tone in row) for row in _xmas_pieces(t, commits, width)]
+
+
+def _xmas_recent():
+    """The last seven commits of the project you are in, newest first; None when this is not a git project."""
+    try:
+        got = subprocess.run(['git', 'log', '-n', '7', '--format=%h%x1f%s'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+    text = got.stdout.decode('utf-8', 'replace').strip()
+    if got.returncode or not text:
+        return None
+    return [tuple(p) for p in (l.split('\x1f') for l in text.split('\n')) if len(p) == 2]
+
+
+def _christmas(args):
+    import shutil
+    out, commits = sys.stdout, _xmas_recent() or _XMAS_DEMO
+    if not _live(out):
+        print('\n'.join(christmas(1, commits, color=False)))
+        return 0
+    color, start, tall = not os.environ.get('NO_COLOR'), time.time(), len(_XMAS_TREE) + 1
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            width = max(40, min(72, shutil.get_terminal_size((80, 24)).columns - 1))
+            out.write('\n'.join('\r\x1b[2K' + l for l in christmas(time.time() - start, commits, width, color)) + '\x1b[{}A\r'.format(tall - 1))
+            out.flush()
+            time.sleep(.05)
+    except KeyboardInterrupt:
+        out.write('\n' * tall + '\x1b[?25h')
+        out.flush()
+        return 130
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -2609,6 +2736,8 @@ def main():
         return _cat(args[1:])
     if args[:1] == ['monitor']:
         return _monitor(args[1:])
+    if args[:1] in (['christmas'], ['xmas']):
+        return _christmas(args[1:])
     if args[:1] == ['meter']:
         return _meter(args[1:])
     if args[:1] == ['compact']:

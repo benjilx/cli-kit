@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a usage meter for agents, and a pet for your prompt. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, the weather in the window, a usage meter for agents, a pet for your prompt, and git log as a Christmas tree. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), and [a pet on your prompt](#a-pet-on-your-prompt).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [the weather, in the window](#the-weather-in-the-window), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), and [git log as a Christmas tree](#git-log-as-a-christmas-tree).
 
 ## Watch them
 

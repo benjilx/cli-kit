@@ -33,6 +33,8 @@ export function subway(count?: number, options?: { cwd?: string; color?: boolean
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
 /** ping, but it's a heart monitor: 20 lines of text. beats = reply times in ms, oldest first, null for a lost one; t = seconds on the monitor's clock. */
 export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
+/** git log as a Christmas tree: 15 lines of text. t = seconds, it loops every 8. commits = [hash, message] pairs, newest first, up to seven. */
+export function christmas(t?: number, options?: { commits?: Array<[string, string]>; width?: number; color?: boolean }): string[];
 /** A usage meter for agents in big digits: with percent it shows how much of a plan is used (resets = seconds until it resets), with cost it shows dollars. */
 export function meter(state?: { cost?: number; percent?: number; resets?: number | string; tokens?: number; seconds?: number; steps?: Array<{ name: string; cost?: number; percent?: number; done?: boolean }>; title?: string; tick?: number; color?: boolean }): string[];
 /** A live usage meter that redraws itself. step() begins a step, add() counts tokens and dollars, stop() ends it and gives the totals. */

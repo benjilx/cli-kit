@@ -13,6 +13,7 @@
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
 // cli-kit weather [city]                 the weather outside, in the window
+// cli-kit christmas                      git log as a Christmas tree, with your last seven commits
 // cli-kit meter                          a usage meter for agents: how much of the plan is used, in big digits
 // cli-kit meter --cost                   the same meter in dollars
 // your-log | cli-kit compact "summary"    presses the lines you piped in into one
@@ -35,6 +36,7 @@ if (name === 'bar') {
 if (name === 'print') return void require('./print.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'waves') return void require('./waves.js').main();
 if (name === 'border') return void require('./border.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
+if (name === 'christmas' || name === 'xmas') return void require('./christmas.js').main().then(code => process.exit(code || 0));
 if (name === 'meter') return void require('./meter.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'compact') return void require('./compact.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'weather') return void require('./weather.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));

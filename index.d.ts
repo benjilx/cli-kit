@@ -23,6 +23,8 @@ export const spinners: Record<Spinner, { verb: string; interval: number; frames:
 export function subway(count?: number, options?: { cwd?: string; color?: boolean; width?: number }): string[] | null;
 /** A download that fills the window with water: `height` lines of text, each `width` characters. progress goes from 0 to 1. */
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
+/** ping, but it's a heart monitor: 20 lines of text. beats = reply times in ms, oldest first, null for a lost one; t = seconds on the monitor's clock. */
+export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
 export type TextEffect = 'typewriter' | 'flip' | 'decode' | 'slide' | 'unfold' | 'squeeze' | 'wave' | 'fade' | 'highlight' | 'shuffle' | 'glitch' | 'rain';
 /** The names of the twelve text effects. */
 export const EFFECTS: TextEffect[];

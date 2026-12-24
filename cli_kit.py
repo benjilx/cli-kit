@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -1184,6 +1184,210 @@ def _wave_pieces(progress, tick=0, after=0, width=43, height=21):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# ping, but it's a heart monitor: every reply is a beat, and a lost one is a flat line.
+
+_MON_BIT, _MON_CELLS, _MON_DW, _MON_BEAT, _MON_ROWS, _MON_MID, _MON_WIDE, _MON_TALL = [[1, 2, 4, 64], [8, 16, 32, 128]], 40, 80, 16, 9, 23, 43, 20
+_MON_CODE = {1: '32', 2: '31', 3: '2', 4: '2;32', 5: '2;31'}
+_MON_DEMO = [23.9, 24.6, 22.8, 25.1, 23.4, 24.2, None, 31.7, 24.9, 23.6]
+_MON_DIG = {'0': ['111', '101', '101', '101', '111'], '1': ['110', '010', '010', '010', '111'], '2': ['111', '001', '111', '100', '111'], '3': ['111', '001', '111', '001', '111'], '4': ['101', '101', '111', '001', '001'],
+            '5': ['111', '100', '111', '001', '111'], '6': ['111', '100', '111', '101', '111'], '7': ['111', '001', '001', '001', '001'], '8': ['111', '101', '111', '101', '111'], '9': ['111', '101', '111', '001', '111']}
+
+
+def _mon_digits(s):
+    """Big numbers out of half blocks, three lines tall."""
+    rows, out = ['0'.join(_MON_DIG[ch][y] for ch in s) for y in range(5)], []
+    for y in range(0, 5, 2):
+        line = ''
+        for x in range(len(rows[0])):
+            a, b = rows[y][x] == '1', y + 1 < 5 and rows[y + 1][x] == '1'
+            line += '█' if a and b else '▀' if a else '▄' if b else ' '
+        out.append(line)
+    return out
+
+
+def _mon_wave(u):
+    """One beat, u = 0 to 1 across it: a small bump, the spike, a dip, a slow wave."""
+    def g(m, w):
+        return math.exp(-math.pow((u - m) / w, 2))
+    return -3 * g(.2, .05) + 3.4 * g(.335, .018) - 20 * g(.38, .022) + 7 * g(.43, .02) - 4.6 * g(.64, .07)
+
+
+def _mon_pieces(beats, t, host='1.1.1.1', first=0):
+    """The picture as rows of (text, tone): 0 plain, 1 green, 2 red, 3 dim, 4 dim green, 5 dim red."""
+    t = max(0, t)
+    cells, dw, bt, nrows, mid, wide = _MON_CELLS, _MON_DW, _MON_BEAT, _MON_ROWS, _MON_MID, _MON_WIDE
+    grid = [[[' ', 0] for _ in range(wide)] for _ in range(_MON_TALL)]
+
+    def put(r, c, s, tone):
+        for i, ch in enumerate(s):
+            if ch != ' ' and c + i < wide:
+                grid[r][c + i] = [ch, tone]
+
+    def known(k):
+        return 0 <= k < len(beats)
+
+    def y_at(x):
+        k = math.floor(x / bt)
+        return mid + (0 if not known(k) or beats[k] is None else _mon_wave(x / bt - k))
+    head = t * bt
+    hx, cur = head % dw, math.floor(t + 1e-6)
+    beat = t - cur
+    last = cur - (1 if beat < .38 else 0)
+    # the trace: everything behind the sweep is this pass, everything ahead of the gap is the pass before
+    ok, bad = bytearray(cells * nrows), bytearray(cells * nrows)
+
+    def dot(b, x, y):
+        x, y = math.floor(x + .5), math.floor(y + .5)
+        if x < 0 or y < 0 or x >= dw or y >= nrows * 4:
+            return
+        b[(y >> 2) * cells + (x >> 1)] |= _MON_BIT[x & 1][y & 3]
+
+    def line(b, x0, y0, x1, y1):
+        n = max(1, math.ceil(max(abs(x1 - x0), abs(y1 - y0))))
+        for i in range(n + 1):
+            dot(b, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
+    for i in range(dw * 4):
+        x = i / 4
+        gap = (x - hx + dw) % dw
+        if 0 < gap < 5:
+            continue
+        gx = head - hx + x if x <= hx else head - hx - dw + x
+        k = math.floor(gx / bt)
+        if not known(k):
+            continue
+        pen = bad if beats[k] is None else ok
+        dot(pen, x, y_at(gx))
+        if i > 0:
+            line(pen, x - .25, y_at(gx - .25), x, y_at(gx))
+    for r in range(nrows):
+        for c in range(cells):
+            a, b = ok[r * cells + c], bad[r * cells + c]
+            if a | b:
+                grid[6 + r][1 + c] = [chr(0x2800 + (a | b)), 2 if b else 1]
+    # the reading
+    have = known(last)
+    v = beats[last] if have else None
+    lost = have and v is None
+    pulse = .38 <= beat < .55 and known(cur) and beats[cur] is not None
+    put(0, 1, '♥', 5 if lost else 1 if pulse else 4)
+    put(0, 3, host[:wide - 4], 3)
+    if not have:
+        put(4, 1, 'waiting for the first reply', 3)
+    elif lost:
+        put(3, 1, '▀▀▀ ▀▀▀', 2)
+        put(4, 9, 'no reply', 2)
+    else:
+        whole, part = '{:.1f}'.format(v).split('.')
+        big = _mon_digits(whole)
+        for i, b in enumerate(big):
+            put(2 + i, 1, b, 1)
+        put(4, 2 + len(big[0]), '.' + part + ' ms', 1)
+    # the last four pings, newest last
+    for i in range(4):
+        k = last - 3 + i
+        if not known(k):
+            continue
+        m, q = beats[k], first + k
+        put(16 + i, 1, 'Request timeout for icmp_seq {}'.format(q) if m is None else '64 bytes: icmp_seq={} time={:.1f} ms'.format(q, m), 2 if m is None else 0 if i == 3 else 3)
+    rows = []
+    for row in grid:
+        out = []
+        for ch, tone in row:
+            if out and out[-1][1] == tone:
+                out[-1][0] += ch
+            else:
+                out.append([ch, tone])
+        rows.append(out)
+    return rows
+
+
+def monitor(beats, t, host='1.1.1.1', first=0, color=True):
+    """ping, but it's a heart monitor: 20 lines of text, 41 characters wide.
+
+        print('\n'.join(monitor([23.9, 24.6, None, 25.1], 3.5)))
+
+    beats has one entry per ping, oldest first: the reply time in ms, or None when no reply came.
+    t is seconds on the monitor's clock: beat k is drawn during second k. first is the number of the first ping."""
+    return [''.join('\x1b[{}m{}\x1b[0m'.format(_MON_CODE[tone], s) if color and tone else s for s, tone in row).rstrip() for row in _mon_pieces(beats, t, host, first)]
+
+
+def _mon_read(text):
+    """What one line from ping means: a reply time in ms, None for a lost one, False for anything else."""
+    import re
+    m = re.search(r'time[=<]\s*([\d.]+)\s*ms', text, re.I)
+    if m:
+        return float(m.group(1))
+    return None if re.search(r'timeout|timed out|no answer|unreachable', text, re.I) else False
+
+
+def _monitor(args):
+    import subprocess
+    import threading
+    out, demo = sys.stdout, args[:1] == ['--demo']
+    host = '1.1.1.1' if demo or not args else args[0]
+    count = 10 if demo else int(args[1]) if len(args) > 1 and args[1].isdigit() else 0
+    if host.startswith('-'):
+        print('Usage: cli-kit monitor [host] [how many pings]\n       cli-kit monitor --demo', file=sys.stderr)
+        return 1
+    if not _live(out):
+        print('\n'.join(monitor(_MON_DEMO, 5.9, host, 20, False)))
+        return 0
+    color, beats, lag, tall = not os.environ.get('NO_COLOR'), [], 1.15, _MON_TALL
+    state = {'over': demo, 'error': '', 't0': time.time() + lag if demo else 0}
+    child = None
+    if demo:
+        beats.extend(_MON_DEMO)
+    else:
+        if os.name == 'nt':
+            flags = ['-n', str(count)] if count else ['-t']
+        else:
+            flags = (['-O'] if sys.platform.startswith('linux') else []) + (['-c', str(count)] if count else [])
+        try:
+            child = subprocess.Popen(['ping'] + flags + [host], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace')
+        except OSError as e:
+            print('Could not run ping: {}'.format(e), file=sys.stderr)
+            return 1
+
+        def listen():
+            for text in child.stdout:
+                v = _mon_read(text)
+                if v is not False:
+                    if not beats:
+                        state['t0'] = time.time()
+                    beats.append(v)
+            state['error'] = child.stderr.read()
+            child.wait()
+            state['over'] = True
+        threading.Thread(target=listen, daemon=True).start()
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            over = state['over']
+            end = len(beats) - .001
+            t = min(end, time.time() - state['t0'] - lag if state['t0'] else -1)
+            last = over and t >= end
+            if over and not beats:
+                out.write('\r\x1b[J')
+                break
+            out.write('\n'.join('\r\x1b[2K' + l for l in monitor(beats, t, host, 20 if demo else 0, color)) + ('\n' if last else '\x1b[{}A\r'.format(tall - 1)))
+            out.flush()
+            if last:
+                return 0
+            time.sleep(1 / 30)
+    except KeyboardInterrupt:
+        out.write('\n' * tall)
+        return 130
+    finally:
+        if child and child.poll() is None:
+            child.kill()
+        out.write('\x1b[?25h')
+        out.flush()
+    print(state['error'].strip() or 'ping gave no replies for ' + host, file=sys.stderr)
+    return 1
+
+
+
 def waves(progress, tick=None, after=0, width=43, height=21, color=True):
     """A download that fills the window with water: `height` lines of text, each `width` characters.
 
@@ -1429,6 +1633,8 @@ def main():
         return _waves_watch()
     if args[:1] == ['cat']:
         return _cat(args[1:])
+    if args[:1] == ['monitor']:
+        return _monitor(args[1:])
     if args[:1] == ['subway']:
         return _subway(args[1:])
     if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys'):

@@ -25,7 +25,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), and [cat, quite literally](#cat-quite-literally).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), and [ping as a heart monitor](#ping-as-a-heart-monitor).
 
 ## Watch them
 
@@ -298,6 +298,27 @@ Now `cat`, `touch cat`, `more cat`, `sleep 3`, and `echo cat` show the cat. Anyt
 In your own code it gives the lines back: `cat('touch')` in Python (`from cli_kit import cat`) and in Node (`const { cat } = require('cli-kit')`).
 
 Good to know: while the short way is on, `touch cat` pets the cat and does not make a file called cat. The hearts are pink. Piped into a file there is no color and no motion. It is not in the Rust version yet.
+
+## ping as a heart monitor
+
+It runs the real `ping` and draws it as a heart monitor. Every reply is a beat, the big number is the latest reply time, and a ping that gets no reply is a flat red line.
+
+<p align="center"><img src="previews/monitor.gif" width="420" alt="A terminal running cli-kit monitor: a green heartbeat trace sweeps across the window, one beat per ping reply, with the reply time in big numbers, and a lost ping drawn as a flat red line"></p>
+
+```
+cli-kit monitor
+cli-kit monitor github.com
+cli-kit monitor 1.1.1.1 10
+cli-kit monitor --demo
+python3 cli_kit.py monitor
+node monitor.js
+```
+
+With no name it pings 1.1.1.1. It keeps going until you press Ctrl-C, or give it a number and it stops after that many pings. `--demo` plays the ten replies from the video and needs no network.
+
+For the picture alone, `monitor(beats, t)` gives the 20 lines back, in Python (`from cli_kit import monitor`) and in Node (`const { monitor } = require('cli-kit')`). `beats` is the reply times in ms, oldest first, with `None` or `null` for a lost one, and `t` is the seconds since the first.
+
+Good to know: the trace runs about a second behind the pings, because ping only says a reply is lost a second later. The lines at the bottom are short versions of what ping prints. It needs a window at least 43 wide and 21 tall. It is not in the Rust version yet.
 
 ## git log as a subway map
 

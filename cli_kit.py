@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -3491,6 +3491,148 @@ def _make(args):
 
 
 # ---------------------------------------------------------------------------
+# An agent receipt: what a run took, printed as a paper receipt. Time, tool calls, files, tests, and what the tokens cost.
+# run is a dict, every key optional: title, model, date, seconds, turns, tools, files, added, removed, tests: [passed, total],
+# tokensIn, tokensOut, cost, items: [[label, value]]. The keys are the same as in Node, so one JSON file works in both.
+
+_RECEIPT_W, _RECEIPT_IN, _RECEIPT_BARS, _RECEIPT_FEED = 32, 28, '▌│█║▌║ █▐│║▌█║', .11
+_RECEIPT_CODE = {'paper': ('\x1b[7m', '\x1b[27m'), 'bold': ('\x1b[1;7m', '\x1b[22;27m')}
+_RECEIPT_SAMPLE = {'title': 'Fix the checkout bug', 'model': 'Fable 5.2', 'seconds': 134, 'tools': 31, 'files': 3, 'added': 48, 'removed': 12, 'tests': [12, 12], 'tokensIn': 84210, 'tokensOut': 6932, 'costIn': 0.25, 'costOut': 0.17}
+
+
+def _receipt_cut(s, w):
+    return s if len(s) <= w else s[:w - 1] + '…'
+
+
+def _receipt_took(s):
+    s = max(0, int(s))
+    return '{}s'.format(s) if s < 60 else '{}m {:02d}s'.format(s // 60, s % 60) if s < 3600 else '{}h {:02d}m'.format(s // 3600, s % 3600 // 60)
+
+
+def _receipt_count(n):
+    return '{:,}'.format(int(math.floor(n + .5)))
+
+
+def _receipt_stamp(d):
+    return '{} {}, {}  {}:{:02d} {}'.format(('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')[d.month - 1], d.day, d.year, d.hour % 12 or 12, d.minute, 'AM' if d.hour < 12 else 'PM')
+
+
+def _receipt_barcode(seed, w):
+    h = 2166136261
+    for ch in str(seed):
+        h = ((h ^ ord(ch)) * 16777619) & 0xffffffff
+    out = ''
+    for _ in range(w):
+        h = (h * 1103515245 + 12345) & 0xffffffff
+        out += _RECEIPT_BARS[(h >> 16) % len(_RECEIPT_BARS)]
+    return out
+
+
+def _receipt_text(v):
+    """Numbers as JSON writes them, so 3.0 is 3 here as it is in Node."""
+    if isinstance(v, bool):
+        return 'true' if v else 'false'
+    if isinstance(v, float) and v == int(v):
+        return str(int(v))
+    return str(v)
+
+
+def _receipt_pieces(run=None):
+    """The receipt as rows of (text, tone): 'paper' is dark on white, 'bold' is the same in bold, 0 is the torn edge under it."""
+    import datetime
+    run, rows, W, IN = run or {}, [], _RECEIPT_W, _RECEIPT_IN
+    has = lambda k: run.get(k) is not None and run.get(k) != ''
+    money = lambda n: '${:.2f}'.format(math.floor(float(n) * 100 + .5) / 100)
+
+    def mid(s, tone='paper'):
+        s = _receipt_cut(str(s), IN)
+        left = (W - len(s)) // 2
+        rows.append([(' ' * left + s + ' ' * (W - left - len(s)), tone)])
+
+    def pair(label, value, tone='paper'):
+        value = _receipt_cut(_receipt_text(value), IN - 2)
+        label = _receipt_cut(_receipt_text(label), IN - len(value) - 1)
+        rows.append([('  ' + label + ' ' * (IN - len(label) - len(value)) + value + '  ', tone)])
+    blank = lambda: rows.append([(' ' * W, 'paper')])
+    rule = lambda: rows.append([('  ' + '-' * IN + '  ', 'paper')])
+    left = lambda s: rows.append([('  ' + _receipt_cut(_receipt_text(s), IN).ljust(IN) + '  ', 'paper')])
+    blank()
+    mid('AGENT RECEIPT', 'bold')
+    mid(run['date'] if has('date') else _receipt_stamp(datetime.datetime.now()))
+    blank()
+    if has('title'):
+        left(run['title'])
+    if has('model'):
+        left(run['model'])
+    work = []
+    if has('seconds'):
+        work.append(('Time', _receipt_took(run['seconds'])))
+    if has('turns'):
+        work.append(('Turns', _receipt_count(run['turns'])))
+    if has('tools'):
+        work.append(('Tool calls', _receipt_count(run['tools'])))
+    if has('files'):
+        work.append(('Files changed', _receipt_count(run['files'])))
+    if has('added'):
+        work.append(('Lines added', _receipt_count(run['added'])))
+    if has('removed'):
+        work.append(('Lines removed', _receipt_count(run['removed'])))
+    if isinstance(run.get('tests'), (list, tuple)) and len(run['tests']) == 2:
+        work.append(('Tests passed', '{} of {}'.format(_receipt_count(run['tests'][0]), _receipt_count(run['tests'][1]))))
+    for item in run.get('items') or []:
+        work.append((item[0], item[1]))
+    if work:
+        rule()
+        for a, b in work:
+            pair(a, b)
+    if has('tokensIn') or has('tokensOut'):
+        rule()
+        if has('tokensIn'):
+            pair('Tokens in', _receipt_count(run['tokensIn']) + (money(run['costIn']).rjust(9) if has('costIn') else ''))
+        if has('tokensOut'):
+            pair('Tokens out', _receipt_count(run['tokensOut']) + (money(run['costOut']).rjust(9) if has('costOut') else ''))
+    total = float(run['cost']) if has('cost') else float(run.get('costIn') or 0) + float(run.get('costOut') or 0) if has('costIn') or has('costOut') else None
+    if total is not None:
+        rule()
+        pair('TOTAL', money(total), 'bold')
+    blank()
+    mid(_receipt_barcode(''.join(_receipt_text(run.get(k) or '') for k in ('title', 'date', 'cost')), IN - 4))
+    blank()
+    rows.append([('◥◤' * (W // 2), 0)])
+    return rows
+
+
+def receipt(run=None, color=True):
+    """An agent receipt as lines of text: what a run took, as a paper receipt. Without color the paper is left out."""
+    lines = [''.join(s if not color or not tone else _RECEIPT_CODE[tone][0] + s + _RECEIPT_CODE[tone][1] for s, tone in row) for row in _receipt_pieces(run)]
+    return lines if color else [l.rstrip() for l in lines]
+
+
+def _receipt(args):
+    import json
+    run, text = _RECEIPT_SAMPLE, sys.stdin.read() if args[:1] == ['-'] else ' '.join(args)
+    if text.strip():
+        try:
+            run = json.loads(text)
+        except ValueError:
+            print('cli-kit receipt: that is not JSON. Try: cli-kit receipt \'{"title":"Fix the checkout bug","seconds":134,"cost":0.42}\'', file=sys.stderr)
+            return 2
+    tty = sys.stdout.isatty()
+    lines = receipt(run, tty and not os.environ.get('NO_COLOR'))
+    if not tty:
+        print('\n'.join(lines))
+        return 0
+    try:
+        for line in lines:
+            sys.stdout.write(line + '\n')
+            sys.stdout.flush()
+            time.sleep(_RECEIPT_FEED)
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Thinking that folds: an agent's thinking streams in as dim text, a few lines at a time, then folds into one line, "Thought for 6s".
 
 _THINK_SPEED = 50
@@ -3572,7 +3714,7 @@ class think_live:
     def _draw(self, fold=0):
         import shutil
         now = time.time() - self.t0
-        rows = think(self.text, None, now, fold, self.lines, now * 1000, self.width or min(72, shutil.get_terminal_size().columns - 1), self.color)
+        rows = think(self.text, None, now, fold, self.lines, now * 1000, self.width or min(72, (shutil.get_terminal_size().columns or 80) - 1), self.color)
         self.out.write(('\x1b[{}A'.format(self.drawn) if self.drawn else '') + '\n'.join('\r\x1b[2K' + l for l in rows) + '\n\x1b[J')
         self.out.flush()
         self.drawn = len(rows)
@@ -3613,7 +3755,7 @@ def _think(args):
     import shutil
     own = sys.stdin.read().strip() if args[:1] == ['-'] else ' '.join(args)
     text, out = own or _THINK_SAMPLE, sys.stdout
-    width = min(72 if own else 41, shutil.get_terminal_size().columns - 1)
+    width = min(72 if own else 41, (shutil.get_terminal_size().columns or 80) - 1)
     n = think_size(text, width)
     end = n / _THINK_SPEED
     at = lambda t: dict(text=text, shown=min(n, int(t * _THINK_SPEED)), seconds=min(t, end), fold=max(0, min(1, (t - end - .3) / .4)), width=width)
@@ -3721,7 +3863,7 @@ def aquarium_run(cmd, out=None, show=None):
     out, show = out or sys.stderr, show or sys.stdout
     argv = [cmd] if isinstance(cmd, str) else list(cmd)
     name, tty, t0 = ' '.join(argv), out.isatty(), time.time()
-    color, width, drawn = tty and not os.environ.get('NO_COLOR'), min(41, shutil.get_terminal_size().columns - 1), [0]
+    color, width, drawn = tty and not os.environ.get('NO_COLOR'), min(41, (shutil.get_terminal_size().columns or 80) - 1), [0]
 
     def draw(t, gone):
         lines = aquarium(t + (gone or 0), gone, width, color) + ['', _aqua_running(name, t, color)]
@@ -3772,7 +3914,7 @@ def _aquarium(args):
     if args:
         return aquarium_run(args)['code']
     out = sys.stdout
-    width = min(41, shutil.get_terminal_size().columns - 1)
+    width = min(41, (shutil.get_terminal_size().columns or 80) - 1)
     if not out.isatty():
         print('\n'.join(aquarium(2, None, width, False)))
         return 0
@@ -4384,6 +4526,8 @@ def main():
         return _ask(args[1:])
     if args[:1] == ['make']:
         return _make(args[1:])
+    if args[:1] == ['receipt']:
+        return _receipt(args[1:])
     if args[:1] == ['think']:
         return _think(args[1:])
     if args[:1] in (['aquarium'], ['fish']):

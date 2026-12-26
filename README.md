@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, thinking that folds, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, an agent receipt, thinking that folds, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -28,7 +28,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [thinking that folds](#thinking-that-folds), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
 
 ## Watch them
 
@@ -659,6 +659,40 @@ python3 cli_kit.py blood
 ```
 
 The names are `pulse`, `drip`, `donor`, `stitch`, `vein`, and `vials`. They work by name wherever a bar does: `bar('vein', 0.4)`, `track(items, style='drip')`, and `tqdm(items, style='pulse')`. They are not in the Rust version yet.
+
+## An agent receipt
+
+<p align="center"><img src="previews/receipt.gif" width="420" alt="A terminal running cli-kit receipt: a white paper receipt prints line by line with the time, tool calls, files, and tests of an agent's run, then the tokens with their prices, a total of $0.42, a barcode, and a torn edge."></p>
+
+What a run took, printed as a paper receipt: the time, tool calls, files, and tests, then what the tokens cost, added up into a total.
+
+```sh
+cli-kit receipt
+cli-kit receipt '{"title":"Fix the checkout bug","seconds":134,"cost":0.42}'
+cat run.json | cli-kit receipt -
+python3 cli_kit.py receipt
+```
+
+```
+         AGENT RECEIPT
+     Dec 26, 2026  3:18 PM
+
+  Fix the checkout bug
+  Fable 5.2
+  ----------------------------
+  Time                  2m 14s
+  Tool calls                31
+  Tests passed        12 of 12
+  ----------------------------
+  Tokens in    84,210    $0.25
+  Tokens out    6,932    $0.17
+  ----------------------------
+  TOTAL                  $0.42
+```
+
+In a terminal it prints line by line, as dark text on white paper with a torn edge under it. Every field is optional, and a row is left off when its number is missing: `title`, `model`, `date`, `seconds`, `turns`, `tools`, `files`, `added`, `removed`, `tests` (passed and total), `tokensIn`, `tokensOut`, `costIn`, `costOut`, `cost`, and `items`, a list of your own rows. The total is `cost`, or the two token prices added up.
+
+In code, `receipt(run)` gives the lines back, in Node (`const { receipt } = require('cli-kit')`) and in Python (`from cli_kit import receipt`). The keys are the same in both, so one JSON file works in either.
 
 ## Thinking that folds
 

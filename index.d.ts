@@ -139,3 +139,8 @@ export function thinkDemo(t: number, width?: number): { text: string; shown: num
 export function thinkSize(text: string, width?: number): number;
 /** Thinking that stays on the screen while it arrives: write(text) adds to it, done() folds it into one line. */
 export function thinkLive(options?: { out?: NodeJS.WriteStream; lines?: number; width?: number }): { write(text: string): void; done(): Promise<void> };
+
+/** What an agent run took. Every field is optional, and a row is left off when its number is missing. */
+export interface ReceiptRun { title?: string; model?: string; date?: string; seconds?: number; turns?: number; tools?: number; files?: number; added?: number; removed?: number; tests?: [number, number]; tokensIn?: number; tokensOut?: number; costIn?: number; costOut?: number; cost?: number; items?: [string, string | number][]; color?: boolean }
+/** An agent receipt as lines of text: what a run took, printed as a paper receipt. */
+export function receipt(run?: ReceiptRun): string[];

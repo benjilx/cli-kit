@@ -1,0 +1,350 @@
+// Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
+// bpm, the big ping monitor: ping as a heart monitor, written in Blood, drawn in red.
+// Every reply is a beat, and a lost one is a flat line.
+//   blood run                  pings 1.1.1.1 until you press Ctrl-C
+//   blood run -- github.com    another host
+//   blood run -- 1.1.1.1 10    ten pings, then it stops
+//   blood run -- --demo        no network: ten replies, one of them lost
+namespace bpm
+
+pub const WIDE: u64 = 43
+pub const TALL: u64 = 20
+const CELLS: u64 = 40
+const ROWS: u64 = 9
+const DW: f64 = 80.0
+const BEAT: f64 = 16.0
+const MID: f64 = 23.0
+const LAG: f64 = 1.15
+
+// tones: 0 plain, 1 blood, 2 dried blood (a lost ping), 3 dim
+const BLOOD: str = "\x1b[38;2;224;22;34m"
+const DRIED: str = "\x1b[38;2;164;40;46m"
+const DIM: str = "\x1b[2m"
+const RESET: str = "\x1b[0m"
+
+struct Screen { ch: Vec<u32>, tone: Vec<u8> }
+
+fn Screen.new() -> Screen {
+    Screen { ch: Vec.filled<u32>(WIDE * TALL, 32u32), tone: Vec.filled<u8>(WIDE * TALL, 0u8) }
+}
+
+fn Screen.put(mut s: Screen, r: u64, c: u64, text: str, tone: u8) {
+    let i: u64 = 0
+    for ch in text.chars() {
+        let code: u32 = ch
+        if code != 32u32 && c + i + 1 < WIDE {
+            s.ch[r * WIDE + c + i] = code
+            s.tone[r * WIDE + c + i] = tone
+        }
+        i = i + 1
+    }
+}
+
+// the trace is drawn in braille dots: two across and four down in every character
+struct Trace { ok: Vec<u8>, bad: Vec<u8> }
+
+fn rnd(x: f64) -> i64 { std.f64.floor(x + 0.5).to_i64() }
+
+fn Trace.dot(mut t: Trace, lost: bool, fx: f64, fy: f64) {
+    let x = rnd(fx)
+    let y = rnd(fy)
+    if x < 0 || y < 0 || x >= 80 || y >= 36 { return }
+    let at = (y / 4).to_u64() * CELLS + (x / 2).to_u64()
+    let row = (y % 4).to_u64()
+    let bit: u8 = if x % 2 == 0 {
+        if row == 0 { 1u8 } else if row == 1 { 2u8 } else if row == 2 { 4u8 } else { 64u8 }
+    } else {
+        if row == 0 { 8u8 } else if row == 1 { 16u8 } else if row == 2 { 32u8 } else { 128u8 }
+    }
+    if lost { t.bad[at] = t.bad[at] | bit } else { t.ok[at] = t.ok[at] | bit }
+}
+
+fn Trace.line(mut t: Trace, lost: bool, x0: f64, y0: f64, x1: f64, y1: f64) {
+    let far = std.f64.max(std.f64.abs(x1 - x0), std.f64.abs(y1 - y0))
+    let n = std.f64.max(1.0, std.f64.ceil(far))
+    let i: f64 = 0.0
+    while i <= n {
+        t.dot(lost, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
+        i = i + 1.0
+    }
+}
+
+fn bump(u: f64, m: f64, w: f64) -> f64 {
+    let d = (u - m) / w
+    std.f64.exp(0.0 - d * d)
+}
+
+// one beat, u = 0 to 1 across it: a small bump, the spike, a dip, a slow wave
+fn wave(u: f64) -> f64 {
+    0.0 - 3.0 * bump(u, 0.2, 0.05) + 3.4 * bump(u, 0.335, 0.018) - 20.0 * bump(u, 0.38, 0.022) + 7.0 * bump(u, 0.43, 0.02) - 4.6 * bump(u, 0.64, 0.07)
+}
+
+// a reply time in ms, or a negative number when no reply came
+fn known(beats: Vec<f64>, k: i64) -> bool { k >= 0 && k.to_u64() < beats.len() }
+fn lost_at(beats: Vec<f64>, k: i64) -> bool { beats[k.to_u64()] < 0.0 }
+
+fn y_at(beats: Vec<f64>, x: f64) -> f64 {
+    let k = std.f64.floor(x / BEAT).to_i64()
+    if !known(beats, k) || lost_at(beats, k) { return MID }
+    MID + wave(x / BEAT - k.to_f64())
+}
+
+fn digit_rows(ch: u32) -> [str; 5] {
+    match ch {
+        48u32 => ["111", "101", "101", "101", "111"],
+        49u32 => ["110", "010", "010", "010", "111"],
+        50u32 => ["111", "001", "111", "100", "111"],
+        51u32 => ["111", "001", "111", "001", "111"],
+        52u32 => ["101", "101", "111", "001", "001"],
+        53u32 => ["111", "100", "111", "001", "111"],
+        54u32 => ["111", "100", "111", "101", "111"],
+        55u32 => ["111", "001", "001", "001", "001"],
+        56u32 => ["111", "101", "111", "101", "111"],
+        _ => ["111", "101", "111", "001", "111"],
+    }
+}
+
+// big numbers out of half blocks, three lines tall
+fn big(number: str) -> Vec<str> {
+    let rows: Vec<str> = ["", "", "", "", ""]
+    let first = true
+    for ch in number.chars() {
+        let d = digit_rows(ch)
+        for y in 0u64..5u64 {
+            if !first { rows[y].push("0") }
+            rows[y].push(d[y])
+        }
+        first = false
+    }
+    let out: Vec<str> = []
+    let wide = rows[0].len()
+    for half in 0u64..3u64 {
+        let y = half * 2
+        let line = ""
+        for x in 0u64..wide {
+            let a = rows[y].byte(x) == 49u8
+            let b = y + 1 < 5 && rows[y + 1].byte(x) == 49u8
+            line.push(if a && b { "█" } else if a { "▀" } else if b { "▄" } else { " " })
+        }
+        out.push(move line)
+    }
+    out
+}
+
+fn one(v: f64) -> str { std.text.fmt_f64_fixed(v, 1) }
+
+/// The picture as 20 lines of text, 43 characters wide.
+/// `beats` holds one entry per ping, oldest first: the reply time in ms, or a negative number
+/// when no reply came. `t` is seconds on the monitor's clock: beat k is drawn during second k.
+pub fn monitor(beats: Vec<f64>, time: f64, host: str, first: u64, color: bool) -> Vec<str> {
+    let t = std.f64.max(0.0, time)
+    let s = Screen.new()
+    let head = t * BEAT
+    let hx = head - std.f64.floor(head / DW) * DW
+    let cur = std.f64.floor(t + 0.000001).to_i64()
+    let beat = t - cur.to_f64()
+    let last = if beat < 0.38 { cur - 1 } else { cur }
+
+    // the trace: everything behind the sweep is this pass, everything ahead of the gap is the pass before
+    let tr = Trace { ok: Vec.filled<u8>(CELLS * ROWS, 0u8), bad: Vec.filled<u8>(CELLS * ROWS, 0u8) }
+    for i in 0u64..320u64 {
+        let x = i.to_f64() / 4.0
+        let ahead = x - hx + DW
+        let gap = ahead - std.f64.floor(ahead / DW) * DW
+        if !(gap > 0.0 && gap < 5.0) {
+            let gx = if x <= hx { head - hx + x } else { head - hx - DW + x }
+            let k = std.f64.floor(gx / BEAT).to_i64()
+            if known(beats, k) {
+                let lost = lost_at(beats, k)
+                tr.dot(lost, x, y_at(beats, gx))
+                if i > 0 { tr.line(lost, x - 0.25, y_at(beats, gx - 0.25), x, y_at(beats, gx)) }
+            }
+        }
+    }
+    for r in 0u64..ROWS {
+        for c in 0u64..CELLS {
+            let a = tr.ok[r * CELLS + c]
+            let b = tr.bad[r * CELLS + c]
+            if (a | b) != 0u8 {
+                s.ch[(6 + r) * WIDE + 1 + c] = 10240u32 + (a | b).to_u32()
+                s.tone[(6 + r) * WIDE + 1 + c] = if b != 0u8 { 2u8 } else { 1u8 }
+            }
+        }
+    }
+
+    // the reading
+    let has = known(beats, last)
+    let lost = has && lost_at(beats, last)
+    let pulse = beat >= 0.38 && beat < 0.55 && known(beats, cur) && !lost_at(beats, cur)
+    s.put(0, 1, "♥", if lost || !pulse { 2u8 } else { 1u8 })
+    s.put(0, 3, host, 3u8)
+    if !has {
+        s.put(4, 1, "waiting for the first reply", 3u8)
+    } else if lost {
+        s.put(3, 1, "▀▀▀ ▀▀▀", 2u8)
+        s.put(4, 9, "no reply", 2u8)
+    } else {
+        let text = one(beats[last.to_u64()])
+        let parts = text.split(".")
+        let rows = big(parts[0])
+        for i in 0u64..3u64 { s.put(2 + i, 1, rows[i], 1u8) }
+        s.put(4, 2 + std.text.char_count(rows[0]), ".${parts[1]} ms", 1u8)
+    }
+
+    // the last four pings, newest last
+    for i in 0u64..4u64 {
+        let k = last - 3 + i.to_i64()
+        if known(beats, k) {
+            let ms = beats[k.to_u64()]
+            let seq = first + k.to_u64()
+            if ms < 0.0 {
+                s.put(16 + i, 1, "Request timeout for icmp_seq $seq", 2u8)
+            } else {
+                s.put(16 + i, 1, "64 bytes: icmp_seq=$seq time=${one(ms)} ms", if i == 3 { 0u8 } else { 3u8 })
+            }
+        }
+    }
+
+    // to lines of text, one color change per run
+    let out: Vec<str> = []
+    for r in 0u64..TALL {
+        let end: u64 = 0
+        for c in 0u64..WIDE { if s.ch[r * WIDE + c] != 32u32 { end = c + 1 } }
+        let line = ""
+        let tone: u8 = 0
+        for c in 0u64..end {
+            let want = s.tone[r * WIDE + c]
+            if color && want != tone {
+                if tone != 0u8 { line.push(RESET) }
+                if want == 1u8 { line.push(BLOOD) } else if want == 2u8 { line.push(DRIED) } else if want == 3u8 { line.push(DIM) }
+                tone = want
+            }
+            line.push(std.text.from_scalar(s.ch[r * WIDE + c]))
+        }
+        if color && tone != 0u8 { line.push(RESET) }
+        out.push(move line)
+    }
+    out
+}
+
+fn demo_beats() -> Vec<f64> { [23.9, 24.6, 22.8, 25.1, 23.4, 24.2, -1.0, 31.7, 24.9, 23.6] }
+
+// what one run of ping says: the reply time in ms, -1 when no reply came, -2 when ping could not start
+fn ping_once(host: str) -> f64 needs { std.sys.Process } {
+    let cmd = std.sys.command("ping")
+    std.sys.arg(mut cmd, "-c")
+    std.sys.arg(mut cmd, "1")
+    if std.os.target() is .MacOs {
+        std.sys.arg(mut cmd, "-t")
+        std.sys.arg(mut cmd, "1")
+    } else {
+        std.sys.arg(mut cmd, "-W")
+        std.sys.arg(mut cmd, "1")
+    }
+    std.sys.arg(mut cmd, host)
+    let said = try {
+        let out = std.sys.Process.run(cmd)?
+        out.stdout
+    } catch {
+        std.sys.Nonzero { output } => if output.stderr.contains("resolve") || output.stderr.contains("not known") { return -2.0 } else { output.stdout },
+        std.sys.IoError { .. } => return -2.0,
+    }
+    let from = (said.find("time=") ?? return -1.0) + 5
+    let to = said.find_from(" ms", from) ?? return -1.0
+    std.num.parse_f64(said[from..to].trim()) ?? -1.0
+}
+
+// one ping a second, each answer sent to the monitor
+fn pinger(beats: std.sync.Channel<f64>, host: str, count: u64) needs { std.sys.Process, std.sys.Clock, std.tasks.Tasks } {
+    let sent: u64 = 0
+    while count == 0 || sent < count {
+        let clock = std.time.Timer.start()
+        let ms = ping_once(host)
+        let _ = beats.send(ms)
+        if ms < -1.5 { return }
+        sent = sent + 1
+        let left = 1000 - std.num.min(1000, clock.elapsed_ms()).to_i64()
+        std.tasks.sleep(std.time.millis(left)) ?? return
+    }
+}
+
+fn show(lines: Vec<str>, last: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let out = ""
+    for line in lines {
+        out.push("\r\x1b[2K")
+        out.push(line)
+        out.push("\n")
+    }
+    // the cursor rests under the picture, so Ctrl-C leaves the terminal clean
+    if !last { out.push("\x1b[${TALL}A") }
+    std.sys.Stdio.write_out(out)?
+}
+
+fn play(host: str, count: u64, demo: bool) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock, std.tasks.Tasks } {
+    let color = std.sys.Env.var("NO_COLOR").is_none()
+    let beats: Vec<f64> = if demo { demo_beats() } else { [] }
+    let first: u64 = if demo { 20 } else { 0 }
+    let inbox: std.sync.Channel<f64> = std.sync.Channel.new(0)
+    let clock = std.time.Timer.start()
+    let began: f64 = if demo { 0.0 } else { -1.0 }
+    let over = demo
+    let failed = false
+    scope {
+        let job = fork { if !demo { pinger(inbox, host, count) } }
+        while true {
+            while true {
+                let ms = match inbox.try_recv() { .Ok(v) => v, .Err(_) => break }
+                if ms < -1.5 { failed = true } else {
+                    if beats.is_empty() { began = clock.elapsed_ns().to_f64() / 1000000000.0 }
+                    beats.push(ms)
+                }
+            }
+            if failed || (count > 0 && beats.len() >= count) { over = true }
+            if over && beats.is_empty() { break }
+            let now = clock.elapsed_ns().to_f64() / 1000000000.0
+            let end = beats.len().to_f64() - 0.001
+            let t = if began < 0.0 { -1.0 } else { std.f64.min(end, now - began - LAG) }
+            let last = over && t >= end
+            let drawn = try { show(monitor(beats, t, host, first, color), last)?; true } catch { std.sys.IoError { .. } => false }
+            if !drawn { break }
+            if last { break }
+            std.tasks.sleep(std.time.millis(33)) ?? break
+        }
+        std.tasks.Task.cancel(move job)
+    }
+    std.sync.Channel.release(move inbox)
+    if beats.is_empty() {
+        std.sys.Stdio.eprintln("\r\x1b[Jbpm: ping could not reach $host")
+        return 1
+    }
+    0
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        let demo = args.len() > 0 && args[0] == "--demo"
+        if args.len() > 0 && args[0].starts_with("-") && !demo {
+            std.sys.Stdio.eprintln("Usage: bpm [host] [how many pings]\n       bpm --demo")
+            return 1
+        }
+        let host = if demo || args.len() == 0 { "1.1.1.1" } else { args[0].clone() }
+        let count: u64 = if demo { 10 } else if args.len() > 1 { std.num.parse_u64(args[1]) ?? 0 } else { 0 }
+        play(host, count, demo)
+    }
+}
+
+test "a quiet monitor waits" {
+    let lines = monitor([], 0.0, "1.1.1.1", 0, false)
+    assert lines.len() == TALL
+    assert lines[4] == " waiting for the first reply"
+}
+
+test "a reply shows its time, a lost one says so" {
+    let ok = monitor(demo_beats(), 5.9, "1.1.1.1", 20, false)
+    assert ok[4].ends_with(".2 ms")
+    assert ok[19] == " 64 bytes: icmp_seq=25 time=24.2 ms"
+    let lost = monitor(demo_beats(), 6.9, "1.1.1.1", 20, false)
+    assert lost[4] == "         no reply"
+    assert lost[19] == " Request timeout for icmp_seq 26"
+}

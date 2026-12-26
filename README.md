@@ -345,6 +345,8 @@ For the picture alone, `monitor(beats, t)` gives the 20 lines back, in Python (`
 
 Good to know: the trace runs about a second behind the pings, because ping only says a reply is lost a second later. The lines at the bottom are short versions of what ping prints. It needs a window at least 43 wide and 21 tall. It is not in the Rust version yet.
 
+There is also a version written in [Blood](https://github.com/anomalyco/blood), all in red: [bpm, the big ping monitor](bpm).
+
 
 ## git push as a rocket launch
 

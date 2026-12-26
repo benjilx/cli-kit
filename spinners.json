@@ -21,5 +21,16 @@
   "connecting": {"verb": "Connecting", "interval": 100, "frames": ["●──○", "○•─○", "○─•○", "○──●", "○──●", "○─•○", "○•─○", "●──○"]},
   "findingTheBug": {"verb": "Finding the bug", "interval": 100, "frames": ["████", "████", "████", "██··", "██··", "██··", "·█··", "·█··", "·█··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··"]},
   "rateLimited": {"verb": "Rate limited", "interval": 500, "frames": ["◷", "◶", "◵", "◴"]},
+  "delegating": {"verb": "Delegating", "interval": 100, "frames": [" ●  ", " ●  ", " ●  ", "•●• ", "●●● ", "○●● ", "●○● ", "●●○ ", "○●● ", "●○● ", "●●○ ", "○●● ", "●○● ", "●●○ ", "●●● ", "●●● ", "•●• ", " ●  ", " ●  ", " ●  "]},
+  "callingTools": {"verb": "Calling tools", "interval": 100, "frames": ["▁▁▁▁", "▂▁▂▁", "▃▂▄▂", "▄▃▅▂", "▅▄▇▃", "▆▄█▄", "▇▅█▄", "█▆█▅", "█▇█▅", "█▇█▆", "███▇", "███▇", "████", "████", "████", "████"]},
+  "askingToRun": {"verb": "Asking to run", "interval": 500, "frames": ["y/n▌", "y/n "]},
+  "clicking": {"verb": "Clicking", "interval": 100, "frames": ["▶   ", "▶   ", " ▶  ", " ▶  ", "  ▶ ", "  ▶ ", "   ▶", "   ▶", "   ◉", "   ◉", "   ○", "   ○", "   ◉", "   ◉", "    ", "    "]},
+  "remembering": {"verb": "Remembering", "interval": 100, "frames": ["●  □", "●  □", " ● □", " ● □", "  ●□", "  ●□", "   ■", "   ■", "   ■", "   □"]},
+  "fixingConflicts": {"verb": "Fixing conflicts", "interval": 200, "frames": ["<<<<", "<<<<", "====", "====", ">>>>", ">>>>", "    ", "    "]},
+  "sleeping": {"verb": "Sleeping", "interval": 500, "frames": ["z   ", "zZ  ", "zZz ", "    "]},
+  "spending": {"verb": "Spending", "interval": 500, "frames": ["$   ", "$$  ", "$$$ ", "$$$$"]},
+  "goingInCircles": {"verb": "Going in circles", "interval": 200, "frames": ["→", "↓", "←", "↑"]},
+  "doubleChecking": {"verb": "Double-checking", "interval": 200, "frames": ["○", "◔", "◑", "◕", "●", "●", "✔", "✔"]},
+  "listening": {"verb": "Listening", "interval": 100, "frames": ["▁▃▁ ", "▂▅▂ ", "▃▇▃ ", "▅█▅ ", "▃▇▃ ", "▂▅▂ ", "▁▃▁ ", "▁▂▁ "]},
   "done": {"verb": "Done", "interval": 1000, "frames": ["✔"]}
 }

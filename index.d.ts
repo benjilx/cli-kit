@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 export type LoadingState = 'smooth' | 'fade' | 'water' | 'bricks' | 'snake' | 'train' | 'domino' | 'zip' | 'mow' | 'lights' | 'fuse' | 'almost' | 'pacman' | 'classic' | 'pong' | 'decode' | 'fish' | 'hearts' | 'barcode' | 'battery' | 'disco' | 'bowling' | 'popcorn' | 'volume';
-export type Spinner = 'thinking' | 'searching' | 'reading' | 'writing' | 'installing' | 'compiling' | 'runningTests' | 'retrying' | 'thinkingDeeper' | 'waitingForYou' | 'deploying' | 'planning' | 'randomSelection' | 'streaming' | 'spinningUp' | 'undoing' | 'handingOff' | 'compacting' | 'reviewing' | 'connecting' | 'findingTheBug' | 'rateLimited' | 'done';
+export type Spinner = 'thinking' | 'searching' | 'reading' | 'writing' | 'installing' | 'compiling' | 'runningTests' | 'retrying' | 'thinkingDeeper' | 'waitingForYou' | 'deploying' | 'planning' | 'randomSelection' | 'streaming' | 'spinningUp' | 'undoing' | 'handingOff' | 'compacting' | 'reviewing' | 'connecting' | 'findingTheBug' | 'rateLimited' | 'delegating' | 'callingTools' | 'askingToRun' | 'clicking' | 'remembering' | 'fixingConflicts' | 'sleeping' | 'spending' | 'goingInCircles' | 'doubleChecking' | 'listening' | 'done';
 
 /** Ten that are two lines tall, drawn in braille dots: eight for the holidays and two desk toys. */
 export type Animal = 'bunny' | 'worm' | 'frog' | 'lizard' | 'spider' | 'ducks' | 'snail' | 'bat' | 'mouse' | 'crab';

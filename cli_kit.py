@@ -524,6 +524,17 @@ SPINNERS = {
     'connecting': ('Connecting', 100, ["●──○", "○•─○", "○─•○", "○──●", "○──●", "○─•○", "○•─○", "●──○"]),
     'findingTheBug': ('Finding the bug', 100, ["████", "████", "████", "██··", "██··", "██··", "·█··", "·█··", "·█··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··"]),
     'rateLimited': ('Rate limited', 500, ["◷", "◶", "◵", "◴"]),
+    'delegating': ('Delegating', 100, [" ●  ", " ●  ", " ●  ", "•●• ", "●●● ", "○●● ", "●○● ", "●●○ ", "○●● ", "●○● ", "●●○ ", "○●● ", "●○● ", "●●○ ", "●●● ", "●●● ", "•●• ", " ●  ", " ●  ", " ●  "]),
+    'callingTools': ('Calling tools', 100, ["▁▁▁▁", "▂▁▂▁", "▃▂▄▂", "▄▃▅▂", "▅▄▇▃", "▆▄█▄", "▇▅█▄", "█▆█▅", "█▇█▅", "█▇█▆", "███▇", "███▇", "████", "████", "████", "████"]),
+    'askingToRun': ('Asking to run', 500, ["y/n▌", "y/n "]),
+    'clicking': ('Clicking', 100, ["▶   ", "▶   ", " ▶  ", " ▶  ", "  ▶ ", "  ▶ ", "   ▶", "   ▶", "   ◉", "   ◉", "   ○", "   ○", "   ◉", "   ◉", "    ", "    "]),
+    'remembering': ('Remembering', 100, ["●  □", "●  □", " ● □", " ● □", "  ●□", "  ●□", "   ■", "   ■", "   ■", "   □"]),
+    'fixingConflicts': ('Fixing conflicts', 200, ["<<<<", "<<<<", "====", "====", ">>>>", ">>>>", "    ", "    "]),
+    'sleeping': ('Sleeping', 500, ["z   ", "zZ  ", "zZz ", "    "]),
+    'spending': ('Spending', 500, ["$   ", "$$  ", "$$$ ", "$$$$"]),
+    'goingInCircles': ('Going in circles', 200, ["→", "↓", "←", "↑"]),
+    'doubleChecking': ('Double-checking', 200, ["○", "◔", "◑", "◕", "●", "●", "✔", "✔"]),
+    'listening': ('Listening', 100, ["▁▃▁ ", "▂▅▂ ", "▃▇▃ ", "▅█▅ ", "▃▇▃ ", "▂▅▂ ", "▁▃▁ ", "▁▂▁ "]),
     'done': ('Done', 1000, ["✔"]),
 }
 
@@ -771,13 +782,16 @@ class spin:
     """A spinner that runs until the block ends:  with spin('searching', 'the docs'): ..."""
 
     def __init__(self, name, detail='', done='Done', out=None):
-        _check(name, SPINNERS)
+        # a name, or one of your own: {'verb', 'interval', 'frames'}
+        self.own = (name.get('verb', 'Loading'), name.get('interval', 100), list(name['frames'])) if isinstance(name, dict) and name.get('frames') else None
+        if not self.own:
+            _check(name, SPINNERS)
         self.name, self.detail, self.done, self.out = name, detail, done, out or sys.stderr
         self._stop = threading.Event()
         self._thread = None
 
     def start(self):
-        verb, ms, frames = SPINNERS[self.name]
+        verb, ms, frames = self.own or SPINNERS[self.name]
         if not _live(self.out):
             self.out.write((verb + ' ' + self.detail).rstrip() + '\n')
             return self

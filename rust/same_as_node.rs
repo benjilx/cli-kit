@@ -106,7 +106,7 @@ fn toys_are_22_wide() {
 
 #[test]
 fn spinners_are_all_here() {
-    assert_eq!(SPINNERS.len(), 23);
+    assert_eq!(SPINNERS.len(), 34);
     assert_eq!(frame("searching", 250), "··●·");
     assert_eq!(spinner("done").unwrap().frames, ["✔"]);
     assert!(spinner("nope").is_none());

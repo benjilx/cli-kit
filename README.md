@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, and six loaders in blood red. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, and six loaders in blood red. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), and [six loaders in blood red](#six-loaders-in-blood-red).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), and [six loaders in blood red](#six-loaders-in-blood-red).
 
 ## Watch them
 
@@ -793,7 +793,7 @@ Copy the string into tqdm's own `ascii`, or use the name anywhere above, such as
 | <img src="previews/tqdm/dots.gif" width="320" alt="dots tqdm bar"> | `dots` | `ascii='·•●'` |
 | <img src="previews/tqdm/sticks.gif" width="320" alt="sticks tqdm bar"> | `sticks` | `ascii='_/\|'` |
 
-## 23 agent spinners
+## 34 agent spinners
 
 | Preview | Code |
 | :-- | :-- |
@@ -819,6 +819,17 @@ Copy the string into tqdm's own `ascii`, or use the name anywhere above, such as
 | <img src="previews/spinners/connecting.gif" width="237" alt="Connecting spinner"> | `spin('connecting')` |
 | <img src="previews/spinners/findingTheBug.gif" width="237" alt="Finding the bug spinner"> | `spin('findingTheBug')` |
 | <img src="previews/spinners/rateLimited.gif" width="237" alt="Rate limited spinner"> | `spin('rateLimited')` |
+| <img src="previews/spinners/delegating.gif" width="237" alt="Delegating spinner"> | `spin('delegating')` |
+| <img src="previews/spinners/callingTools.gif" width="237" alt="Calling tools spinner"> | `spin('callingTools')` |
+| <img src="previews/spinners/askingToRun.gif" width="237" alt="Asking to run spinner"> | `spin('askingToRun')` |
+| <img src="previews/spinners/clicking.gif" width="237" alt="Clicking spinner"> | `spin('clicking')` |
+| <img src="previews/spinners/remembering.gif" width="237" alt="Remembering spinner"> | `spin('remembering')` |
+| <img src="previews/spinners/fixingConflicts.gif" width="237" alt="Fixing conflicts spinner"> | `spin('fixingConflicts')` |
+| <img src="previews/spinners/sleeping.gif" width="237" alt="Sleeping spinner"> | `spin('sleeping')` |
+| <img src="previews/spinners/spending.gif" width="237" alt="Spending spinner"> | `spin('spending')` |
+| <img src="previews/spinners/goingInCircles.gif" width="237" alt="Going in circles spinner"> | `spin('goingInCircles')` |
+| <img src="previews/spinners/doubleChecking.gif" width="237" alt="Double-checking spinner"> | `spin('doubleChecking')` |
+| <img src="previews/spinners/listening.gif" width="237" alt="Listening spinner"> | `spin('listening')` |
 | <img src="previews/spinners/done.gif" width="237" alt="Done spinner"> | `spin('done')` |
 
 ## License

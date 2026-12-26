@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 // Made from spinners.json. Change that file, then make this one again.
-pub static SPINNERS: [Spinner; 23] = [
+pub static SPINNERS: [Spinner; 34] = [
     Spinner { name: "thinking", verb: "Thinking", interval: 200, frames: &["◌", "○", "◎", "◉", "◉", "◎", "○", "◌"] },
     Spinner { name: "searching", verb: "Searching", interval: 100, frames: &["●···", "·●··", "··●·", "···●", "···●", "··●·", "·●··", "●···"] },
     Spinner { name: "reading", verb: "Reading", interval: 200, frames: &["▬╍╍╍", "╍▬╍╍", "╍╍▬╍", "╍╍╍▬", "╍╍╍╍"] },
@@ -23,5 +23,16 @@ pub static SPINNERS: [Spinner; 23] = [
     Spinner { name: "connecting", verb: "Connecting", interval: 100, frames: &["●──○", "○•─○", "○─•○", "○──●", "○──●", "○─•○", "○•─○", "●──○"] },
     Spinner { name: "findingTheBug", verb: "Finding the bug", interval: 100, frames: &["████", "████", "████", "██··", "██··", "██··", "·█··", "·█··", "·█··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··", "·▐··"] },
     Spinner { name: "rateLimited", verb: "Rate limited", interval: 500, frames: &["◷", "◶", "◵", "◴"] },
+    Spinner { name: "delegating", verb: "Delegating", interval: 100, frames: &[" ●  ", " ●  ", " ●  ", "•●• ", "●●● ", "○●● ", "●○● ", "●●○ ", "○●● ", "●○● ", "●●○ ", "○●● ", "●○● ", "●●○ ", "●●● ", "●●● ", "•●• ", " ●  ", " ●  ", " ●  "] },
+    Spinner { name: "callingTools", verb: "Calling tools", interval: 100, frames: &["▁▁▁▁", "▂▁▂▁", "▃▂▄▂", "▄▃▅▂", "▅▄▇▃", "▆▄█▄", "▇▅█▄", "█▆█▅", "█▇█▅", "█▇█▆", "███▇", "███▇", "████", "████", "████", "████"] },
+    Spinner { name: "askingToRun", verb: "Asking to run", interval: 500, frames: &["y/n▌", "y/n "] },
+    Spinner { name: "clicking", verb: "Clicking", interval: 100, frames: &["▶   ", "▶   ", " ▶  ", " ▶  ", "  ▶ ", "  ▶ ", "   ▶", "   ▶", "   ◉", "   ◉", "   ○", "   ○", "   ◉", "   ◉", "    ", "    "] },
+    Spinner { name: "remembering", verb: "Remembering", interval: 100, frames: &["●  □", "●  □", " ● □", " ● □", "  ●□", "  ●□", "   ■", "   ■", "   ■", "   □"] },
+    Spinner { name: "fixingConflicts", verb: "Fixing conflicts", interval: 200, frames: &["<<<<", "<<<<", "====", "====", ">>>>", ">>>>", "    ", "    "] },
+    Spinner { name: "sleeping", verb: "Sleeping", interval: 500, frames: &["z   ", "zZ  ", "zZz ", "    "] },
+    Spinner { name: "spending", verb: "Spending", interval: 500, frames: &["$   ", "$$  ", "$$$ ", "$$$$"] },
+    Spinner { name: "goingInCircles", verb: "Going in circles", interval: 200, frames: &["→", "↓", "←", "↑"] },
+    Spinner { name: "doubleChecking", verb: "Double-checking", interval: 200, frames: &["○", "◔", "◑", "◕", "●", "●", "✔", "✔"] },
+    Spinner { name: "listening", verb: "Listening", interval: 100, frames: &["▁▃▁ ", "▂▅▂ ", "▃▇▃ ", "▅█▅ ", "▃▇▃ ", "▂▅▂ ", "▁▃▁ ", "▁▂▁ "] },
     Spinner { name: "done", verb: "Done", interval: 1000, frames: &["✔"] },
 ];

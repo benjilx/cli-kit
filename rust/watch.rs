@@ -2,7 +2,7 @@
 // Watch them:  cargo run --example watch            the 24 loading states
 //              cargo run --example watch tqdm       the 12 tqdm bars
 //              cargo run --example watch toys       the 10 that are two lines tall
-//              cargo run --example watch spinners   the 23 agent spinners
+//              cargo run --example watch spinners   the 34 agent spinners
 //              cargo run --example watch hearts     just one
 //              cargo run --example watch waves      a download that fills the window with water
 //              cargo run --example watch demo       track and spin in a real loop

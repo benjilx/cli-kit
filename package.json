@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "private": true,
   "description": "UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, and more",
   "type": "commonjs",
@@ -39,6 +39,7 @@
     "plop.js",
     "make.js",
     "statusline.js",
+    "aquarium.js",
     "spinners.json",
     "index.d.ts",
     "plop.d.ts"
@@ -76,6 +77,7 @@
     "./spinners": "./spinners.js",
     "./make": "./make.js",
     "./statusline": "./statusline.js",
+    "./aquarium": "./aquarium.js",
     "./*": "./*"
   }
 }

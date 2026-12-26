@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -3491,6 +3491,171 @@ def _make(args):
 
 
 # ---------------------------------------------------------------------------
+# An aquarium for slow commands: fish swim across the window while a command runs, and scatter when it finishes.
+# t is seconds since it started, and it keeps running while they leave. gone is seconds since the fish were told to leave, or None while they stay.
+
+_AQUA_H, _AQUA_LEAVE, _AQUA_WAVES = 10, .8, '~~ ~  ~~~ ~ '
+# five fish, a shark with its fin on the row above it, and a turtle near the sand: (rows, the row the body is on, speed, start, tone)
+_AQUA_FISH = [(['><>'], 1, 7, 3, 'yellow'), (['<°)))><'], 2, -4, 30, 'cyan'), (['     /|', '><(_____°>'], 4, 6, 30, 'white'), (['<><'], 5, -8, 20, 'yellow'), (['><(((°>'], 6, 5, 12, 'magenta'), (['><>'], 7, 6, 25, 'cyan'), (['o(:::)='], 8, -2, 24, 'green')]
+_AQUA_WEED, _AQUA_BUBBLES = [(6, 2), (30, 3), (35, 2)], [(4, 2.2, 0), (15, 1.6, 4), (22, 2.6, 7), (37, 1.9, 2)]
+_AQUA_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'white': ('', ''), 'yellow': ('\x1b[33m', '\x1b[39m'), 'cyan': ('\x1b[36m', '\x1b[39m'), 'magenta': ('\x1b[35m', '\x1b[39m'), 'green': ('\x1b[32m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m')}
+
+
+def _aqua_paint(rows, color):
+    return [''.join(s if not color or not tone else _AQUA_CODE[tone][0] + s + _AQUA_CODE[tone][1] for s, tone in row) for row in rows]
+
+
+def _aquarium_pieces(t=0, gone=None, width=41):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'white' is the shark, and 'yellow', 'cyan', 'magenta', 'green' are colors."""
+    W, H = max(20, int(width)), _AQUA_H
+    grid = [[(' ', 0)] * W for _ in range(H)]
+
+    def put(r, c, ch, tone):
+        if 0 <= r < H and 0 <= c < W and ch != ' ':
+            grid[r][c] = (ch, tone)
+    near = lambda x: int(math.floor(x + .5))
+    shift = int(math.floor(t * 3))
+    for c in range(W):
+        put(0, c, _AQUA_WAVES[(c + shift) % len(_AQUA_WAVES)], 1)
+        put(H - 1, c, '▁', 1)
+    for c, rate, phase in _AQUA_BUBBLES:
+        y = H - 2 - int(math.floor((t * rate + phase) % (H + 1)))
+        if y >= 1:
+            put(y, near(c * (W - 1) / 40), 'o' if y >= 4 else '°', 1)
+    for c, tall in _AQUA_WEED:
+        for k in range(tall):
+            put(H - 2 - k, near(c * (W - 1) / 40), '(' if (int(math.floor(t * 1.5)) + k) % 2 else ')', 'green')
+    for s, row, v, x0, tone in _AQUA_FISH:
+        n = max(len(l) for l in s)
+        x = int(math.floor((x0 + v * t) % (W + n))) - n + (0 if gone is None else near((1 if v > 0 else -1) * 90 * max(0, gone) * max(0, gone)))
+        for k, l in enumerate(s):
+            for i, ch in enumerate(l):
+                put(row - (len(s) - 1 - k), x + i, ch, tone)
+    rows = []
+    for row in grid:
+        end = len(row)
+        while end and row[end - 1][0] == ' ':
+            end -= 1
+        out = []
+        for ch, tone in row[:end]:
+            if out and (out[-1][1] == tone or ch == ' '):
+                out[-1][0] += ch
+            else:
+                out.append([ch, 0 if ch == ' ' else tone])
+        rows.append([tuple(p) for p in out])
+    return rows
+
+
+def aquarium(t=0, gone=None, width=41, color=True):
+    """An aquarium as lines of text, t seconds in. gone is seconds since the fish were told to leave, or None while they stay."""
+    return _aqua_paint(_aquarium_pieces(t, gone, width), color)
+
+
+def _aqua_took(s):
+    s = max(0, int(s))
+    return '{}s'.format(s) if s < 60 else '{}m {:02d}s'.format(s // 60, s % 60)
+
+
+def _aqua_running(cmd, seconds, color=True):
+    return _aqua_paint([[(cmd, 0), ('  ' + _aqua_took(seconds), 1)]], color)[0]
+
+
+def _aqua_ended(cmd, seconds, code, color=True):
+    row = [('✖ ', 'red'), (cmd, 0), ('  failed after {}, exit {}'.format(_aqua_took(seconds), code), 1)] if code else [('✔ ', 'green'), (cmd, 0), ('  done in ' + _aqua_took(seconds), 1)]
+    return _aqua_paint([row], color)[0]
+
+
+def aquarium_run(cmd, out=None, show=None):
+    """Runs the command with fish on the screen until it ends. Gives back {'code', 'seconds', 'output'}."""
+    import shutil
+    out, show = out or sys.stderr, show or sys.stdout
+    argv = [cmd] if isinstance(cmd, str) else list(cmd)
+    name, tty, t0 = ' '.join(argv), out.isatty(), time.time()
+    color, width, drawn = tty and not os.environ.get('NO_COLOR'), min(41, shutil.get_terminal_size().columns - 1), [0]
+
+    def draw(t, gone):
+        lines = aquarium(t + (gone or 0), gone, width, color) + ['', _aqua_running(name, t, color)]
+        out.write(('\x1b[{}A'.format(drawn[0]) if drawn[0] else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+        out.flush()
+        drawn[0] = len(lines)
+    try:
+        child = subprocess.Popen(argv if len(argv) > 1 else argv[0], shell=len(argv) == 1, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except OSError as e:
+        out.write(_aqua_ended(name, 0, 127, color) + '\n')
+        show.write('cli-kit aquarium: could not run {}: {}\n'.format(argv[0], e))
+        return {'code': 127, 'seconds': 0, 'output': ''}
+    chunks = []
+    reader = threading.Thread(target=lambda: chunks.append(child.stdout.read()), daemon=True)
+    reader.start()
+    if tty:
+        out.write('\x1b[?25l')
+    try:
+        while child.poll() is None:
+            if tty:
+                draw(time.time() - t0, None)
+            time.sleep(.07)
+        seconds = time.time() - t0
+        if tty:
+            start = time.time()
+            while time.time() - start < _AQUA_LEAVE:
+                draw(seconds, time.time() - start)
+                time.sleep(.04)
+    except KeyboardInterrupt:
+        child.kill()
+        seconds = time.time() - t0
+    finally:
+        if tty:
+            out.write(('\x1b[{}A'.format(drawn[0]) if drawn[0] else '') + '\r\x1b[J\x1b[?25h')
+    reader.join(2)
+    code = child.wait()
+    output = (chunks[0] if chunks else b'').decode('utf-8', 'replace')
+    out.write(_aqua_ended(name, seconds, code, color) + '\n')
+    out.flush()
+    if output:
+        show.write(output if output.endswith('\n') else output + '\n')
+        show.flush()
+    return {'code': code, 'seconds': seconds, 'output': output}
+
+
+def _aquarium(args):
+    import shutil
+    if args:
+        return aquarium_run(args)['code']
+    out = sys.stdout
+    width = min(41, shutil.get_terminal_size().columns - 1)
+    if not out.isatty():
+        print('\n'.join(aquarium(2, None, width, False)))
+        return 0
+    color, t0, drawn, left = not os.environ.get('NO_COLOR'), time.time(), 0, None
+    out.write('\x1b[?25l')
+    try:
+        term = _Terminal() if sys.stdin.isatty() else None
+    except (OSError, ImportError):
+        term = None
+    try:
+        import select
+        while True:
+            t = time.time() - t0
+            lines = aquarium(t, None if left is None else t - left, width, color)
+            out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+            out.flush()
+            drawn = len(lines)
+            if left is not None and t - left >= _AQUA_LEAVE:
+                break
+            if left is None and ((term and select.select([term.fd], [], [], 0)[0]) or (not term and t >= 8)):
+                left = t
+            time.sleep(.07)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if term:
+            term.close()
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # A status line for coding agents: a spinner, the model, how much of your plan is used and when it resets, and how full the context is.
 # Works where the agent runs a command for its status line and hands it JSON: Claude Code, Grok Build, and the Antigravity CLI.
 
@@ -4069,6 +4234,8 @@ def main():
         return _ask(args[1:])
     if args[:1] == ['make']:
         return _make(args[1:])
+    if args[:1] in (['aquarium'], ['fish']):
+        return _aquarium(args[1:])
     if args[:1] == ['statusline']:
         return _statusline(args[1:])
     if args[:1] == ['allow']:

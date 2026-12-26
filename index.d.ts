@@ -125,3 +125,8 @@ export type StatusData = Record<string, unknown>;
 export function statusline(data: StatusData, options?: { now?: number; spinner?: Spinner; width?: number; color?: boolean }): string;
 /** What the agent sent, whichever agent it was. plan and context are percents used, resets is seconds from now, cost is dollars. */
 export function statuslineRead(data: StatusData, now?: number): { model: string | null; plan: number | null; resets: number | null; context: number | null; cost: number | null; width: number | null };
+
+/** An aquarium as lines of text, t seconds in: 10 lines, 41 wide, with fish, a shark, and a turtle. gone is seconds since the fish were told to leave, or null while they stay. */
+export function aquarium(state?: { t?: number; gone?: number | null; width?: number; color?: boolean }): string[];
+/** Runs the command with fish on the screen until it ends, then prints what it printed. */
+export function aquariumRun(cmd: string | string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream }): Promise<{ code: number; seconds: number; output: string }>;

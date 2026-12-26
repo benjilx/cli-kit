@@ -22,5 +22,6 @@ const { EFFECTS, effect, reveal } = require('./print.js');
 const { POSES, cat } = require('./cat.js');
 const { make, makePress, makeRun } = require('./make.js');
 const { statusline, statuslineRead } = require('./statusline.js');
+const { aquarium, aquariumRun } = require('./aquarium.js');
 
-module.exports = { BARS, TQDM, ZOO, BLOOD, make, makePress, makeRun, statusline, statuslineRead, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };
+module.exports = { BARS, TQDM, ZOO, BLOOD, make, makePress, makeRun, statusline, statuslineRead, aquarium, aquariumRun, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };

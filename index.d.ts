@@ -33,6 +33,8 @@ export function subway(count?: number, options?: { cwd?: string; color?: boolean
 export function waves(progress: number, options?: { tick?: number; after?: number; width?: number; height?: number; color?: boolean }): string[];
 /** ping, but it's a heart monitor: 20 lines of text. beats = reply times in ms, oldest first, null for a lost one; t = seconds on the monitor's clock. */
 export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
+/** git push, but it's a rocket launch: 16 lines of text. t = seconds since the engines lit (below 0: engines off); liftoff = the second it leaves the pad, or null while it waits. */
+export function push(t: number, liftoff?: number | null, options?: { color?: boolean }): string[];
 /** Pick one, as a picture: the list with the chosen row marked. */
 export function pick(state?: { items?: string[]; at?: number; query?: string; title?: string; height?: number; width?: number; color?: boolean }): string[];
 /** Shows the list on the terminal and waits. Gives back the chosen item, or null if you left. */

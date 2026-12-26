@@ -12,6 +12,7 @@
 // cli-kit print decode "shipping it"      one of them, with your own words
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
+// cli-kit push                           git push, but it's a rocket launch
 // cli-kit weather [city]                 the weather outside, in the window
 // cli-kit christmas                      a Christmas tree: the lights twinkle and it snows
 // cli-kit christmas --log                the same tree with your last seven commits beside it
@@ -53,6 +54,7 @@ if (name === 'meter') return void require('./meter.js').main(process.argv.slice(
 if (name === 'compact') return void require('./compact.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'weather') return void require('./weather.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'pet') return void process.exit(require('./pet.js').main([a, b, ...more].filter(x => x !== undefined)) || 0);
+if (name === 'push') return void require('./push.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'monitor') return void require('./monitor.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'cat') return void require('./cat.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if (name === 'subway') return void require('./subway.js').main([a].filter(Boolean)).then(code => process.exit(code));

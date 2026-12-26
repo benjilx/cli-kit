@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -1343,6 +1343,179 @@ def _wave_pieces(progress, tick=0, after=0, width=43, height=21):
             add(chr(0x2800 + dots) if dots else ' ', 2 if top[at] else 1 if dots else 0)
         rows.append(out)
     return rows
+
+
+# ---------------------------------------------------------------------------
+# git push, but it's a rocket launch: the engines light when git starts talking, and it lifts off when the push lands.
+
+_PUSH_ROCKET = ['   /\\   ', '  /  \\  ', '  |  |  ', '  |()|  ', '  |  |  ', ' /|  |\\ ', '/_|__|_\\']
+_PUSH_WIDE, _PUSH_TALL, _PUSH_COL, _PUSH_TOP, _PUSH_GONE = 43, 16, 17, 6, 2.5
+_PUSH_STARS = [(0, 5, '.'), (0, 31, '*'), (1, 12, '.'), (1, 38, '.'), (2, 2, '*'), (2, 27, '.'), (3, 9, '.'), (3, 34, '.'), (3, 41, '*'), (4, 4, '.'), (4, 29, '.'), (5, 13, '*'), (5, 37, '.'), (6, 1, '.'), (6, 30, '.'), (8, 7, '.'), (8, 40, '.'), (10, 33, '*'), (11, 3, '.')]
+_PUSH_CODE = {1: '33', 2: '38;5;208', 3: '2', 4: '31'}
+_PUSH_DEMO = {'enumerate': .3, 'write': .8, 'written': 3.0, 'ignite': 2.5, 'liftoff': .7, 'to': ['To github.com:ben/app.git', '   8c1f3a2..e4f5a6b  main -> main']}
+
+
+def _push_pieces(t, liftoff=None):
+    """The picture as rows of [text, tone]: 0 plain, 1 yellow, 2 orange, 3 dim, 4 red."""
+    wide, tall, col, top = _PUSH_WIDE, _PUSH_TALL, _PUSH_COL, _PUSH_TOP
+    grid = [[[' ', 0] for _ in range(wide)] for _ in range(tall)]
+
+    def put(r, c, s, tone):
+        if r < 0 or r >= tall:
+            return
+        for i, ch in enumerate(s):
+            if ch != ' ' and 0 <= c + i < wide:
+                grid[r][c + i] = [ch, tone]
+    rnd = lambda x: int(math.floor(x + .5))
+    up = liftoff is not None and t >= liftoff
+    since = t - liftoff if up else 0
+    dy = -rnd(3.6 * since * since) if up else 0
+    for r, c, ch in _PUSH_STARS:
+        put(r, c, ch, 3)
+    put(tall - 1, 0, '─' * wide, 3)
+    if t >= 0:
+        # smoke along the pad: it builds for a second, and clears once the rocket is away
+        n = rnd(9 * min(1, t / 1.2) * (max(0, 1 - max(0, since - .8)) if up else 1))
+        for j in range(1, n + 1):
+            put(tall - 2, col - j, 'oO°o'[j % 4], 3)
+            put(tall - 2, col + 7 + j, 'oO°o'[j % 4], 3)
+    for i, s in enumerate(_PUSH_ROCKET):
+        put(top + i + dy, col, s, 0)
+    if t >= 0 and since < _PUSH_GONE:
+        r, a = top + 7 + dy, int(math.floor(t * 12)) % 2
+        if up:
+            for j in range(3, 9):
+                if r + j <= tall - 2:
+                    put(r + j, col + 3 + (j + int(math.floor(t * 6))) % 2, '.', 3)
+        put(r, col + 2, '\\||/' if a else '/||\\', 1)
+        if up:
+            put(r + 1, col + 2, ' \\/ ' if a else ' || ', 2)
+            put(r + 2, col + 2, ' :  ' if a else '  : ', 4)
+    rows = []
+    for row in grid:
+        out = []
+        for ch, tone in row:
+            if out and out[-1][1] == tone:
+                out[-1][0] += ch
+            else:
+                out.append([ch, tone])
+        rows.append(out)
+    return rows
+
+
+def push(t, liftoff=None, color=True):
+    """git push, but it's a rocket launch: 16 lines of text, 43 characters wide.
+
+        print('\n'.join(push(1.5, 0.7)))
+
+    t is seconds since the engines lit (below 0: engines off, the rocket waits on the pad).
+    liftoff is the second it leaves the pad, on the same clock, or None while it is still waiting."""
+    return [''.join('\x1b[{}m{}\x1b[0m'.format(_PUSH_CODE[tone], s) if color and tone else s for s, tone in row).rstrip() for row in _push_pieces(t, liftoff)]
+
+
+def _push_said(text):
+    """What git has said so far, as the lines a terminal would be showing."""
+    lines = []
+    for l in text.split('\n'):
+        parts = [x for x in l.split('\r') if x.strip()]
+        if parts and parts[-1].rstrip():
+            lines.append(parts[-1].rstrip())
+    return lines
+
+
+def _push_demo_said(T, landed):
+    d, lines = _PUSH_DEMO, []
+    p = min(1, max(0, (T - d['write']) / (d['written'] - d['write'])))
+    if T >= d['enumerate']:
+        lines.append('Enumerating objects: 12, done.')
+    if T >= d['write']:
+        lines.append('Writing objects: {}% ({}/7){}'.format(int(math.floor(p * 100 + 1e-6)), int(math.floor(p * 7 + 1e-6)), ', done.' if p >= 1 else ''))
+    if landed:
+        lines.extend(d['to'])
+    return lines
+
+
+def _push(args):
+    import shutil
+    out, demo = sys.stdout, args[:1] == ['--demo']
+    cols = shutil.get_terminal_size((80, 24)).columns
+    if not _live(out) or cols < _PUSH_WIDE + 1:
+        if demo:
+            print('\n'.join(_push_demo_said(9, True) + [''] + push(-1, None, False)))
+            return 0
+        try:
+            return subprocess.call(['git', 'push'] + list(args))
+        except OSError as e:
+            print('Could not run git: {}'.format(e), file=sys.stderr)
+            return 127
+    color, start, gone, d = not os.environ.get('NO_COLOR'), time.time(), _PUSH_GONE, _PUSH_DEMO
+    now = lambda: time.time() - start
+    state = {'text': '', 'lit': None, 'liftoff': None, 'over': False, 'code': 0, 'failed': False}
+    child = None
+    if not demo:
+        try:
+            child = subprocess.Popen(['git', 'push', '--progress'] + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except OSError as e:
+            print('Could not run git: {}'.format(e), file=sys.stderr)
+            return 127
+
+        def listen():
+            while True:
+                data = os.read(child.stdout.fileno(), 4096)
+                if not data:
+                    break
+                state['text'] += data.decode('utf-8', 'replace')
+                if state['lit'] is None:
+                    state['lit'] = now()
+            code = child.wait()
+            state['code'] = code
+            if code != 0 or re.search(r'up[- ]to[- ]date', state['text'], re.I):
+                state['failed'] = code != 0
+                if code == 0:
+                    state['lit'] = None
+            else:
+                if state['lit'] is None:
+                    state['lit'] = now()
+                state['liftoff'] = max(.7, now() - state['lit'])
+            state['over'] = True
+        threading.Thread(target=listen, daemon=True).start()
+
+    def show(lines, last):
+        fit = [l[:cols - 1] for l in lines]
+        out.write('\n'.join('\r\x1b[2K' + l for l in fit) + '\x1b[J' + ('\n' if last else ('\x1b[{}A'.format(len(fit) - 1) if len(fit) > 1 else '') + '\r'))
+        out.flush()
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            if demo:
+                T = now()
+                t = T - d['ignite']
+                liftoff = d['liftoff'] if t >= d['liftoff'] else None
+                lines = _push_demo_said(T, T >= d['ignite'] + d['liftoff'] + gone + .3)
+                if T >= d['ignite'] + d['liftoff'] + gone + 1.6:
+                    show(_push_demo_said(T, True), True)
+                    break
+            else:
+                over, liftoff = state['over'], state['liftoff']
+                t = -1 if state['lit'] is None or state['failed'] else now() - state['lit']
+                away = liftoff is not None and t >= liftoff + gone
+                every = _push_said(state['text'])
+                to = next((i for i, l in enumerate(every) if l.startswith('To ')), -1)
+                lines = every[:to] if liftoff is not None and not away and to >= 0 else every   # the last lines land when the rocket is gone
+                if over and (liftoff is None or away):
+                    show(every or ['git push said nothing.'], True)
+                    break
+            show(lines + [''] + push(t, liftoff, color), False)
+            time.sleep(.05)
+    except KeyboardInterrupt:
+        if child:
+            child.terminate()
+        out.write('\r\x1b[J\x1b[?25h')
+        out.flush()
+        return 130
+    out.write('\x1b[?25h')
+    out.flush()
+    return state['code']
 
 
 # ---------------------------------------------------------------------------
@@ -3310,6 +3483,8 @@ def main():
         return _border_watch(args[1:])
     if args[:1] == ['cat']:
         return _cat(args[1:])
+    if args[:1] == ['push']:
+        return _push(args[1:])
     if args[:1] == ['monitor']:
         return _monitor(args[1:])
     if args[:1] in (['christmas'], ['xmas']):

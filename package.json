@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "private": true,
   "description": "UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, and more",
   "type": "commonjs",
@@ -20,6 +20,7 @@
     "subway.js",
     "waves.js",
     "monitor.js",
+    "push.js",
     "weather.js",
     "meter.js",
     "pick.js",
@@ -54,6 +55,7 @@
     "./subway": "./subway.js",
     "./waves": "./waves.js",
     "./monitor": "./monitor.js",
+    "./push": "./push.js",
     "./weather": "./weather.js",
     "./meter": "./meter.js",
     "./pick": "./pick.js",

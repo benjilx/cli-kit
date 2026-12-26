@@ -12,6 +12,7 @@
 // cli-kit print decode "shipping it"      one of them, with your own words
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
+// cli-kit blood                          six loading states in blood red
 // cli-kit push                           git push, but it's a rocket launch
 // cli-kit charts                         six live charts
 // seq 1 20 | cli-kit charts line          a chart of your own numbers: line, columns, candles, heat, bars, ring
@@ -31,8 +32,8 @@
 // cli-kit border                         the edge of the window is the progress bar, percent in the title
 // cli-kit border --fail                  the same install failing: the edge turns red where it stopped
 // cli-kit cat                            a cat; then cli-kit cat touch, more, sleep 3, meow
-const { BARS, TQDM, ZOO, bar } = require('./bars.js');
-const known = n => BARS[n] || TQDM[n] || ZOO[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
+const { BARS, TQDM, ZOO, BLOOD, bar } = require('./bars.js');
+const known = n => BARS[n] || TQDM[n] || ZOO[n] || BLOOD[n], names = [...Object.keys(BARS), ...Object.keys(TQDM)].join(', ');
 const { spinners, spin } = require('./spinners.js');
 const { TOYS } = require('./toys.js');
 const { spawn } = require('child_process');
@@ -75,9 +76,9 @@ if (name === 'run') {
   return;
 }
 const all = !name || name === 'bars' || name === 'spinners' || name === 'toys';
-if (name === 'zoo') { process.on('SIGINT', () => {}); return void spawn(process.execPath, [require('path').join(__dirname, 'bars.js'), 'zoo'], { stdio: 'inherit' }).on('exit', code => process.exit(code || 0)); }
+if (name === 'zoo' || name === 'blood') { process.on('SIGINT', () => {}); return void spawn(process.execPath, [require('path').join(__dirname, 'bars.js'), name], { stdio: 'inherit' }).on('exit', code => process.exit(code || 0)); }
 if (!all && name !== 'tqdm' && !known(name) && !spinners[name] && !TOYS[name]) {
-  console.log(`Nothing called "${name}".\nLoading states: ${names}\nAnimals: ${Object.keys(ZOO).join(', ')}\nTwo lines tall: ${Object.keys(TOYS).join(', ')}\nSpinners: ${Object.keys(spinners).join(', ')}`);
+  console.log(`Nothing called "${name}".\nLoading states: ${names}\nAnimals: ${Object.keys(ZOO).join(', ')}\nBlood red: ${Object.keys(BLOOD).join(', ')}\nTwo lines tall: ${Object.keys(TOYS).join(', ')}\nSpinners: ${Object.keys(spinners).join(', ')}`);
   process.exit(1);
 }
 const file = name === 'spinners' || spinners[name] ? 'spinners.js' : name === 'toys' || TOYS[name] ? 'toys.js' : 'bars.js';

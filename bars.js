@@ -5,6 +5,7 @@
 // Watch one:   node bars.js hearts
 // Twelve more: node bars.js tqdm      (plain tqdm bars, see TQDM below)
 // Ten animals: node bars.js zoo       (see ZOO below)
+// Six in blood red: node bars.js blood  (see BLOOD below)
 // Two lines tall: node toys.js        (ten more, and track() takes their names too)
 // Use one:     const { bar } = require('./bars.js'); process.stdout.write('\r' + bar('hearts', done / total))
 //
@@ -100,7 +101,24 @@
     crab(p, w, f, h) { const x = Math.floor(p * (w - 7)); return [[rep('.', x), 1], [p >= 1 ? ((f >> 2) % 2 && h < 1 ? '\\(;,;)/' : 'V(;,;)V') : (f >> 3) % 2 ? 'v(;,;)v' : 'V(;,;)V', 'red'], [rep('.', w - 7 - x), 0]]; },
   };
 
-  const draw = name => BARS[name] || ZOO[name] || (TQDM[name] && ((p, w) => tq(TQDM[name], p, w)));
+  // Six in blood red, to go with bpm (the heart monitor written in Blood). Same rules as the bars above.
+  const part = v => { const full = Math.floor(v + 1e-9), rest = Math.floor((v - full) * 8 + 1e-9); return (rep('█', full) + (rest ? '▏▎▍▌▋▊▉'[rest - 1] : '')).padEnd(4); };
+  const BLOOD = {
+    // flat until it gets there, then it beats
+    pulse(p, w, f) { const x = Math.round(p * w); let a = ''; for (let i = 0; i < x; i++) a += '__/\\__'[(((i - (f >> 2)) % 6) + 6) % 6]; return [[a, 'red'], [rep('_', w - x), 0]]; },
+    // drop by drop
+    drip(p, w, f) { const n = Math.floor(p * w + 1e-6), free = w - n, d = Math.floor((f % 18) / 18 * free); return free ? [[rep('·', d), 0], ['•', 'red'], [rep('·', free - d - 1), 0], [rep('●', n), 'red']] : [[rep('●', w), 'red']]; },
+    // one bag empties into the other
+    donor(p, w, f) { const tube = w - 12; let cells = []; for (let i = 0; i < tube; i++) cells.push(p > 0 && p < 1 && (((i - (f >> 1)) % 5) + 5) % 5 === 0 ? ['•', 'red'] : ['─', 0]); return [['[', 1], [part((1 - p) * 4), 'red'], [']', 1], ...join(cells), ['[', 1], [part(p * 4), 'red'], [']', 1]]; },
+    // closes the cut one stitch at a time
+    stitch(p, w) { const x = Math.round(p * w); return [[rep('┼', x), 1], [rep('─', w - x), 'red']]; },
+    // cells flow as far as it has got
+    vein(p, w, f) { const x = Math.round(p * w); let a = ''; for (let i = 0; i < x; i++) a += '● · '[(((i - (f >> 2)) % 4) + 4) % 4]; return [[a, 'red'], [rep('─', w - x), 0]]; },
+    // six vials, filled one after the other
+    vials(p, w) { const a = []; for (let k = 0; k < 6; k++) { const v = Math.max(0, Math.min(1, p * 6 - k)), n = Math.floor(v * 8 + 1e-9); a.push(['|', 1], [n ? '▁▂▃▄▅▆▇█'[n - 1] : ' ', 'red'], ['|', 1], [k < 5 ? ' ' : rep(' ', w - 23), 0]); } return a; },
+  };
+
+  const draw = name => BARS[name] || ZOO[name] || BLOOD[name] || (TQDM[name] && ((p, w) => tq(TQDM[name], p, w)));
 
   // one bar as a string, ready to print
   const COLOR = { red: 31, green: 32, yellow: 33, blue: 34 };
@@ -110,7 +128,8 @@
   const RUN = { smooth: [12, .50], fade: [4, .30], water: [12, .44], bricks: [12, .36], snake: [6, .52], train: [6, .60], domino: [4, .42], zip: [6, .30], mow: [6, .24], lights: [12, .62], fuse: [12, .46], almost: [12, .56],
     pacman: [12, .42], classic: [12, .30], pong: [12, .36], decode: [6, .40], fish: [12, .52], hearts: [6, .48], barcode: [6, .42], battery: [6, .56], disco: [12, .60], bowling: [4, .34], popcorn: [6, .30], volume: [4, .50],
     eighths: [12, .52], arrow: [6, .30], pies: [12, .62], shade: [4, .44], tiles: [12, .36], bubbles: [6, .56], braille: [12, .24], lines: [4, .70], stars: [12, .48], rise: [6, .40], dots: [12, .66], sticks: [4, .20],
-    bunny: [12, .40], worm: [12, .30], frog: [6, .52], lizard: [6, .36], spider: [12, .58], ducks: [12, .46], snail: [12, .24], bat: [6, .30], mouse: [6, .62], crab: [4, .42] };
+    bunny: [12, .40], worm: [12, .30], frog: [6, .52], lizard: [6, .36], spider: [12, .58], ducks: [12, .46], snail: [12, .24], bat: [6, .30], mouse: [6, .62], crab: [4, .42],
+    pulse: [6, .40], drip: [12, .30], donor: [12, .52], stitch: [6, .24], vein: [12, .62], vials: [6, .46] };
   const at = (name, t) => { const [secs, off] = RUN[name], u = (t / secs + off) % 1; return { p: Math.min(1, u / .86), h: Math.max(0, (u - .86) / .14) }; };
 
   // loops over items and draws a bar while it goes:  for await (const x of track(items, 'hearts')) ...
@@ -123,7 +142,7 @@
     const { title } = require('./border.js'), named = options.title && out.isTTY ? String(options.title) : '';
     // the two-line ones in toys.js work here too
     const { TOYS, toy } = require('./toys.js'), tall = !!TOYS[name], deep = name === 'waves' ? 8 : 0, down = deep ? '\n'.repeat(deep) : tall ? '\n\n' : '\n';
-    if (!tall && !deep && !draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(ZOO), ...Object.keys(TQDM), ...Object.keys(TOYS)].join(', ')}`);
+    if (!tall && !deep && !draw(name)) throw new Error(`No loading state called "${name}". Try one of these: ${[...Object.keys(BARS), ...Object.keys(ZOO), ...Object.keys(BLOOD), ...Object.keys(TQDM), ...Object.keys(TOYS)].join(', ')}`);
     if (!out.isTTY) { yield* list; return; }
     const pct = p => (Math.floor(p * 100 + 1e-9) + '%').padStart(4);
     const show = n => { const p = list.length ? n / list.length : 1; if (named) title(named + ' — ' + pct(p).trim(), out); if (deep) return out.write(require('./waves.js').waves(p, { after: p >= 1 ? 1 : 0, width, height: deep }).map(l => '\r\x1b[2K' + l).join('\n') + `\x1b[${deep - 1}A\r`); if (!tall) return out.write(`\r\x1b[2K${bar(name, p, width)} ${pct(p)}`); const [top, bottom] = toy(name, p, undefined, p >= 1 ? 1 : 0); out.write(`\r\x1b[2K${top}\n\x1b[2K${bottom} ${pct(p)}\x1b[1A\r`); };
@@ -132,11 +151,11 @@
     try { for (const x of list) { yield x; show(++n); } } finally { process.removeListener('SIGINT', quit); out.write(down + '\x1b[?25h'); if (named) title('', out); }
   }
 
-  root.BARS = BARS; root.TQDM = TQDM; root.ZOO = ZOO; root.BAR_RUN = RUN; root.barAt = at;
+  root.BARS = BARS; root.TQDM = TQDM; root.ZOO = ZOO; root.BLOOD = BLOOD; root.BAR_RUN = RUN; root.barAt = at;
   if (typeof module !== 'undefined') {
-    module.exports = { BARS, TQDM, ZOO, bar, track };
+    module.exports = { BARS, TQDM, ZOO, BLOOD, bar, track };
     if (require.main === module) {
-      const zoo = process.argv[2] === 'zoo', set = zoo || process.argv[2] === 'tqdm', all = Object.keys(zoo ? ZOO : set ? TQDM : BARS), pick = set ? '' : process.argv[2], out = process.stdout;
+      const zoo = process.argv[2] === 'zoo', blood = process.argv[2] === 'blood', set = zoo || blood || process.argv[2] === 'tqdm', all = Object.keys(zoo ? ZOO : blood ? BLOOD : set ? TQDM : BARS), pick = set ? '' : process.argv[2], out = process.stdout;
       if (pick && !draw(pick)) { console.log(`No bar called "${pick}". Try one of these:\n${[...all, ...Object.keys(TQDM)].join(', ')}`); process.exit(1); }
       const row = (n, t) => { const { p, h } = at(n, t); return `${n.padEnd(8)} ${bar(n, p, 26, Math.floor(t * 30), h)} ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`; };
       // all 24 side by side or in one tall column if they fit, otherwise twelve at a time

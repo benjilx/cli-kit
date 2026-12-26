@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-const { BARS, TQDM, ZOO, bar, track } = require('./bars.js');
+const { BARS, TQDM, ZOO, BLOOD, bar, track } = require('./bars.js');
 const { TOYS, toy } = require('./toys.js');
 const { spinners, frame, spin } = require('./spinners.js');
 const { subway } = require('./subway.js');
@@ -21,4 +21,4 @@ const { border, borderEach, title } = require('./border.js');
 const { EFFECTS, effect, reveal } = require('./print.js');
 const { POSES, cat } = require('./cat.js');
 
-module.exports = { BARS, TQDM, ZOO, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };
+module.exports = { BARS, TQDM, ZOO, BLOOD, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };

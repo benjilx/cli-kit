@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -270,7 +270,7 @@ def _tq(chars, p, w):
 
 
 def _draw(name):
-    return BARS[name] if name in BARS else ZOO[name] if name in ZOO else lambda p, w, f, h: _tq(TQDM[name], p, w)
+    return BARS[name] if name in BARS else ZOO[name] if name in ZOO else BLOOD[name] if name in BLOOD else lambda p, w, f, h: _tq(TQDM[name], p, w)
 
 
 # Ten more that are two lines tall, drawn in braille dots: eight for the holidays and two desk toys.
@@ -674,8 +674,75 @@ def crab(p, w, f, h):
     return [('.' * x, 1), (body, 'red'), ('.' * (w - 7 - x), 0)]
 
 
+# ---------------------------------------------------------------------------
+# Six in blood red, to go with bpm (the heart monitor written in Blood). Same rules as the bars above.
+
+BLOOD = {}
+
+
+def _blood(fn):
+    BLOOD[fn.__name__] = fn
+    return fn
+
+
+def _part(v):
+    full = math.floor(v + 1e-9)
+    rest = math.floor((v - full) * 8 + 1e-9)
+    return ('█' * full + ('▏▎▍▌▋▊▉'[rest - 1] if rest else '')).ljust(4)
+
+
+@_blood
+def pulse(p, w, f, h):
+    """Flat until it gets there, then it beats."""
+    x = _round(p * w)
+    return [(''.join('__/\\__'[(i - (f >> 2)) % 6] for i in range(x)), 'red'), ('_' * (w - x), 0)]
+
+
+@_blood
+def drip(p, w, f, h):
+    """Drop by drop."""
+    n = math.floor(p * w + 1e-6)
+    free = w - n
+    if not free:
+        return [('●' * w, 'red')]
+    d = math.floor((f % 18) / 18 * free)
+    return [('·' * d, 0), ('•', 'red'), ('·' * (free - d - 1), 0), ('●' * n, 'red')]
+
+
+@_blood
+def donor(p, w, f, h):
+    """One bag empties into the other."""
+    cells = [('•', 'red') if 0 < p < 1 and (i - (f >> 1)) % 5 == 0 else ('─', 0) for i in range(w - 12)]
+    return [('[', 1), (_part((1 - p) * 4), 'red'), (']', 1)] + _join(cells) + [('[', 1), (_part(p * 4), 'red'), (']', 1)]
+
+
+@_blood
+def stitch(p, w, f, h):
+    """Closes the cut one stitch at a time."""
+    x = _round(p * w)
+    return [('┼' * x, 1), ('─' * (w - x), 'red')]
+
+
+@_blood
+def vein(p, w, f, h):
+    """Cells flow as far as it has got."""
+    x = _round(p * w)
+    return [(''.join('● · '[(i - (f >> 2)) % 4] for i in range(x)), 'red'), ('─' * (w - x), 0)]
+
+
+@_blood
+def vials(p, w, f, h):
+    """Six vials, filled one after the other."""
+    out = []
+    for k in range(6):
+        n = math.floor(max(0, min(1, p * 6 - k)) * 8 + 1e-9)
+        out += [('|', 1), ('▁▂▃▄▅▆▇█'[n - 1] if n else ' ', 'red'), ('|', 1), (' ' if k < 5 else ' ' * (w - 23), 0)]
+    return out
+
+
 _ALL = dict(BARS, **TQDM)
 _ALL.update(ZOO)
+_ALL.update(BLOOD)
 
 
 def _check(name, table):
@@ -827,7 +894,8 @@ def tqdm(*args, **kwargs):
 
 # seconds for one run, and how far along it is at the start
 _RUN = dict(smooth=(12, .50), fade=(4, .30), water=(12, .44), bricks=(12, .36), snake=(6, .52), train=(6, .60), domino=(4, .42), zip=(6, .30), mow=(6, .24), lights=(12, .62), fuse=(12, .46), almost=(12, .56), pacman=(12, .42), classic=(12, .30), pong=(12, .36), decode=(6, .40), fish=(12, .52), hearts=(6, .48), barcode=(6, .42), battery=(6, .56), disco=(12, .60), bowling=(4, .34), popcorn=(6, .30), volume=(4, .50),
-            eighths=(12, .52), arrow=(6, .30), pies=(12, .62), shade=(4, .44), tiles=(12, .36), bubbles=(6, .56), braille=(12, .24), lines=(4, .70), stars=(12, .48), rise=(6, .40), dots=(12, .66), bunny=(12, .40), worm=(12, .30), frog=(6, .52), lizard=(6, .36), spider=(12, .58), ducks=(12, .46), snail=(12, .24), bat=(6, .30), mouse=(6, .62), crab=(4, .42), sticks=(4, .20))
+            eighths=(12, .52), arrow=(6, .30), pies=(12, .62), shade=(4, .44), tiles=(12, .36), bubbles=(6, .56), braille=(12, .24), lines=(4, .70), stars=(12, .48), rise=(6, .40), dots=(12, .66), bunny=(12, .40), worm=(12, .30), frog=(6, .52), lizard=(6, .36), spider=(12, .58), ducks=(12, .46), snail=(12, .24), bat=(6, .30), mouse=(6, .62), crab=(4, .42), sticks=(4, .20),
+            pulse=(6, .40), drip=(12, .30), donor=(12, .52), stitch=(6, .24), vein=(12, .62), vials=(6, .46))
 
 
 def _row(name, t):
@@ -3746,11 +3814,11 @@ def main():
         return _pet(args[1:])
     if args[:1] == ['subway']:
         return _subway(args[1:])
-    if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys', 'zoo'):
-        _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else TOYS if args[:1] == ['toys'] else ZOO if args[:1] == ['zoo'] else BARS))
+    if not args or args[0] in ('bars', 'spinners', 'tqdm', 'toys', 'zoo', 'blood'):
+        _watch(list(SPINNERS if args[:1] == ['spinners'] else TQDM if args[:1] == ['tqdm'] else TOYS if args[:1] == ['toys'] else ZOO if args[:1] == ['zoo'] else BLOOD if args[:1] == ['blood'] else BARS))
         return 0
     if args[0] not in _ALL and args[0] not in SPINNERS and args[0] not in TOYS:
-        print('Nothing called "{}".\nLoading states: {}\nAnimals: {}\nTwo lines tall: {}\nSpinners: {}'.format(args[0], ', '.join(n for n in _ALL if n not in ZOO), ', '.join(ZOO), ', '.join(TOYS), ', '.join(SPINNERS)))
+        print('Nothing called "{}".\nLoading states: {}\nAnimals: {}\nTwo lines tall: {}\nSpinners: {}'.format(args[0], ', '.join(n for n in _ALL if n not in ZOO and n not in BLOOD), ', '.join(ZOO), ', '.join(TOYS), ', '.join(SPINNERS)))
         return 1
     _watch([args[0]])
     return 0

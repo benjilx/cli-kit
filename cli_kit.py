@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -3491,6 +3491,166 @@ def _make(args):
 
 
 # ---------------------------------------------------------------------------
+# A subagent tree: an agent and the agents it started, as a live tree. Each one has its own spinner, what it is doing, and its time.
+# An agent is {'name', 'state', 'detail', 'seconds', 'children'}. state is 'run', 'done', 'fail', or 'wait'.
+
+_AGENTS_FRAMES = ['◌', '○', '◎', '◉', '●', '◉', '◎', '○']
+
+
+def _agents_cut(s, w):
+    return s if len(s) <= w else '' if w < 1 else s[:w - 1] + '…'
+
+
+def _agents_took(s):
+    s = max(0, int(s))
+    return '{}s'.format(s) if s < 60 else '{}m {:02d}s'.format(s // 60, s % 60)
+
+
+def _agents_flat(agents, bars=(), out=None):
+    out = [] if out is None else out
+    for i, a in enumerate(agents):
+        last = i == len(agents) - 1
+        out.append((a, ''.join('│  ' if b else '   ' for b in bars) + ('└─ ' if last else '├─ ')))
+        if a.get('children'):
+            _agents_flat(a['children'], tuple(bars) + (not last,), out)
+    return out
+
+
+def _agents_mark(state, ms, i):
+    if state == 'done':
+        return ('✔', 'green')
+    if state == 'fail':
+        return ('✖', 'red')
+    if state == 'wait':
+        return ('·', 1)
+    return (_AGENTS_FRAMES[(int(ms // 120) + i * 3) % len(_AGENTS_FRAMES)], 0)
+
+
+def _agents_pieces(title='Agents', agents=(), seconds=None, state=None, ms=0, width=41, column=0):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'green' is green, 'red' is red."""
+    W, rows = max(24, int(width)), _agents_flat(list(agents))
+    time_of = lambda a: '' if a.get('seconds') is None or a.get('state') == 'wait' else _agents_took(a['seconds'])
+    top = '' if seconds is None else _agents_took(seconds)
+    time_w = max([len(top)] + [len(time_of(a)) for a, _ in rows])
+    right = time_w + 1 if time_w else 0
+    col = min(max([column - 2] + [len(pre) + 2 + len(str(a.get('name') or '')) for a, pre in rows]) + 2, W - right - 4)
+    states = [a.get('state') or 'run' for a, _ in rows]
+    whole = 'fail' if 'fail' in states and 'run' not in states and 'wait' not in states else 'done' if states and all(x == 'done' for x in states) else 'run'
+    head = _agents_cut(str(title), W - 2 - right)
+    out = [[_agents_mark(state or whole, ms, 0), (' ' + head, 0), (' ' * (W - 2 - len(head) - len(top)) + top, 1)]]
+    for i, (a, pre) in enumerate(rows):
+        st = a.get('state') or 'run'
+        name, t = _agents_cut(str(a.get('name') or ''), col - 2 - len(pre) - 2), time_of(a)
+        detail = _agents_cut(str(('waiting' if st == 'wait' else '') if a.get('detail') is None else a['detail']), W - col - right)
+        out.append([(pre, 1), _agents_mark(st, ms, i + 1), (' ' + name, 1 if st == 'wait' else 0), (' ' * (col - len(pre) - 2 - len(name)) + detail, 1), (' ' * (W - col - len(detail) - len(t)) + t, 1)])
+    trimmed = []
+    for row in out:
+        row = [list(p) for p in row]
+        while row and not row[-1][0].strip():
+            row.pop()
+        if row:
+            row[-1][0] = row[-1][0].rstrip()
+        trimmed.append([tuple(p) for p in row if p[0] != ''])
+    return trimmed
+
+
+def agents(title='Agents', agents=(), seconds=None, state=None, ms=0, width=41, column=0, color=True):
+    """A subagent tree as lines of text: an agent and the agents it started, each with its spinner, what it is doing, and its time."""
+    return _ui_paint(_agents_pieces(title, agents, seconds, state, ms, width, column), color)
+
+
+def agents_demo(t):
+    """A sample run, t seconds in: four agents fix a bug one after another, and the tests start two of their own."""
+    def step(name, start, end, doing, said, children=None):
+        a = {'name': name}
+        if t < start:
+            a['state'] = 'wait'
+        elif t < end:
+            a.update(state='run', seconds=t - start, detail=doing(t - start) if callable(doing) else doing)
+        else:
+            a.update(state='done', seconds=end - start, detail=said)
+        if children and t >= start:
+            a['children'] = children
+        return a
+    return {'title': 'Fix the checkout bug', 'seconds': min(t, 9), 'column': 17, 'agents': [
+        step('explore', 0, 2, lambda s: 'reading cart.js' if s < 1 else 'reading checkout.js', 'found the bug'),
+        step('fix', 2, 4, 'editing checkout.js', '1 file changed'),
+        step('tests', 4, 7, 'running 12 tests', '12 of 12 passed', [step('unit', 4.2, 5.2, 'running', '8 passed'), step('browser', 4.2, 6.2, 'running', '4 passed')]),
+        step('review', 7, 9, 'reading the diff', 'looks good'),
+    ]}
+
+
+class agents_live:
+    """A tree that stays on the screen and redraws as you change it:  with agents_live('Fix the checkout bug') as tree: tree.set([...])"""
+    def __init__(self, title='Agents', out=None, width=None):
+        self.title, self.out, self.width, self.list, self.drawn, self.t0 = title, out or sys.stderr, width, [], 0, time.time()
+        self.tty = self.out.isatty()
+        self.color = self.tty and not os.environ.get('NO_COLOR')
+
+    def _draw(self, seconds=None):
+        import shutil
+        now = time.time() - self.t0
+        width = self.width or min(60, (shutil.get_terminal_size().columns or 80) - 1)
+        lines = agents(self.title, self.list, now if seconds is None else seconds, None, now * 1000, width, 0, self.color)
+        self.out.write(('\x1b[{}A'.format(self.drawn) if self.drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n\x1b[J')
+        self.out.flush()
+        self.drawn = len(lines)
+
+    def _loop(self):
+        while not self.done.wait(.06):
+            self._draw()
+
+    def __enter__(self):
+        import threading
+        self.done = threading.Event()
+        if self.tty:
+            self.out.write('\x1b[?25l')
+            self.thread = threading.Thread(target=self._loop, daemon=True)
+            self.thread.start()
+        return self
+
+    def set(self, agent_list):
+        self.list = list(agent_list or [])
+
+    def __exit__(self, *exc):
+        self.done.set()
+        if self.tty:
+            self.thread.join()
+            self._draw(time.time() - self.t0)
+            self.out.write('\x1b[?25h')
+        else:
+            self.out.write('\n'.join(agents(self.title, self.list, time.time() - self.t0, None, 0, self.width or 41, 0, False)) + '\n')
+        self.out.flush()
+
+
+def _agents(args):
+    import shutil
+    out, end = sys.stdout, 9
+    width = min(41, (shutil.get_terminal_size().columns or 80) - 1)
+    if not out.isatty():
+        print('\n'.join(agents(color=False, width=width, **agents_demo(end))))
+        return 0
+    color, t0, drawn = not os.environ.get('NO_COLOR'), time.time(), 0
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            t = time.time() - t0
+            lines = agents(ms=t * 1000, width=width, color=color, **agents_demo(min(t, end)))
+            out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n\x1b[J')
+            out.flush()
+            drawn = len(lines)
+            if t >= end:
+                break
+            time.sleep(.06)
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # An agent receipt: what a run took, printed as a paper receipt. Time, tool calls, files, tests, and what the tokens cost.
 # run is a dict, every key optional: title, model, date, seconds, turns, tools, files, added, removed, tests: [passed, total],
 # tokensIn, tokensOut, cost, items: [[label, value]]. The keys are the same as in Node, so one JSON file works in both.
@@ -4526,6 +4686,8 @@ def main():
         return _ask(args[1:])
     if args[:1] == ['make']:
         return _make(args[1:])
+    if args[:1] == ['agents']:
+        return _agents(args[1:])
     if args[:1] == ['receipt']:
         return _receipt(args[1:])
     if args[:1] == ['think']:

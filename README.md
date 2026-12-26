@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, an agent receipt, thinking that folds, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -28,7 +28,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [a subagent tree](#a-subagent-tree), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
 
 ## Watch them
 
@@ -659,6 +659,44 @@ python3 cli_kit.py blood
 ```
 
 The names are `pulse`, `drip`, `donor`, `stitch`, `vein`, and `vials`. They work by name wherever a bar does: `bar('vein', 0.4)`, `track(items, style='drip')`, and `tqdm(items, style='pulse')`. They are not in the Rust version yet.
+
+## A subagent tree
+
+<p align="center"><img src="previews/agents.gif" width="420" alt="A terminal running cli-kit agents: a tree titled Fix the checkout bug, where explore, fix, tests with its two children, and review each have a spinner, what they are doing, and a timer, and turn into green checks as they finish."></p>
+
+An agent and the agents it started, as a live tree. Each one has its own spinner, what it is doing, and its time.
+
+```sh
+cli-kit agents
+python3 cli_kit.py agents
+```
+
+```
+◉ Fix the checkout bug                 5s
+├─ ✔ explore     found the bug         2s
+├─ ✔ fix         1 file changed        2s
+├─ ◎ tests       running 12 tests      1s
+│  ├─ ● unit     running               0s
+│  └─ ◌ browser  running               0s
+└─ · review      waiting
+```
+
+In code, keep a tree on the screen and change it as the work moves:
+
+```js
+const { agentsLive } = require('cli-kit');
+const tree = agentsLive({ title: 'Fix the checkout bug' });
+tree.set([{ name: 'explore', state: 'run', detail: 'reading cart.js', seconds: 2 }]);
+tree.stop();
+```
+
+```python
+from cli_kit import agents_live
+with agents_live('Fix the checkout bug') as tree:
+    tree.set([{'name': 'explore', 'state': 'run', 'detail': 'reading cart.js', 'seconds': 2}])
+```
+
+An agent is a name, a state (`run`, `done`, `fail`, or `wait`), a detail, its seconds, and `children`, a list of the same. For the lines alone, `agents({ title, agents, seconds, ms })` gives them back in Node, and `agents(title, agents, seconds)` in Python.
 
 ## An agent receipt
 

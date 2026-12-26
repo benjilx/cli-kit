@@ -144,3 +144,12 @@ export function thinkLive(options?: { out?: NodeJS.WriteStream; lines?: number; 
 export interface ReceiptRun { title?: string; model?: string; date?: string; seconds?: number; turns?: number; tools?: number; files?: number; added?: number; removed?: number; tests?: [number, number]; tokensIn?: number; tokensOut?: number; costIn?: number; costOut?: number; cost?: number; items?: [string, string | number][]; color?: boolean }
 /** An agent receipt as lines of text: what a run took, printed as a paper receipt. */
 export function receipt(run?: ReceiptRun): string[];
+
+/** One agent in a subagent tree. state is 'run' (the default), 'done', 'fail', or 'wait'. */
+export interface TreeAgent { name: string; state?: 'run' | 'done' | 'fail' | 'wait'; detail?: string; seconds?: number; children?: TreeAgent[] }
+/** A subagent tree as lines of text: an agent and the agents it started, each with its spinner, what it is doing, and its time. ms moves the spinners. */
+export function agents(state?: { title?: string; agents?: TreeAgent[]; seconds?: number | null; state?: 'run' | 'done' | 'fail' | null; ms?: number; width?: number; column?: number; color?: boolean }): string[];
+/** A sample run, t seconds in. */
+export function agentsDemo(t: number): { title: string; seconds: number; column: number; agents: TreeAgent[] };
+/** A tree that stays on the screen and redraws as you change it. */
+export function agentsLive(options?: { title?: string; out?: NodeJS.WriteStream; width?: number }): { set(agents: TreeAgent[]): void; stop(): void };

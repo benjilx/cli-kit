@@ -25,9 +25,11 @@ export function borderEach<T>(items: Iterable<T>, fn: (item: T) => unknown, opti
 /** Puts text in the title of the terminal window or tab. With no text it gives the old title back. */
 export function title(text?: string, out?: NodeJS.WriteStream): void;
 /** Starts a spinner and gives back a function that stops it. */
-export function spin(name: Spinner, detail?: string): (said?: string, mark?: string) => void;
+/** A spinner of your own: the shape `cli-kit make` gives back, and the one ora and cli-spinners use. */
+export interface OwnSpinner { verb?: string; interval?: number; frames: string[] }
+export function spin(name: Spinner | OwnSpinner, detail?: string): (said?: string, mark?: string) => void;
 /** The frame a spinner shows after ms milliseconds. */
-export function frame(name: Spinner, ms: number): string;
+export function frame(name: Spinner | OwnSpinner, ms: number): string;
 export const spinners: Record<Spinner, { verb: string; interval: number; frames: string[] }>;
 /** The newest commits of a git project as a subway map: lines to print, or null when more than 8 branches run side by side. Throws outside a git project. */
 export function subway(count?: number, options?: { cwd?: string; color?: boolean; width?: number }): string[] | null;
@@ -107,3 +109,12 @@ export const TOYS: Record<Toy, (strip: unknown, p: number, f: number, h: number)
 export const BARS: Record<LoadingState, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red'][]>;
 export const ZOO: Record<Animal, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red' | 'green' | 'yellow' | 'blue'][]>;
 export const BLOOD: Record<BloodBar, (p: number, w: number, f: number, h: number) => [string, 0 | 1 | 'red'][]>;
+
+/** What the card for drawing a spinner shows: the frames, which frame and which cell you are on, the speed, and the word beside it. */
+export interface MakeState { frames?: string[]; at?: number; cell?: number; interval?: number; verb?: string; ms?: number; width?: number; color?: boolean }
+/** The card for drawing a spinner, as lines of text. */
+export function make(state?: MakeState): string[];
+/** One key press changes the drawing. */
+export function makePress<T extends MakeState>(state: T, key: string): T;
+/** Shows the card and waits while you draw. Gives back the spinner, or null if you left or there is nobody to ask. */
+export function makeRun(options?: { verb?: string; width?: number; frames?: string[] }): Promise<Required<OwnSpinner> | null>;

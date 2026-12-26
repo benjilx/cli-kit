@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -779,7 +779,8 @@ def bar(name, progress, width=26, tick=None, after=0, color=True):
 
 
 class spin:
-    """A spinner that runs until the block ends:  with spin('searching', 'the docs'): ..."""
+    """A spinner that runs until the block ends:  with spin('searching', 'the docs'): ...
+    One you drew with cli-kit make works too:  with spin({'verb': 'Brewing', 'interval': 100, 'frames': ['●  ', ' ● ', '  ●']}): ..."""
 
     def __init__(self, name, detail='', done='Done', out=None):
         # a name, or one of your own: {'verb', 'interval', 'frames'}
@@ -3367,6 +3368,129 @@ def _ask(args):
 
 
 # ---------------------------------------------------------------------------
+# Make your own spinner: draw it frame by frame, watch it move while you do, and get the code back.
+# What you get works with spin() here, and with ora and cli-spinners, which use the same shape.
+
+_MAKE_SET = list(' ·•●○◉◌◐◓◑◒■□▪▫◆◇▲△▶▷▼▽◀◁★☆←↑→↓█▌▐▀▄▁▃▅▇░▒▓─│╱╲+×✔✖')
+_MAKE_START = ['●   ', ' ●  ', '  ● ', '   ●']
+_MAKE_SPEEDS = [50, 80, 100, 125, 200, 250, 400, 500, 1000]
+_MAKE_HELP = ('← → move · ↑ ↓ browse · or type', 'tab next frame · ^N add · ^X remove', '^F faster · ^S slower · enter done')
+_UI_CODE['cursor'] = ('\x1b[7m', '\x1b[27m')
+
+
+def _make_pieces(frames=None, at=0, cell=0, interval=100, verb='Loading', ms=0, width=41):
+    frames = frames or _MAKE_START
+    W = max(41, int(width))
+    inner, n, w, rows = W - 2, len(frames), len(frames[0]), []
+
+    def line(parts):
+        used = sum(len(p[0]) for p in parts)
+        return [('│ ', 1)] + parts + [(' ' * max(0, inner - 1 - used) + '│', 1)]
+    rows.append([('╭─ ', 1), ('Make a spinner', 0), (' ' + '─' * (inner - 17) + '╮', 1)])
+    rows.append(line([]))
+    speed = '{} ms'.format(interval)
+    word = verb[:min(len(verb), inner - w - len(speed) - 6)]
+    rows.append(line([(frames[int(ms // interval) % n], 0), ('  ' + word, 0), (' ' * (inner - 1 - w - 2 - len(word) - len(speed) - 1) + speed, 1)]))
+    rows.append(line([]))
+    first = max(0, min(n - 6, at - 4))
+    for i in range(first, first + 6):
+        if i >= n:
+            rows.append(line([]))
+            continue
+        f, num = frames[i], str(i + 1).rjust(2)
+        if i == at:
+            rows.append(line([('❯ ', 'green'), (num + ' ', 0), ('[', 1), (f[:cell], 0), (f[cell], 'cursor'), (f[cell + 1:], 0), (']', 1)]))
+        else:
+            rows.append(line([('  ' + num + ' [', 1), (f, 1), (']', 1)]))
+    rows.append(line([]))
+    for text in _MAKE_HELP:
+        rows.append(line([(text, 1)]))
+    rows.append([('╰' + '─' * inner + '╯', 1)])
+    return [[p for p in row if p[0] != ''] for row in rows]
+
+
+def make(frames=None, at=0, cell=0, interval=100, verb='Loading', ms=0, width=41, color=True):
+    """The card for drawing a spinner, as lines of text: the frames, which one and which cell you are on, and the spinner moving on top."""
+    return _ui_paint(_make_pieces(frames, at, cell, interval, verb, ms, width), color)
+
+
+def make_press(frames, at, cell, interval, key):
+    """One key press changes the drawing: gives back the new (frames, at, cell, interval)."""
+    frames, w = list(frames), len(frames[0])
+
+    def put(ch):
+        frames[at] = frames[at][:cell] + ch + frames[at][cell + 1:]
+    if key in ('\x1b[D', '\x1bOD'):
+        cell = max(0, cell - 1)
+    elif key in ('\x1b[C', '\x1bOC'):
+        cell = min(w - 1, cell + 1)
+    elif key in ('\x1b[A', '\x1bOA', '\x1b[B', '\x1bOB'):
+        ch = frames[at][cell]
+        i = _MAKE_SET.index(ch) if ch in _MAKE_SET else 0
+        put(_MAKE_SET[(i + (1 if key.endswith('A') else -1)) % len(_MAKE_SET)])
+    elif key == '\t':
+        at = (at + 1) % len(frames)
+    elif key == '\x1b[Z':
+        at = (at - 1) % len(frames)
+    elif key == '\x0e':
+        frames.insert(at + 1, frames[at])
+        at += 1
+    elif key == '\x18':
+        if len(frames) > 1:
+            del frames[at]
+            at = min(at, len(frames) - 1)
+    elif key in ('\x06', '\x13'):
+        i = _MAKE_SPEEDS.index(interval) if interval in _MAKE_SPEEDS else 2
+        interval = _MAKE_SPEEDS[max(0, min(len(_MAKE_SPEEDS) - 1, i + (-1 if key == '\x06' else 1)))]
+    elif key in ('\x7f', '\b'):
+        cell = max(0, cell - 1)
+        put(' ')
+    elif key and key[0] != '\x1b' and key >= ' ' and len(key) == 1:
+        put(key)
+        cell = min(w - 1, cell + 1)
+    return frames, at, cell, interval
+
+
+def make_run(verb='Loading', width=4, frames=None):
+    """Shows the card and waits while you draw. Gives back {'verb', 'interval', 'frames'}, or None if you left or there is nobody to ask."""
+    import select
+    w = max(1, min(12, int(width or 4)))
+    try:
+        t = _Terminal()
+    except (OSError, ImportError):
+        return None
+    frames = [f[:w].ljust(w) for f in (frames or (_MAKE_START if w == 4 else ['●' + ' ' * (w - 1)]))]
+    color, at, cell, interval, made, t0 = not os.environ.get('NO_COLOR'), 0, 0, 100, None, time.time()
+    try:
+        t.write('\x1b[?25l')
+        while True:
+            t.draw(make(frames, at, cell, interval, verb, (time.time() - t0) * 1000, 41, color))
+            if not select.select([t.fd], [], [], .05)[0]:
+                continue
+            k = t.key()
+            if k in ('\r', '\n'):
+                made = {'verb': verb, 'interval': interval, 'frames': frames}
+                break
+            if k in ('\x1b', '\x03'):
+                break
+            frames, at, cell, interval = make_press(frames, at, cell, interval, k)
+    finally:
+        t.close()
+    return made
+
+
+def _make(args):
+    import json
+    words = [a for a in args if not a.isdigit()]
+    sizes = [int(a) for a in args if a.isdigit()]
+    made = make_run(words[0] if words else 'Loading', sizes[0] if sizes else 4)
+    if made is None:
+        return 130
+    print('{{\n  "interval": {},\n  "frames": {}\n}}'.format(made['interval'], json.dumps(made['frames'], ensure_ascii=False, separators=(',', ':'))))
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Twelve Christmas loaders, drawn in color with half blocks: each is 17 characters wide and 9 lines tall, and loops every 6 seconds.
 
 XMAS = ['tree', 'cane', 'globe', 'deer', 'wreath', 'snowman', 'stocking', 'flake', 'cookie', 'chimney', 'gift', 'fire']
@@ -3816,6 +3940,8 @@ def main():
         return _steps(args[1:])
     if args[:1] == ['ask']:
         return _ask(args[1:])
+    if args[:1] == ['make']:
+        return _make(args[1:])
     if args[:1] == ['allow']:
         return _allow(args[1:])
     if args[:1] == ['meter']:

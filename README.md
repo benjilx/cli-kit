@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, and six loaders in blood red. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), and [six loaders in blood red](#six-loaders-in-blood-red).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), and [make your own spinner](#make-your-own-spinner).
 
 ## Watch them
 
@@ -658,6 +658,29 @@ python3 cli_kit.py blood
 ```
 
 The names are `pulse`, `drip`, `donor`, `stitch`, `vein`, and `vials`. They work by name wherever a bar does: `bar('vein', 0.4)`, `track(items, style='drip')`, and `tqdm(items, style='pulse')`. They are not in the Rust version yet.
+
+## Make your own spinner
+
+Draw the frames in the terminal and get the spinner back as JSON.
+
+<p align="center"><img src="previews/make.png" width="420" alt="A terminal running cli-kit make: a card with a live spinner at the top, its frames listed under it with one being edited, and the keys at the bottom"></p>
+
+```sh
+cli-kit make
+cli-kit make > mine.json
+python3 cli_kit.py make
+```
+
+The arrows move along a frame, up and down browse 51 characters (dots, circles, squares, triangles, diamonds, stars, arrows, blocks, and lines), and any key you type lands in the cell. Tab goes to the next frame, Ctrl-N adds one, Ctrl-X removes one, Ctrl-F and Ctrl-S make it faster and slower, and Enter prints it:
+
+```json
+{
+  "interval": 80,
+  "frames": ["●   ", " ●  ", "  ● ", "   ●"]
+}
+```
+
+Then use it like any other. In Node, `spin({ verb: 'Brewing', interval: 80, frames })`, and in Python, `spin({'verb': 'Brewing', 'interval': 80, 'frames': frames})`.
 
 ## git log as a subway map
 

@@ -25,6 +25,7 @@
 // cli-kit steps "npm install" "npm test"   run commands as a checklist; only a failure shows its output
 // cli-kit allow git push origin main     a permission card: Allow once, Always allow, or No
 // cli-kit ask "Which one?" "A" "B"        a question card: pick a choice, or type something else
+// cli-kit make                           draw your own spinner frame by frame, and get the code back
 // cli-kit meter                          a usage meter for agents: how much of the plan is used, in big digits
 // cli-kit meter --cost                   the same meter in dollars
 // your-log | cli-kit compact "summary"    presses the lines you piped in into one
@@ -52,6 +53,7 @@ if (name === 'christmas' || name === 'xmas') return void require('./christmas.js
 if (name === 'pick') return void require('./pick.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'steps') return void require('./steps.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'ask') return void require('./ask.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'make') return void require('./make.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'allow') return void require('./allow.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'meter') return void require('./meter.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'compact') return void require('./compact.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

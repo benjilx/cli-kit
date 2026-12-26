@@ -663,7 +663,7 @@ The names are `pulse`, `drip`, `donor`, `stitch`, `vein`, and `vials`. They work
 
 Draw the frames in the terminal and get the spinner back as JSON.
 
-<p align="center"><img src="previews/make.png" width="420" alt="A terminal running cli-kit make: a card with a live spinner at the top, its frames listed under it with one being edited, and the keys at the bottom"></p>
+<p align="center"><img src="previews/make.gif" width="420" alt="A terminal running cli-kit make: the up arrow browses characters on each frame, so a dot becomes a square, a triangle, and a diamond as it moves, then Enter prints the spinner as JSON"></p>
 
 ```sh
 cli-kit make
@@ -671,12 +671,12 @@ cli-kit make > mine.json
 python3 cli_kit.py make
 ```
 
-The arrows move along a frame, up and down browse 51 characters (dots, circles, squares, triangles, diamonds, stars, arrows, blocks, and lines), and any key you type lands in the cell. Tab goes to the next frame, Ctrl-N adds one, Ctrl-X removes one, Ctrl-F and Ctrl-S make it faster and slower, and Enter prints it:
+The arrows move along a frame, up and down browse 51 characters (dots, circles, squares, triangles, diamonds, stars, arrows, blocks, and lines), and any key you type lands in the cell. Every cell of every frame can hold a different one, so one spinner can mix shapes. Tab goes to the next frame, Ctrl-N adds one, Ctrl-X removes one, Ctrl-F and Ctrl-S make it faster and slower, and Enter prints it:
 
 ```json
 {
   "interval": 80,
-  "frames": ["●   ", " ●  ", "  ● ", "   ●"]
+  "frames": ["●   ", " ■  ", "  ▲ ", "   ◆"]
 }
 ```
 

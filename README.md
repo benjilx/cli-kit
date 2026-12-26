@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a departure board, parallel bars, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -28,7 +28,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [a subagent tree](#a-subagent-tree), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [a departure board](#a-departure-board), [parallel bars](#parallel-bars), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [a subagent tree](#a-subagent-tree), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [a waterfall](#a-waterfall), [a departure board](#a-departure-board), [parallel bars](#parallel-bars), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
 
 ## Watch them
 
@@ -772,6 +772,36 @@ with think_live() as thinking:
 ```
 
 For the lines alone, `think({ text, shown, seconds, fold })` gives them back in Node, and `think(text, shown, seconds, fold)` in Python. `shown` is how many characters have arrived, and `fold` goes from 0, open, to 1, the one line.
+
+## A waterfall
+
+<p align="center"><img src="previews/waterfall.gif" width="420" alt="A terminal running cli-kit falls with three commands: npm ci, npm run build, and npm test. Each is a blue river as long as the time it took. When one ends, the water falls two rows down to the next, and at the end it lands in a pool across the bottom."></p>
+
+Run commands one after another, drawn as water. Each step is a river as long as the time it took. When it ends, the water falls to the next step, so the long river is the slow step. When every step has passed, it lands in a pool.
+
+```sh
+cli-kit waterfall "npm ci" "npm run build" "npm test"
+cli-kit falls --show "npm ci" "npm test"
+python3 cli_kit.py waterfall "pip install -r requirements.txt" "pytest"
+```
+
+```
+✔ npm ci        ▂▃▄▃▂                1.8s
+                   ▓▒
+                   ██
+✔ npm run build     ▆▁▂▃▄▃▂▁▂        2.6s
+                           ▓▒
+                           ██
+◉ npm test                  ▆▃▄▃       1s
+
+
+
+2 of 3 done  5s
+```
+
+It stops at the first step that fails. That river turns red, the steps after it stay dim, you get what the failed step printed, and its exit code is passed on. Add `--show` to get what every step printed. `cli-kit falls` is the same command, shorter to type.
+
+For the lines alone, `waterfall({ steps, now })` gives them back in Node, and `waterfall(steps, now)` in Python. A step is its name, when it started and ended in seconds, and its state. `waterfallRun` and `waterfall_run` run commands from code.
 
 ## A departure board
 

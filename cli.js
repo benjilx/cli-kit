@@ -30,6 +30,7 @@
 // cli-kit receipt                        an agent receipt: what a run took, printed as a paper receipt
 // cli-kit think                          an agent's thinking streams in, then folds into one line
 // cli-kit parallel "npm test" "npm run lint"   runs every command at once, with a row for each (with no commands: a sample of several progress bars at once)
+// cli-kit waterfall "npm ci" "npm test"     runs the commands one after another, drawn as water falling from step to step (cli-kit falls is the same; with no commands: a sample)
 // cli-kit board "npm test" "npm run lint"      runs every command at once on a split-flap departure board (with no commands: a sample)
 // cli-kit aquarium npm test              fish swim while a slow command runs, and scatter when it ends (cli-kit fish is the same)
 // cli-kit make                           draw your own spinner frame by frame, and get the code back
@@ -64,6 +65,7 @@ if (name === 'statusline') process.exit(require('./statusline.js').main(process.
 if (name === 'agents') return void require('./agents.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'receipt') return void require('./receipt.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'think') return void require('./think.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'waterfall' || name === 'falls') return void require('./waterfall.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'board') return void require('./board.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'parallel') return void require('./parallel.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'aquarium' || name === 'fish') return void require('./aquarium.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

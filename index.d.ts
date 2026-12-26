@@ -181,3 +181,14 @@ export function boardLive(options?: { out?: NodeJS.WriteStream; width?: number }
 export function boardRun(cmds: string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; always?: boolean; width?: number }): Promise<{ code: number; results: { cmd: string; code: number; seconds: number; output: string }[] }>;
 /** Reads a line like "api: building" as a row's name and its status, or null when it is not one. */
 export function boardLine(line: string): [string, string] | null;
+
+/** One step of the waterfall. start and end are seconds since the first step began, and end is left out while it runs. note is the words at the end of its row. */
+export interface WaterfallStep { name: string; start?: number; end?: number; state?: 'run' | 'done' | 'fail' | 'wait'; note?: string }
+/** Steps that run one after another, drawn as water: each is a river as long as the time it took, and the water falls from one to the next. */
+export function waterfall(state?: { steps?: WaterfallStep[]; now?: number; width?: number; color?: boolean }): string[];
+/** The sample waterfall at time t. */
+export function waterfallDemo(t: number): { steps: WaterfallStep[]; now: number };
+/** How long the pool at the bottom takes to fill once the last step is done, in seconds. */
+export function waterfallSettle(width?: number): number;
+/** Runs the commands one after another, and stops at the first one that fails. */
+export function waterfallRun(cmds: string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; always?: boolean; width?: number }): Promise<{ code: number; results: { cmd: string; code: number | null; seconds: number; output: string }[] }>;

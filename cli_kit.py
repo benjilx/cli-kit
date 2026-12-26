@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4604,6 +4604,243 @@ def _board(args):
 
 
 # ---------------------------------------------------------------------------
+# A waterfall: steps that run one after another, drawn as water
+# ---------------------------------------------------------------------------
+# python3 cli_kit.py waterfall "pip install -r requirements.txt" "pytest"     runs them in order, and stops at the first one that fails
+# python3 cli_kit.py waterfall --show "make" "make test"                      prints what each one printed, too
+# python3 cli_kit.py waterfall                  a sample
+# In code: print('\n'.join(waterfall(steps, now)))
+#
+# Each step is a river as long as the time it took, and when it ends the water falls to the next one.
+# A step is {'name', 'start', 'end', 'state', 'note'}. start and end are seconds since the first step began, and end is left out while it runs.
+# state is 'run', 'done', 'fail', or 'wait'. note is the words at the end of its row: left out, it is the time the step took.
+
+_WF_FRAMES, _WF_RIVER, _WF_FALL, _WF_SPLASH = ['◌', '○', '◎', '◉', '●', '◉', '◎', '○'], '▁▂▃▄▃▂', ['█', '▓', '█', '▒'], ['▆', '▅']
+_WF_NAMEW, _WF_NOTE, _WF_FALLS, _WF_DROP, _WF_MINSPAN, _WF_HEAD, _WF_POOL, _WF_POND = 13, 6, 2, .07, 6, .92, 40, '▁▂▃▂'
+# the blue of each piece of water: the crest of a wave and the thin part of a fall are the palest
+_WF_BLUE = {'▁': 'a', '▂': 'a', '▃': 'b', '▄': 'c', '█': 'a', '▓': 'b', '▒': 'c'}
+_WF_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'green': ('\x1b[32m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m'), 'a': ('\x1b[38;5;39m', '\x1b[39m'), 'b': ('\x1b[38;5;45m', '\x1b[39m'), 'c': ('\x1b[38;5;123m', '\x1b[39m')}
+# three steps of a build, one after another: how long each takes
+_WF_DEMO, _WF_END = [('install', 1.8), ('build', 2.6), ('test', 2.0)], 6.4
+
+
+def _wf_cut(s, w):
+    return s if len(s) <= w else s[:max(0, w - 1)] + '…'
+
+
+def _wf_took(s):
+    s = max(0, int(math.floor(s)))
+    return '{}s'.format(s) if s < 60 else '{}m {:02d}s'.format(s // 60, s % 60)
+
+
+def _wf_num(v):
+    try:
+        return float(v) if v is not None else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _wf_layout(steps, now, width):
+    """Where the picture stands: how wide the chart is, how many seconds it spans, and the last moment anything ran."""
+    W = max(28, int(math.floor(width)))
+    CH = W - 2 - _WF_NAMEW - 1 - _WF_NOTE
+    ends = [_wf_num(s.get('end')) for s in steps if s.get('state') in ('done', 'fail')]
+    over = len(steps) > 0 and all(s.get('state') in ('done', 'fail', 'wait') for s in steps) and len(ends) > 0
+    last = max(ends) if ends else 0
+    T = last if over else max(0, now)
+    return {'W': W, 'CH': CH, 'over': over, 'last': last, 'T': T, 'span': max(_WF_MINSPAN, T / _WF_HEAD)}
+
+
+def _waterfall_pieces(steps=(), now=0, width=41):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'green' and 'red' are colors, and 'a', 'b', and 'c' are three blues of water."""
+    steps, now = list(steps), max(0, _wf_num(now))
+    L = _wf_layout(steps, now, width)
+    W, CH, LEFT, rows = L['W'], L['CH'], 2 + _WF_NAMEW + 1, []
+    tick = lambda n: int(math.floor(now * n + 1e-9))
+
+    def pack(cells):
+        out = []
+        for ch, tone in cells:
+            if out and out[-1][1] == tone:
+                out[-1][0] += ch
+            else:
+                out.append([ch, tone])
+        return [tuple(p) for p in out]
+    blank = lambda: [[' ', 0] for _ in range(W)]
+    all_done = len(steps) > 0 and all(s.get('state') == 'done' for s in steps)
+    land, land_at = None, 0
+    for i, step in enumerate(steps):
+        state, line = step.get('state') or 'run', blank()
+        flowing = state in ('run', 'done', 'fail')
+        line[0] = ['✔', 'green'] if state == 'done' else ['✖', 'red'] if state == 'fail' else ['·', 1] if state == 'wait' else [_WF_FRAMES[tick(1000 / 120) % len(_WF_FRAMES)], 0]
+        for k, ch in enumerate(_wf_cut(str(step.get('name')), _WF_NAMEW)):
+            line[2 + k] = [ch, 1 if state == 'wait' else 0]
+        start = _wf_num(step.get('start'))
+        end = L['T'] if state == 'run' else _wf_num(step.get('end'))
+        if step.get('note') is not None:
+            note = str(step.get('note'))
+        else:
+            note = '' if state == 'wait' else _wf_took(end - start) if state == 'run' else '{:.1f}s'.format(math.floor((end - start) * 10 + .5) / 10)
+        note = _wf_cut(note, _WF_NOTE)
+        for k, ch in enumerate(note):
+            line[W - len(note) + k] = [ch, 1]
+        a, b = 0, -1
+        if flowing:
+            a = min(CH - 1, int(math.floor(start / L['span'] * CH)))
+            b = max(a, min(CH - 1, int(math.ceil(end / L['span'] * CH)) - 1))
+            for c in range(a, b + 1):
+                p = (c - tick(9)) % len(_WF_RIVER)
+                line[LEFT + c] = [_WF_RIVER[p], 'red' if state == 'fail' else _WF_BLUE[_WF_RIVER[p]]]
+            # the water stands taller where it lands from the step above, and the front of a river that is still running is pale
+            if state != 'fail' and i > 0 and b > a:
+                line[LEFT + a] = [_WF_SPLASH[tick(4) % len(_WF_SPLASH)], 'c']
+            if state == 'run':
+                line[LEFT + b] = ['▄', 'c']
+        rows.append(pack(line))
+        # the fall under a finished step: it drops a row at a time, and it is always the same height, so nothing below it moves
+        for k in range(_WF_FALLS):
+            fall = blank()
+            if state == 'done' and now >= end + k * _WF_DROP:
+                # two cells wide where the river is, so it reads as water and not as a line
+                for c in range(max(a, b - 1), b + 1):
+                    f = (tick(12) - k + (b - c) * 2) % len(_WF_FALL)
+                    fall[LEFT + c] = [_WF_FALL[f], _WF_BLUE[_WF_FALL[f]]]
+            rows.append(pack(fall))
+        if state == 'done' and i == len(steps) - 1:
+            land, land_at = LEFT + b, end + _WF_FALLS * _WF_DROP
+    # the pool at the bottom: it spreads from where the last fall lands, once every step is done
+    pool = blank()
+    if all_done and land is not None and now >= land_at:
+        r = int(math.floor((now - land_at) * _WF_POOL))
+        for c in range(max(0, land - r), min(W - 1, land + r) + 1):
+            p = (c + tick(5)) % len(_WF_POND)
+            pool[c] = [_WF_POND[p], _WF_BLUE[_WF_POND[p]]]
+    rows.append(pack(pool))
+    done, failed = len([s for s in steps if s.get('state') == 'done']), len([s for s in steps if s.get('state') == 'fail'])
+    rows += [[('', 0)], [(_wf_cut('{} of {} done{}  {}'.format(done, len(steps), ', {} failed'.format(failed) if failed else '', _wf_took(L['T'])), W), 1)]]
+    return rows
+
+
+def waterfall(steps=(), now=0, width=41, color=True):
+    """The picture as lines of text, ready to print."""
+    return [''.join(s if not color or not tone else _WF_CODE[tone][0] + s + _WF_CODE[tone][1] for s, tone in row).rstrip(' ') for row in _waterfall_pieces(steps, now, width)]
+
+
+def waterfall_settle(width=41):
+    """How long the pool takes to reach both sides once the last step is done, in seconds."""
+    return _WF_FALLS * _WF_DROP + max(28, int(math.floor(width))) / _WF_POOL
+
+
+def waterfall_demo(t):
+    """The sample t seconds in: what to hand to waterfall()."""
+    at, steps = 0, []
+    for name, dur in _WF_DEMO:
+        start = at
+        at += dur
+        steps.append({'name': name, 'start': start, 'end': at, 'state': 'done'} if t >= at else {'name': name, 'start': start, 'state': 'run'} if t >= start else {'name': name, 'state': 'wait'})
+    return {'steps': steps, 'now': t}
+
+
+def waterfall_run(cmds, out=None, show=None, always=False, width=None):
+    """Runs the commands one after another, and stops at the first one that fails. Gives back {'code', 'results'}, where a result is {'cmd', 'code', 'seconds', 'output'}."""
+    import shutil
+    out, show, cmds = out or sys.stderr, show or sys.stdout, list(cmds)
+    tty, t0, drawn = out.isatty(), time.time(), [0]
+    color, w = tty and not os.environ.get('NO_COLOR'), width or min(41, (shutil.get_terminal_size().columns or 80) - 1)
+    steps = [{'name': c, 'state': 'wait'} for c in cmds]
+    results = [{'cmd': c, 'code': None, 'seconds': 0, 'output': ''} for c in cmds]
+    now = lambda: time.time() - t0
+
+    def draw():
+        lines = waterfall(steps, now(), w, color)
+        out.write(('\x1b[{}A'.format(drawn[0]) if drawn[0] else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n\x1b[J')
+        out.flush()
+        drawn[0] = len(lines)
+
+    def work():
+        for i, cmd in enumerate(cmds):
+            r, step = results[i], steps[i]
+            step['start'] = now()
+            step['state'] = 'run'
+            try:
+                done = subprocess.run(cmd, shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                r['output'], code = done.stdout.decode('utf-8', 'replace'), done.returncode
+            except OSError as e:
+                r['output'], code = 'could not run it: {}\n'.format(e), 127
+            step['end'] = now()
+            r['seconds'], r['code'] = step['end'] - step['start'], code
+            if code:
+                step['note'] = 'exit {}'.format(code)
+                step['state'] = 'fail'
+                return
+            step['state'] = 'done'
+    thread = threading.Thread(target=work, daemon=True)
+    if tty:
+        out.write('\x1b[?25l')
+    try:
+        thread.start()
+        while thread.is_alive():
+            if tty:
+                draw()
+            time.sleep(.05)
+        # the pool gets its moment when everything passed
+        if tty and steps and all(s['state'] == 'done' for s in steps):
+            until = time.time() + waterfall_settle(w)
+            while time.time() < until:
+                draw()
+                time.sleep(.05)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if tty:
+            draw()
+            out.write('\x1b[?25h')
+        else:
+            out.write('\n'.join(waterfall(steps, now() + 99, w, False)) + '\n')
+        out.flush()
+    for r in results:
+        if r['output'] and (r['code'] or always):
+            head = '── ' + r['cmd'] + ' '
+            show.write(('\x1b[2m' + head + '\x1b[22m' if show.isatty() and not os.environ.get('NO_COLOR') else head) + '\n' + (r['output'] if r['output'].endswith('\n') else r['output'] + '\n'))
+    show.flush()
+    bad = [r['code'] for r in results if r['code']]
+    return {'code': bad[0] if bad else 0, 'results': results}
+
+
+def _waterfall(args):
+    import shutil
+    always = args[:1] == ['--show']
+    if always:
+        args = args[1:]
+    if args:
+        return waterfall_run(args, always=always)['code']
+    out = sys.stdout
+    width = min(41, (shutil.get_terminal_size().columns or 80) - 1)
+    end = _WF_END + waterfall_settle(width)
+    if not out.isatty():
+        print('\n'.join(waterfall(waterfall_demo(end + 99)['steps'], end + 99, width, False)))
+        return 0
+    color, t0, drawn = not os.environ.get('NO_COLOR'), time.time(), 0
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            t = min(end, time.time() - t0)
+            lines = waterfall(waterfall_demo(t)['steps'], t, width, color)
+            out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+            out.flush()
+            drawn = len(lines)
+            if t >= end:
+                break
+            time.sleep(.05)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # A status line for coding agents: a spinner, the model, how much of your plan is used and when it resets, and how full the context is.
 # Works where the agent runs a command for its status line and hands it JSON: Claude Code, Grok Build, and the Antigravity CLI.
 
@@ -5188,6 +5425,8 @@ def main():
         return _receipt(args[1:])
     if args[:1] == ['think']:
         return _think(args[1:])
+    if args[:1] in (['waterfall'], ['falls']):
+        return _waterfall(args[1:])
     if args[:1] == ['board']:
         return _board(args[1:])
     if args[:1] == ['parallel']:

@@ -680,7 +680,7 @@ python3 cli_kit.py statusline --setup
 
 It works where the agent runs a command for its status line and hands it JSON: Claude Code, Grok Build, and the Antigravity CLI. It shows only what the agent sends, so with no plan numbers there is no meter and the cost shows in its place. In a narrow window the least needed parts drop off first. Pick another spinner by name: `cli-kit statusline streaming`.
 
-Good to know: the spinner moves one step each time the agent asks for the line again, which is once a second at best. It is checked in a running Claude Code. For Grok Build and the Antigravity CLI it is built from their documented fields and tested on sample data. Codex takes a status line only through its experimental provider, OpenCode through a plugin, and T3 Code not at all, so they are not here yet.
+Good to know: the spinner moves one step each time the agent asks for the line again, which is once a second at best. It is checked in a running Claude Code, Grok Build, and Antigravity CLI. Grok Build sends no plan numbers, so there the line is the model and the context. Codex takes a status line only through its experimental provider, OpenCode through a plugin, and T3 Code not at all, so they are not here yet.
 
 In code, `statusline(data)` gives the line back, in Node (`const { statusline } = require('cli-kit')`) and in Python (`from cli_kit import statusline`).
 

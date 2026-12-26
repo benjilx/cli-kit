@@ -2,7 +2,7 @@
   "name": "cli-kit",
   "version": "1.29.0",
   "private": true,
-  "description": "UI and UX assets for the terminal, made only of typed characters: loading states, progress bars, spinners, text effects, and more",
+  "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects",
   "type": "commonjs",
   "main": "index.js",
   "license": "MIT",

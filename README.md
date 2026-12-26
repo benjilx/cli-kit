@@ -2,7 +2,7 @@
 
 <p align="center"><img src="previews/cli-kit.webp" width="560" alt="All 24 loading states and 23 agent spinners moving in one Terminal window"></p>
 
-UI and UX assets for the terminal.
+UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
 44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 

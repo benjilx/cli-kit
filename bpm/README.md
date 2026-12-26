@@ -2,7 +2,7 @@
 
 The big ping monitor: ping as a heart monitor, written in [Blood](https://github.com/anomalyco/blood) and drawn in red. Every reply is a beat, the big number is the latest reply time, and a ping that gets no reply is a flat line.
 
-<p align="center"><img src="../previews/bpm.png" width="420" alt="A terminal running bpm: a red heartbeat trace, one beat per ping reply, with the reply time in big red numbers, and a lost ping drawn as a flat line"></p>
+<p align="center"><img src="../previews/bpm.gif" width="420" alt="A terminal running bpm: a red heartbeat trace, one beat per ping reply, with the reply time in big red numbers, and a lost ping drawn as a flat line"></p>
 
 It is the same picture as [`cli-kit monitor`](../README.md#ping-as-a-heart-monitor), frame for frame, in one color. The name is Felipe Coury's idea.
 

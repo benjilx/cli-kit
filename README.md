@@ -16,6 +16,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 <img src="previews/spinners-1.gif" width="49%" alt="Agent spinners: thinking, searching, reading, writing, installing, compiling, running tests, retrying, thinking deeper, waiting for you, deploying, and done">
 <img src="previews/spinners-2.gif" width="49%" alt="Agent spinners: planning, random selection, streaming, spinning up, undoing, handing off, compacting, reviewing, connecting, finding the bug, rate limited, and done">
 </p>
+<p align="center"><img src="previews/spinners-3.gif" width="49%" alt="Eleven more agent spinners: delegating, calling tools, asking to run, clicking, remembering, fixing conflicts, sleeping, spending, going in circles, double-checking, and listening"></p>
 
 <p align="center"><img src="previews/zoo.gif" width="560" alt="Ten animal loading states: bunny, worm, frog, lizard, spider, ducks, snail, bat, mouse, and crab"></p>
 
@@ -648,7 +649,7 @@ For the picture alone, `xmas('gift', seconds)` gives the 9 lines back in both. T
 
 A pulse, a drip, a blood bag, a row of stitches, a vein, and a rack of vials. One line each, in one color. They go with [bpm](bpm), the heart monitor written in Blood.
 
-<p align="center"><img src="previews/blood.png" width="420" alt="A terminal running cli-kit blood: six red loading states, a pulse, a drip, a donor bag, stitches, a vein, and vials, each with its percent"></p>
+<p align="center"><img src="previews/blood.gif" width="420" alt="A terminal running cli-kit blood: six red loading states, a pulse, a drip, a donor bag, stitches, a vein, and vials, each with its percent"></p>
 
 ```sh
 cli-kit blood
@@ -663,7 +664,7 @@ The names are `pulse`, `drip`, `donor`, `stitch`, `vein`, and `vials`. They work
 
 One line under your agent's prompt: a spinner, the model, how much of your plan is used and when it resets, and how full the context is. The meter is green, yellow past 50%, and red past 80%.
 
-<p align="center"><img src="previews/statusline.png" width="420" alt="A terminal running an agent with the cli-kit status line under the prompt: a spinner, the model name, a red meter at 81% of the plan, and context at 33%"></p>
+<p align="center"><img src="previews/statusline.gif" width="420" alt="A terminal running an agent with the cli-kit status line under the prompt: a spinner, the model name, a red meter at 81% of the plan, and context at 33%"></p>
 
 ```sh
 cli-kit statusline --setup

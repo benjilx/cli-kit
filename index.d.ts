@@ -35,6 +35,19 @@ export function waves(progress: number, options?: { tick?: number; after?: numbe
 export function monitor(beats: Array<number | null>, t: number, options?: { host?: string; first?: number; color?: boolean }): string[];
 /** git push, but it's a rocket launch: 16 lines of text. t = seconds since the engines lit (below 0: engines off); liftoff = the second it leaves the pad, or null while it waits. */
 export function push(t: number, liftoff?: number | null, options?: { color?: boolean }): string[];
+/** The names of the six charts. */
+export const CHARTS: Array<'line' | 'columns' | 'candles' | 'heat' | 'bars' | 'ring'>;
+/** A chart in typed characters: `height` lines of text. low and high are the bottom and the top; leave them out and they come from your numbers. */
+export function chart(kind: 'line' | 'columns', data: number[], options?: ChartOptions): string[];
+/** Candles: one [open, high, low, close] each. */
+export function chart(kind: 'candles', data: Array<[number, number, number, number]>, options?: ChartOptions): string[];
+/** A heat map: one list of numbers per row. */
+export function chart(kind: 'heat', data: number[][], options?: ChartOptions): string[];
+/** Bars that lie down: one [name, number] per line. */
+export function chart(kind: 'bars', data: Array<[string, number]>, options?: ChartOptions): string[];
+/** A ring, filled from 0 to 1. */
+export function chart(kind: 'ring', data: number, options?: ChartOptions): string[];
+export interface ChartOptions { width?: number; height?: number; low?: number; high?: number; color?: boolean }
 /** Pick one, as a picture: the list with the chosen row marked. */
 export function pick(state?: { items?: string[]; at?: number; query?: string; title?: string; height?: number; width?: number; color?: boolean }): string[];
 /** Shows the list on the terminal and waits. Gives back the chosen item, or null if you left. */

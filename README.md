@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal, made only of typed characters.
 
-44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, and 12 Christmas loaders. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 23 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, and 12 Christmas loaders. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -27,7 +27,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), and [12 Christmas loaders](#12-christmas-loaders).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [23 agent spinners](#23-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), and [12 Christmas loaders](#12-christmas-loaders).
 
 ## Watch them
 
@@ -365,6 +365,38 @@ Anything after `push` goes to `git push` as it is. `--demo` plays the launch fro
 For the picture alone, `push(t, liftoff)` gives the 16 lines back, in Python (`from cli_kit import push`) and in Node (`const { push } = require('cli-kit')`). `t` is the seconds since the engines lit, and `liftoff` is the second it leaves the pad, or `None` or `null` while it is still waiting.
 
 Good to know: if the push fails, the engines go out, the rocket stays on the pad, and you get git's own message and exit code. If everything is already up to date, nothing launches. Piped into a file, or in a window under 44 characters wide, it is the plain `git push`. It is not in the Rust version.
+
+## Charts
+
+Six charts: a line, columns, candles, a heat map, bars, and a ring. With no numbers it plays the six from the video. With your own, it draws them.
+
+<p align="center"><img src="previews/charts.gif" width="420" alt="A terminal running cli-kit charts: a line of dots, columns, candles, a heat map, bars for the days of the week, and a ring, all six moving"></p>
+
+```
+cli-kit charts
+seq 1 20 | cli-kit charts line
+cli-kit charts columns 3 9 4 7
+cli-kit charts bars "mon 6" "tue 9" "wed 4"
+cli-kit charts ring 65%
+python3 cli_kit.py charts
+node charts.js
+```
+
+Numbers can be typed after the name or piped in. For `candles`, `heat`, and `bars`, each line you pipe in is one candle (open, high, low, close), one row, or one bar (a name, then a number).
+
+In your code it is `chart(kind, data)`, in Python and in Node, and it gives the lines back:
+
+```python
+from cli_kit import chart
+print('\n'.join(chart('line', [3, 9, 4, 7], width=40, height=5)))
+```
+
+```js
+const { chart } = require('cli-kit');
+console.log(chart('bars', [['mon', 6], ['tue', 9]], { width: 40 }).join('\n'));
+```
+
+Good to know: `low` and `high` set the bottom and the top of a chart, which keeps a live one from jumping as the numbers change. Without them they come from your numbers. It is not in the Rust version.
 
 ## The weather, in the window
 

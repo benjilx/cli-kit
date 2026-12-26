@@ -6,6 +6,7 @@ const { subway } = require('./subway.js');
 const { waves } = require('./waves.js');
 const { monitor } = require('./monitor.js');
 const { push } = require('./push.js');
+const { CHARTS, chart } = require('./charts.js');
 const { weather } = require('./weather.js');
 const { meter, meterStart } = require('./meter.js');
 const { christmas } = require('./christmas.js');
@@ -20,4 +21,4 @@ const { border, borderEach, title } = require('./border.js');
 const { EFFECTS, effect, reveal } = require('./print.js');
 const { POSES, cat } = require('./cat.js');
 
-module.exports = { BARS, TQDM, ZOO, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };
+module.exports = { BARS, TQDM, ZOO, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };

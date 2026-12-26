@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -3464,6 +3464,241 @@ def _xmas(args):
     return 130
 
 
+# Six charts in typed characters. Each one gives rows of (text, tone): tone 0 is plain, 1 is dim.
+CHARTS = ['line', 'columns', 'candles', 'heat', 'bars', 'ring']
+
+
+class _ChartDots:
+    """A drawing surface of braille dots: w x h characters, 2w x 4h dots."""
+
+    def __init__(self, w, h):
+        self.w, self.h, self.b = w, h, [0] * (w * h)
+
+    def set(self, x, y):
+        x, y = _round(x), _round(y)
+        if 0 <= x < self.w * 2 and 0 <= y < self.h * 4:
+            self.b[(y >> 2) * self.w + (x >> 1)] |= _BIT[x & 1][y & 3]
+
+    def line(self, x0, y0, x1, y1):
+        n = max(1, math.ceil(max(abs(x1 - x0), abs(y1 - y0))))
+        for i in range(n + 1):
+            self.set(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
+
+    def rows(self):
+        return [[(''.join(chr(0x2800 + v) if v else ' ' for v in self.b[r * self.w:(r + 1) * self.w]), 0)] for r in range(self.h)]
+
+
+def _chart_squeeze(v, n):
+    """More numbers than there is room for: neighbors share a place, as their average."""
+    if len(v) <= n:
+        return v
+    out = []
+    for i in range(n):
+        a, b, total = i * len(v) // n, (i + 1) * len(v) // n, 0
+        for k in range(a, b):
+            total += v[k]
+        out.append(total / (b - a))
+    return out
+
+
+def _chart_range(v, low, high):
+    low = min(v) if low is None else low
+    high = max(v) if high is None else high
+    return low, high if high > low else low + 1
+
+
+def _chart_at(x, a, b):
+    return max(a, min(b, x))
+
+
+def _chart_line(v, w, h, low, high):
+    v = _chart_squeeze(v, w * 2)
+    low, high = _chart_range(v, low, high)
+    d, spots = _ChartDots(w, h), []
+    for i, q in enumerate(v):
+        spots.append((i * (w * 2 - 1) / (len(v) - 1) if len(v) > 1 else 0, (h * 4 - 1) * (1 - (q - low) / (high - low))))
+    for i, (x, y) in enumerate(spots):
+        d.line(*spots[max(0, i - 1)], x, y)
+    return d.rows()
+
+
+def _chart_columns(v, w, h, low, high):
+    v = _chart_squeeze(v, w)
+    low, high = _chart_range(v, min([0] + list(v)) if low is None else low, high)
+    gap, e = ' ' if len(v) * 2 <= w else '', [_chart_at(_round((q - low) / (high - low) * h * 8), 1, h * 8) for q in v]
+    return [[(''.join(gap + (' ' + UP)[_chart_at(q - (h - 1 - r) * 8, 0, 8)] for q in e), 0)] for r in range(h)]
+
+
+def _chart_candles(v, w, h, low, high):
+    gap, v = ' ' if len(v) * 2 <= w else '', v[-w:]
+    low, high = _chart_range([q for c in v for q in c], low, high)
+
+    def row(q):
+        return _chart_at(math.floor((high - q) / (high - low) * h), 0, h - 1)
+    out = []
+    for r in range(h):
+        line = []
+        for o, top, bottom, c in v:
+            line.append((gap, 0))
+            line.append(('█' if c >= o else '░', 0) if row(max(o, c)) <= r <= row(min(o, c)) else ('│', 1) if row(top) <= r <= row(bottom) else (' ', 0))
+        out.append(line)
+    return out
+
+
+def _chart_heat(v, w, h, low, high):
+    low, high = _chart_range([q for row in v for q in row], low, high)
+    return [[('·░▒█'[k], 0 if k else 1) for k in (_chart_at(math.floor((q - low) / (high - low) * 4), 0, 3) for q in _chart_squeeze(row, w))] for row in v]
+
+
+def _chart_bars(v, w, h, low, high):
+    names = [str(n) for n, _ in v]
+    wide = min(max(len(n) for n in names), max(1, w >> 1))
+    room, low = max(1, w - wide - 1), 0 if low is None else low
+    high = _chart_range([q for _, q in v], low, high)[1]
+    out = []
+    for i, (_, q) in enumerate(v):
+        e = _chart_at(_round((q - low) / (high - low) * room * 8), 0, room * 8)
+        out.append([(names[i][:wide].ljust(wide + 1), 1), ('█' * (e >> 3) + (LEFT[e & 7] if e & 7 else ''), 0)])
+    return out
+
+
+def _chart_ring(p, w, h, low, high):
+    p = _chart_at(p, 0, 1)
+    d, cx, cy, big, n = _ChartDots(h * 2 + 1, h), h * 2 + .5, h * 2 - .5, h * 2 - .6, max(240, h * 48)
+    small = big * 32 / 47
+    for a in range(n):
+        q = a / n
+        angle = q * 2 * math.pi - math.pi / 2
+        cos, sin = math.cos(angle), math.sin(angle)
+        if q <= p and p > 0:
+            k = 0
+            while small + k * .5 <= big + .01:
+                d.set(cx + (small + k * .5) * cos, cy + (small + k * .5) * sin)
+                k += 1
+        else:
+            d.set(cx + (big - .2) * cos, cy + (big - .2) * sin)
+    return d.rows()
+
+
+_CHART_DRAW = {'line': _chart_line, 'columns': _chart_columns, 'candles': _chart_candles, 'heat': _chart_heat, 'bars': _chart_bars, 'ring': _chart_ring}
+
+
+def _chart_paint(rows, color):
+    return [''.join('\x1b[2m{}\x1b[22m'.format(s) if color and tone and s.strip() else s for s, tone in row).rstrip(' ') for row in rows]
+
+
+def chart(kind, data, width=40, height=5, low=None, high=None, color=True):
+    """A chart in typed characters, as lines of text:
+
+        print('\\n'.join(chart('line', [3, 9, 4, 7])))
+
+    line and columns take a list of numbers, candles a list of (open, high, low, close), heat a list of rows,
+    bars a list of (name, number), and ring one number from 0 to 1. low and high are the bottom and the top;
+    leave them out and they come from your numbers. See CHARTS for the names."""
+    if kind not in _CHART_DRAW:
+        raise ValueError('Nothing called "{}". There is {}.'.format(kind, ', '.join(CHARTS)))
+    if kind != 'ring':
+        data = list(data.items()) if isinstance(data, dict) else list(data)
+        if not data:
+            return []
+    return _chart_paint(_CHART_DRAW[kind](data, max(1, width), max(1, height), low, high), color)
+
+
+def _charts_demo(T, color=True):
+    """The six in the video, T seconds in. Every wave repeats inside 8 seconds, so it loops."""
+    tau = 2 * math.pi
+
+    def w(k, ph=0):
+        return math.sin(tau * (k * T / 8) + ph)
+
+    def noise(a, b):
+        s = math.sin(a * 127.1 + b * 311.7) * 43758.5453
+        return s - math.floor(s)
+
+    def price(i):
+        return 10 + 5.6 * math.sin(tau * i / 16) + 2.6 * math.sin(tau * 3 * i / 16 + .8)
+    line = [10 - 5.2 * math.sin(tau * (x / 38 + T / 8)) - 3 * math.sin(tau * (x * 2 / 38 + T / 4) + 1) for x in range(38)]
+    cols = [20 + 13 * w(1, i * .7) + 6 * w(2, i * 1.9) for i in range(9)]
+    s = math.floor(T * 2)
+    u = T * 2 - s
+    ease, candles = u * u * (3 - 2 * u), []
+    for k in range(9):
+        i = s + k
+        o = price(i)
+        c = o + (price(i + 1) - o) * ease if k == 8 else price(i + 1)
+        candles.append((o, max(o, c) + 1.4 + 1.8 * noise(i % 16, 3), min(o, c) - 1.4 - 1.8 * noise(i % 16, 5), c))
+    heat = [[(2 + w(1, x * .45 + y * .9) + w(1, -x * .22 + y * 1.7 + 2)) / 4 for x in range(19)] for y in range(5)]
+    total = sum(min(3, math.floor(v * 4)) for row in heat for v in row)
+    days = [(n, 6.5 + 3.4 * w(1, i * 1.3) + 1.6 * w(2, i * 2.1)) for i, n in enumerate(('mon', 'tue', 'wed', 'thu', 'fri'))]
+    ring, last = .58 + .2 * w(1, .4), 90 + candles[8][3]
+
+    def put(kind, value, data, low=None, high=None, pad=0):
+        return [[(kind, 1), (value.rjust(19 - len(kind)), 0)]] + [[(' ' * pad, 0)] + r for r in _CHART_DRAW[kind](data, 19, 5, low, high)]
+    pairs = [
+        (put('line', '$' + str(_round(184 + (10 - line[37]) * 2.1)), [19 - y for y in line], 0, 19), put('columns', str(_round(max(cols))), cols, 0, 40)),
+        (put('candles', '{:.1f}'.format(math.floor(last * 10 + .5) / 10), candles, -.1, 19.9), put('heat', str(total), heat, 0, 1)),
+        (put('bars', str(_round(max(v for _, v in days) * 4)) + 'h', days, 0, 15), put('ring', str(math.floor(ring * 100 + 1e-9)) + '%', ring, pad=4)),
+    ]
+    rows = []
+    for i, (a, b) in enumerate(pairs):
+        if i:
+            rows.append([])
+        for left, right in ((a[r], b[r]) for r in range(6)):
+            rows.append(left + [(' ' * (22 - sum(len(t) for t, _ in left)), 0)] + right)
+    return _chart_paint(rows, color)
+
+
+def _charts_read(kind, text):
+    """Text to numbers. One line is one candle, one row of the heat map, or one bar: "name 12"."""
+    def nums(l):
+        return [float(m.group(0)) for m in re.finditer(r'-?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?', l)]
+    lines = [l for l in re.split(r'\r?\n', text) if l.strip()]
+    if kind == 'ring':
+        found = nums(text)
+        return None if not found else found[0] / 100 if '%' in text or found[0] > 1 else found[0]
+    if kind == 'bars':
+        found = [re.match(r'(.*?)[\s,:=]+(-?[0-9.]+)\S*\s*$', l) for l in lines]
+        return [(m.group(1).strip(), float(m.group(2))) for m in found if m]
+    if kind == 'candles':
+        return [r[-4:] for r in map(nums, lines) if len(r) > 3]
+    if kind == 'heat':
+        return [r for r in map(nums, lines) if r]
+    return nums(text)
+
+
+def _charts(args):
+    import shutil
+    out, cols = sys.stdout, shutil.get_terminal_size((80, 24)).columns
+    color = _live(out) and not os.environ.get('NO_COLOR')
+    if args:
+        kind = args[0]
+        if kind not in _CHART_DRAW:
+            print('Nothing called "{}".\nCharts: {}'.format(kind, ', '.join(CHARTS)))
+            return 1
+        data = _charts_read(kind, '\n'.join(args[1:]) if args[1:] else '' if sys.stdin.isatty() else sys.stdin.read())
+        if data is None or data == []:
+            print('Give it numbers:  ' + {'line': 'seq 1 20 | cli-kit charts line', 'columns': 'cli-kit charts columns 3 9 4 7', 'candles': 'cli-kit charts candles "10 14 9 12" "12 13 8 9"', 'heat': 'cli-kit charts heat "1 2 3" "4 5 6"', 'bars': 'cli-kit charts bars "mon 6" "tue 9"', 'ring': 'cli-kit charts ring 65%'}[kind])
+            return 1
+        print('\n'.join(chart(kind, data, min(60, cols - 1), 5 if kind == 'ring' else 8, color=color)))
+        return 0
+    if not _live(out) or cols < 42:
+        print('\n'.join(_charts_demo(0, False)))
+        return 0
+    start, rows = time.time(), 20
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            out.write('\n'.join('\r\x1b[2K' + l for l in _charts_demo((time.time() - start) % 8, color)) + '\x1b[{}A\r'.format(rows - 1))
+            out.flush()
+            time.sleep(1 / 30)
+    except KeyboardInterrupt:
+        out.write('\n' * rows)
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -3483,6 +3718,8 @@ def main():
         return _border_watch(args[1:])
     if args[:1] == ['cat']:
         return _cat(args[1:])
+    if args[:1] in (['charts'], ['chart']):
+        return _charts(args[1:])
     if args[:1] == ['push']:
         return _push(args[1:])
     if args[:1] == ['monitor']:

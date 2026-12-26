@@ -728,7 +728,7 @@ python3 cli_kit.py receipt
   TOTAL                  $0.42
 ```
 
-In a terminal it prints line by line, as dark text on white paper with a torn edge under it. Every field is optional, and a row is left off when its number is missing: `title`, `model`, `date`, `seconds`, `turns`, `tools`, `files`, `added`, `removed`, `tests` (passed and total), `tokensIn`, `tokensOut`, `costIn`, `costOut`, `cost`, and `items`, a list of your own rows. The total is `cost`, or the two token prices added up.
+In a terminal it prints line by line, as dark text on white paper with a torn edge under it. Press Control-C while it prints and it cuts the paper there. Every field is optional, and a row is left off when its number is missing: `title`, `model`, `date`, `seconds`, `turns`, `tools`, `files`, `added`, `removed`, `tests` (passed and total), `tokensIn`, `tokensOut`, `costIn`, `costOut`, `cost`, and `items`, a list of your own rows. The total is `cost`, or the two token prices added up.
 
 In code, `receipt(run)` gives the lines back, in Node (`const { receipt } = require('cli-kit')`) and in Python (`from cli_kit import receipt`). The keys are the same in both, so one JSON file works in either.
 

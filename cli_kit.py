@@ -3782,14 +3782,18 @@ def _receipt(args):
     if not tty:
         print('\n'.join(lines))
         return 0
+    # Control-C cuts the paper: the printing stops there, and the torn edge goes under the last line that made it out
+    cut = False
     try:
-        for line in lines:
+        for line in lines[:-1]:
             sys.stdout.write(line + '\n')
             sys.stdout.flush()
             time.sleep(_RECEIPT_FEED)
     except KeyboardInterrupt:
-        return 130
-    return 0
+        cut = True
+    sys.stdout.write(('\r\x1b[2K' if cut else '') + lines[-1] + '\n')
+    sys.stdout.flush()
+    return 130 if cut else 0
 
 
 # ---------------------------------------------------------------------------

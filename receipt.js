@@ -4,6 +4,7 @@
 // Use it:    cli-kit receipt                                  prints a sample
 //            cli-kit receipt '{"title":"Fix the checkout bug","seconds":134,"cost":0.42}'
 //            cat run.json | cli-kit receipt -                 the same, from a pipe
+//            Control-C while it prints cuts the paper there
 // In code:   const { receipt } = require('./receipt.js'); console.log(receipt({ title, model, seconds, cost }).join('\n'))
 //
 // Every field is optional, and a row is left off when its number is missing:
@@ -69,8 +70,12 @@
     if (text.trim()) { try { run = JSON.parse(text); } catch (e) { console.error('cli-kit receipt: that is not JSON. Try: cli-kit receipt \'{"title":"Fix the checkout bug","seconds":134,"cost":0.42}\''); return 2; } }
     const out = process.stdout, lines = receipt({ ...run, color: !process.env.NO_COLOR && !!out.isTTY });
     if (!out.isTTY) { console.log(lines.join('\n')); return 0; }
-    for (const line of lines) { out.write(line + '\n'); await new Promise(r => setTimeout(r, FEED)); }
-    return 0;
+    // Control-C cuts the paper: the printing stops there, and the torn edge goes under the last line that made it out
+    let cut = false; const stop = () => { cut = true; }; process.on('SIGINT', stop);
+    for (const line of lines.slice(0, -1)) { if (cut) break; out.write(line + '\n'); await new Promise(r => setTimeout(r, FEED)); }
+    process.removeListener('SIGINT', stop);
+    out.write((cut ? '\r\x1b[2K' : '') + lines[lines.length - 1] + '\n');
+    return cut ? 130 : 0;
   }
 
   const root = typeof window !== 'undefined' ? window : {};

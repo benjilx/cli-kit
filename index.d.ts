@@ -130,3 +130,12 @@ export function statuslineRead(data: StatusData, now?: number): { model: string 
 export function aquarium(state?: { t?: number; gone?: number | null; width?: number; color?: boolean }): string[];
 /** Runs the command with fish on the screen until it ends, then prints what it printed. */
 export function aquariumRun(cmd: string | string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream }): Promise<{ code: number; seconds: number; output: string }>;
+
+/** Thinking as lines of text: a spinner and the last few lines of dim text. shown is how many characters have arrived, and fold goes from 0, open, to 1, the one line "Thought for 6s". */
+export function think(state?: { text?: string; shown?: number | null; seconds?: number; fold?: number; lines?: number; ms?: number; width?: number; color?: boolean }): string[];
+/** The sample t seconds in. */
+export function thinkDemo(t: number, width?: number): { text: string; shown: number; seconds: number; fold: number; end: number; width: number };
+/** How many characters the text has once it is wrapped: what shown counts up to. */
+export function thinkSize(text: string, width?: number): number;
+/** Thinking that stays on the screen while it arrives: write(text) adds to it, done() folds it into one line. */
+export function thinkLive(options?: { out?: NodeJS.WriteStream; lines?: number; width?: number }): { write(text: string): void; done(): Promise<void> };

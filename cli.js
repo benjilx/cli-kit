@@ -26,6 +26,7 @@
 // cli-kit allow git push origin main     a permission card: Allow once, Always allow, or No
 // cli-kit ask "Which one?" "A" "B"        a question card: pick a choice, or type something else
 // cli-kit statusline --setup             a status line for Claude Code, Grok Build, and the Antigravity CLI
+// cli-kit think                          an agent's thinking streams in, then folds into one line
 // cli-kit aquarium npm test              fish swim while a slow command runs, and scatter when it ends (cli-kit fish is the same)
 // cli-kit make                           draw your own spinner frame by frame, and get the code back
 // cli-kit meter                          a usage meter for agents: how much of the plan is used, in big digits
@@ -56,6 +57,7 @@ if (name === 'pick') return void require('./pick.js').main(process.argv.slice(3)
 if (name === 'steps') return void require('./steps.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'ask') return void require('./ask.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'statusline') process.exit(require('./statusline.js').main(process.argv.slice(3)) || 0);
+if (name === 'think') return void require('./think.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'aquarium' || name === 'fish') return void require('./aquarium.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'make') return void require('./make.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'allow') return void require('./allow.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

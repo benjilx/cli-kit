@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -3491,6 +3491,156 @@ def _make(args):
 
 
 # ---------------------------------------------------------------------------
+# Thinking that folds: an agent's thinking streams in as dim text, a few lines at a time, then folds into one line, "Thought for 6s".
+
+_THINK_SPEED = 50
+_THINK_FRAMES = ['◌', '○', '◎', '◉', '●', '◉', '◎', '○']
+_THINK_SAMPLE = 'The total is too high at checkout. Tax is added in cart.js when an item goes in, and again in checkout.js when the order is placed. The tests expect tax once, at checkout. So the fix is to take it out of cart.js and keep the one in checkout.js. The cart test checks the old total, so that changes too.'
+
+
+def _think_took(s):
+    s = max(0, int(s))
+    return '{}s'.format(s) if s < 60 else '{}m {:02d}s'.format(s // 60, s % 60)
+
+
+def _think_wrap(text, w):
+    """The text as lines no wider than w, broken at spaces; a word wider than the line is cut."""
+    out = []
+    for para in str(text).split('\n'):
+        line = ''
+        for word in [x for x in para.split(' ') if x]:
+            while len(word) > w:
+                if line:
+                    out.append(line)
+                    line = ''
+                out.append(word[:w])
+                word = word[w:]
+            if not line:
+                line = word
+            elif len(line) + 1 + len(word) <= w:
+                line += ' ' + word
+            else:
+                out.append(line)
+                line = word
+        out.append(line)
+    while out and not out[-1]:
+        out.pop()
+    return out
+
+
+def think_size(text, width=41):
+    """How many characters the text has once it is wrapped: what shown counts up to."""
+    return sum(len(l) for l in _think_wrap(text, max(8, int(width)) - 2))
+
+
+def _think_pieces(text='', shown=None, seconds=0, fold=0, lines=4, ms=0, width=41):
+    """The picture as rows of (text, tone): 0 is plain, 1 is dim."""
+    W = max(8, int(width))
+    time_text = _think_took(seconds)
+    if fold >= 1:
+        return [[('▶ Thought for ' + time_text, 1)]]
+    left, got = float('inf') if shown is None else max(0, int(shown)), []
+    for l in _think_wrap(text, W - 2):
+        if left <= 0:
+            break
+        got.append(l if left == float('inf') else l[:int(left)])
+        left -= len(l)
+    body = got[-max(1, int(lines)):]
+    rows = int(math.ceil(len(body) * (1 - max(0, fold))))
+    return [[(_THINK_FRAMES[int(ms // 120) % len(_THINK_FRAMES)], 0), (' Thinking', 0), ('  ' + time_text, 1)]] + [[('│ ' + l, 1)] for l in body[:rows]]
+
+
+def think(text='', shown=None, seconds=0, fold=0, lines=4, ms=0, width=41, color=True):
+    """Thinking as lines of text: a spinner and the last few lines of dim text. fold goes from 0, open, to 1, the one line "Thought for 6s"."""
+    return _ui_paint(_think_pieces(text, shown, seconds, fold, lines, ms, width), color)
+
+
+def think_demo(t, width=41):
+    """The sample t seconds in: the text arrives at 50 characters a second, then folds in 0.4 s."""
+    n = think_size(_THINK_SAMPLE, width)
+    end = n / _THINK_SPEED
+    return {'text': _THINK_SAMPLE, 'shown': min(n, int(t * _THINK_SPEED)), 'seconds': min(t, end), 'fold': max(0, min(1, (t - end - .3) / .4)), 'width': width}
+
+
+class think_live:
+    """Thinking that stays on the screen while it arrives:  with think_live() as t: t.write('The total is too high')  It folds when the block ends."""
+    def __init__(self, out=None, lines=4, width=None):
+        self.out, self.lines, self.width, self.text, self.drawn, self.t0 = out or sys.stderr, lines, width, '', 0, time.time()
+        self.tty = self.out.isatty()
+        self.color = self.tty and not os.environ.get('NO_COLOR')
+
+    def _draw(self, fold=0):
+        import shutil
+        now = time.time() - self.t0
+        rows = think(self.text, None, now, fold, self.lines, now * 1000, self.width or min(72, shutil.get_terminal_size().columns - 1), self.color)
+        self.out.write(('\x1b[{}A'.format(self.drawn) if self.drawn else '') + '\n'.join('\r\x1b[2K' + l for l in rows) + '\n\x1b[J')
+        self.out.flush()
+        self.drawn = len(rows)
+
+    def _loop(self):
+        while not self.stop.wait(.06):
+            self._draw()
+
+    def __enter__(self):
+        self.stop = threading.Event()
+        if self.tty:
+            self.out.write('\x1b[?25l')
+            self.thread = threading.Thread(target=self._loop, daemon=True)
+            self.thread.start()
+        return self
+
+    def write(self, more):
+        self.text += more
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        if self.tty:
+            self.thread.join()
+            start = time.time()
+            while True:
+                f = min(1, (time.time() - start) / .4)
+                self._draw(f)
+                if f >= 1:
+                    break
+                time.sleep(.04)
+            self.out.write('\x1b[?25h')
+        else:
+            self.out.write('\n'.join(think(self.text, None, time.time() - self.t0, 1, color=False)) + '\n')
+        self.out.flush()
+
+
+def _think(args):
+    import shutil
+    own = sys.stdin.read().strip() if args[:1] == ['-'] else ' '.join(args)
+    text, out = own or _THINK_SAMPLE, sys.stdout
+    width = min(72 if own else 41, shutil.get_terminal_size().columns - 1)
+    n = think_size(text, width)
+    end = n / _THINK_SPEED
+    at = lambda t: dict(text=text, shown=min(n, int(t * _THINK_SPEED)), seconds=min(t, end), fold=max(0, min(1, (t - end - .3) / .4)), width=width)
+    if not out.isatty():
+        print('\n'.join(think(color=False, **at(end + 1))))
+        return 0
+    color, t0, drawn = not os.environ.get('NO_COLOR'), time.time(), 0
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            t = time.time() - t0
+            rows = think(ms=t * 1000, color=color, **at(t))
+            out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in rows) + '\n\x1b[J')
+            out.flush()
+            drawn = len(rows)
+            if t >= end + .7:
+                break
+            time.sleep(.04)
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # An aquarium for slow commands: fish swim across the window while a command runs, and scatter when it finishes.
 # t is seconds since it started, and it keeps running while they leave. gone is seconds since the fish were told to leave, or None while they stay.
 
@@ -4234,6 +4384,8 @@ def main():
         return _ask(args[1:])
     if args[:1] == ['make']:
         return _make(args[1:])
+    if args[:1] == ['think']:
+        return _think(args[1:])
     if args[:1] in (['aquarium'], ['fish']):
         return _aquarium(args[1:])
     if args[:1] == ['statusline']:

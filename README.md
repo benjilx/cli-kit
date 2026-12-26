@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, parallel bars, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a departure board, parallel bars, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -28,7 +28,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [a subagent tree](#a-subagent-tree), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [parallel bars](#parallel-bars), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [a subagent tree](#a-subagent-tree), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [a departure board](#a-departure-board), [parallel bars](#parallel-bars), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
 
 ## Watch them
 
@@ -772,6 +772,55 @@ with think_live() as thinking:
 ```
 
 For the lines alone, `think({ text, shown, seconds, fold })` gives them back in Node, and `think(text, shown, seconds, fold)` in Python. `shown` is how many characters have arrived, and `fold` goes from 0, open, to 1, the one line.
+
+## A departure board
+
+<p align="center"><img src="previews/board.gif" width="420" alt="A terminal running cli-kit board with four commands: pytest, ruff check, mypy, and docker build. Each is a row on a split-flap board, its letters flipping through the alphabet until they land, with RUNNING in yellow turning to DONE in green and a clock for each."></p>
+
+Run several commands at once on a split-flap board, like the ones in train stations. Each letter flips through the alphabet until it lands. A row says RUNNING in yellow with its own clock, then flips to DONE in green or FAILED in red.
+
+```sh
+cli-kit board "npm test" "npm run lint" "npm run build"
+cli-kit board --show "npm test" "npm run lint"
+python3 cli_kit.py board "pytest" "ruff check ." "mypy ."
+```
+
+```
+TASK                      STATUS    TIME
+PYTEST                    RUNNING   0:04
+RUFF CHECK .              DONE      0:01
+MYPY .                    DONE      0:03
+DOCKER BUILD .            RUNNING   0:04
+```
+
+When they have all ended, you get what the failed ones printed, each under its own name, and the exit code is the first one that failed. Add `--show` to get what every command printed.
+
+Anything that prints lines can drive the board, too. A line like `api: building` sets that row's status, and the row is added the first time its name shows up:
+
+```sh
+./deploy.sh | cli-kit board -
+```
+
+DONE, OK, PASSED, and READY are green. FAILED and ERROR are red. WAITING and QUEUED are dim. Any other word is yellow, and its clock runs until the row turns green or red.
+
+In code, a row flips when you set it:
+
+```js
+const b = require('cli-kit').boardLive();
+b.set('api', 'building');
+b.set('api', 'done');
+await b.stop();
+```
+
+```python
+from cli_kit import board_live
+
+with board_live() as b:
+    b.set('api', 'building')
+    b.set('api', 'done')
+```
+
+For the lines alone, `board({ rows })` gives them back in Node, and `board(rows)` in Python. `boardFlap(from, to, t, width)` is one field, t seconds into its change.
 
 ## Parallel bars
 

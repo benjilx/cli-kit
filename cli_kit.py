@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4325,6 +4325,285 @@ def _parallel(args):
 
 
 # ---------------------------------------------------------------------------
+# A departure board: tasks on a split-flap board like the ones in train stations
+# ---------------------------------------------------------------------------
+# python3 cli_kit.py board "pytest" "ruff check ." "mypy ."     runs them all at once, one row each
+# python3 cli_kit.py board --show "pytest" "ruff check ."       prints what each one printed, too
+# ./deploy.sh | python3 cli_kit.py board -      each line it prints, like "api: building", sets that row's status
+# python3 cli_kit.py board                      a sample
+# In code: with board_live() as b: b.set('api', 'building'); ...; b.set('api', 'done')
+#
+# A row is {'name', 'status', 'time', 'tone'}. tone colors the status: 'yellow', 'green', 'red', 1 for dim, or 0 for white.
+# Left out, it follows the word: DONE, OK, PASSED, and READY are green, FAILED and ERROR are red, WAITING and QUEUED are dim, and anything else is yellow.
+
+_BOARD_ALPHA = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-/'
+_BOARD_RATE, _BOARD_STAGGER, _BOARD_STATW, _BOARD_TIMEW = 28, .035, 8, 5
+_BOARD_CODE = {0: '\x1b[1;97m', 1: '\x1b[38;5;245m', 'yellow': '\x1b[1;38;5;221m', 'green': '\x1b[1;38;5;114m', 'red': '\x1b[1;38;5;203m', 'head': '\x1b[38;5;179m'}
+_BOARD_TILE = ['\x1b[48;5;238m', '\x1b[48;5;240m']
+_BOARD_WORDS = {'DONE': 'green', 'OK': 'green', 'PASSED': 'green', 'READY': 'green', 'FAILED': 'red', 'ERROR': 'red', 'WAITING': 1, 'QUEUED': 1, '': 1}
+_BOARD_DEMO, _BOARD_END = [['fix checkout bug', 0, 3.4], ['write tests', 1.2, 5.6], ['update docs', 2.4, 4.6], ['review pull request', 3.6, 6.4]], 6.4
+
+
+def _board_caps(s):
+    """Capitals, the way a board has them. Only a to z change, so every language's letters stay as they are."""
+    return re.sub('[a-z]', lambda m: chr(ord(m.group()) - 32), str(s))
+
+
+def _board_fit(s, w):
+    a = list(re.sub('[\x00-\x1f\x7f]', ' ', _board_caps(s)))
+    return a[:w] + [' '] * max(0, w - len(a))
+
+
+def _board_turn(a, b, steps):
+    """One flap, a number of steps after it started turning from a to b."""
+    if a == b:
+        return b
+    ia, ib, n = _BOARD_ALPHA.find(a), _BOARD_ALPHA.find(b), len(_BOARD_ALPHA)
+    if ia < 0 or ib < 0:
+        return b if steps > 0 else a
+    return b if steps >= (ib - ia + n) % n else _BOARD_ALPHA[(ia + steps) % n]
+
+
+def board_flap(old, new, t, width):
+    """What a field shows t seconds after it started changing: each flap steps through the alphabet until it lands, and they start left to right."""
+    a, b = _board_fit(old, width), _board_fit(new, width)
+    return ''.join(_board_turn(ch, b[i], int(math.floor(max(0, t - i * _BOARD_STAGGER) * _BOARD_RATE + 1e-9))) for i, ch in enumerate(a))
+
+
+def board_settle(width):
+    """How long the longest change can take, in seconds."""
+    return (width - 1) * _BOARD_STAGGER + (len(_BOARD_ALPHA) - 1) / _BOARD_RATE
+
+
+def _board_tone(status):
+    return _BOARD_WORDS.get(_board_caps(status).strip(), 'yellow')
+
+
+def _board_clock(s):
+    s = max(0, int(math.floor(s)))
+    return '{}:{:02d}'.format(min(99, s // 60), s % 60)
+
+
+def _board_pieces(rows=(), width=41):
+    """The board as rows of (text, tone, tile): tile is 0 or 1 for the two shades of flap, and None where there is no flap."""
+    W = max(24, int(math.floor(width)))
+    NAMEW = W - 2 - _BOARD_STATW - 2 - _BOARD_TIMEW
+    out = [[('TASK'.ljust(NAMEW) + '  ' + 'STATUS'.ljust(_BOARD_STATW) + '  ' + 'TIME', 'head', None)]]
+    for r, row in enumerate(rows):
+        line, tone = [], row.get('tone')
+        if tone is None:
+            tone = _board_tone(row.get('status') or '')
+        for text, w, t in ((row.get('name'), NAMEW, 0), (row.get('status'), _BOARD_STATW, tone), (row.get('time'), _BOARD_TIMEW, 0)):
+            if line:
+                line.append(('  ', 0, None))
+            c = sum(len(p[0]) for p in line)
+            for k, ch in enumerate(_board_fit('' if text is None else text, w)):
+                line.append((ch, t, (r + c + k) % 2))
+        out.append(line)
+    return out
+
+
+def board(rows=(), width=41, color=True):
+    """The board as lines of text."""
+    lines = []
+    for row in _board_pieces(rows, width):
+        if color:
+            lines.append(''.join(_BOARD_CODE[tone] + s + '\x1b[0m' if tile is None else _BOARD_TILE[tile] + _BOARD_CODE[tone] + s + '\x1b[0m' for s, tone, tile in row))
+        else:
+            lines.append(''.join(p[0] for p in row).rstrip(' '))
+    return lines
+
+
+def board_demo(t, width=41):
+    """The sample: four tasks, each waiting, then running, then done, with its own clock."""
+    NAMEW = max(24, int(math.floor(width))) - 2 - _BOARD_STATW - 2 - _BOARD_TIMEW
+    rows = []
+    for r, (name, start_at, to) in enumerate(_BOARD_DEMO):
+        start = r * .12
+        state = 'DONE' if t >= to else 'RUNNING' if t >= start_at else 'WAITING'
+        was = 'RUNNING' if t >= to else 'WAITING' if t >= start_at and start_at > 0 else ''
+        since = to if t >= to else start_at if t >= start_at and start_at > 0 else start
+        rows.append({'name': board_flap('', name, t - start, NAMEW), 'status': board_flap(was, state, t - since, _BOARD_STATW),
+                     'time': board_flap('', _board_clock(min(t, to) - start_at), t - max(start_at, start), _BOARD_TIMEW) if t >= start_at else '', 'tone': _board_tone(state)})
+    return {'rows': rows, 'width': width}
+
+
+class board_live:
+    """A live board: set(name, status) adds a row or flips it to its new status, stop() ends it."""
+
+    def __init__(self, out=None, width=None):
+        import shutil
+        self.out = out or sys.stderr
+        self.tty = self.out.isatty()
+        self.color = self.tty and not os.environ.get('NO_COLOR')
+        self.w = width or min(41, (shutil.get_terminal_size().columns or 80) - 1)
+        self.namew = max(24, self.w) - 2 - _BOARD_STATW - 2 - _BOARD_TIMEW
+        self.t0, self.rows, self.drawn, self.lock, self.on = time.time(), [], 0, threading.Lock(), True
+        self.thread = None
+        if self.tty:
+            self.out.write('\x1b[?25l')
+            self.thread = threading.Thread(target=self._loop, daemon=True)
+            self.thread.start()
+
+    def _now(self):
+        return time.time() - self.t0
+
+    def _shown(self, row, t, landed=False):
+        f = 1e6 if landed else 0  # landed is for the last picture, when nothing is still turning
+        if row['time'] is not None:
+            clock = board_flap('', row['time'], f + t - row['at'], _BOARD_TIMEW)
+        elif row['start'] is None:
+            clock = ''
+        else:
+            clock = board_flap('', _board_clock((t if row['end'] is None else row['end']) - row['start']), f + t - row['start'], _BOARD_TIMEW)
+        return {'name': board_flap('', row['name'], f + t - row['born'], self.namew), 'status': board_flap(row['was'], row['status'], f + t - row['at'], _BOARD_STATW), 'time': clock, 'tone': row['tone']}
+
+    def _draw(self):
+        with self.lock:
+            t = self._now()
+            lines = board([self._shown(r, t) for r in self.rows], self.w, self.color)
+            self.out.write(('\x1b[{}A'.format(self.drawn) if self.drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n\x1b[J')
+            self.out.flush()
+            self.drawn = len(lines)
+
+    def _loop(self):
+        while self.on:
+            self._draw()
+            time.sleep(.033)
+
+    def set(self, name, status, time=None, tone=None):
+        """time is the words for the last column: left out, it is a clock that runs while the row is under way."""
+        with self.lock:
+            t = self._now()
+            row = next((r for r in self.rows if r['name'] == name), None)
+            if row is None:
+                row = {'name': name, 'status': '', 'was': '', 'at': t, 'born': t, 'start': None, 'end': None, 'time': None, 'tone': 1}
+                self.rows.append(row)
+            row['was'] = self._shown(row, t)['status']
+            row.update(status=str(status), at=t, time=time, tone=_board_tone(status) if tone is None else tone)
+            # the clock starts when the row is first under way, and stops when it turns green or red
+            if row['tone'] in ('yellow', 0):
+                if row['start'] is None or row['end'] is not None:
+                    row['start'] = t
+                row['end'] = None
+            elif row['tone'] != 1:
+                if row['start'] is None:
+                    row['start'] = t
+                if row['end'] is None:
+                    row['end'] = t
+
+    def stop(self):
+        """Waits for the last flaps to land, then leaves the board on screen."""
+        if not self.on:
+            return
+        if self.tty:
+            last = max([0] + [max(r['at'] + board_settle(_BOARD_STATW), r['born'] + board_settle(self.namew)) for r in self.rows]) - self._now()
+            try:
+                time.sleep(max(0, last) + .06)
+            except KeyboardInterrupt:
+                pass
+        self.on = False
+        if self.thread:
+            self.thread.join()
+        if self.tty:
+            self._draw()
+            self.out.write('\x1b[?25h')
+        else:
+            t = self._now()
+            self.out.write('\n'.join(board([self._shown(r, t, True) for r in self.rows], self.w, False)) + '\n')
+        self.out.flush()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.stop()
+
+
+def board_run(cmds, out=None, show=None, always=False, width=None):
+    """Runs every command at once, one row each. Gives back {'code', 'results'}, where a result is {'cmd', 'code', 'seconds', 'output'}."""
+    show, cmds = show or sys.stdout, list(cmds)
+    live, t0 = board_live(out, width), time.time()
+    results = [{'cmd': c, 'code': None, 'seconds': 0, 'output': ''} for c in cmds]
+
+    def work(i):
+        r = results[i]
+        try:
+            done = subprocess.run(cmds[i], shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            r['output'], code = done.stdout.decode('utf-8', 'replace'), done.returncode
+        except OSError as e:
+            r['output'], code = 'could not run it: {}\n'.format(e), 127
+        r['seconds'], r['code'] = time.time() - t0, code
+        live.set(cmds[i], 'failed' if code else 'done')
+    threads = [threading.Thread(target=work, args=(i,), daemon=True) for i in range(len(cmds))]
+    try:
+        for i, t in enumerate(threads):
+            live.set(cmds[i], 'running')
+            t.start()
+        while any(t.is_alive() for t in threads):
+            time.sleep(.05)
+    except KeyboardInterrupt:
+        pass
+    live.stop()
+    for r in results:
+        if r['output'] and (r['code'] or always):
+            head = '── ' + r['cmd'] + ' '
+            show.write(('\x1b[2m' + head + '\x1b[22m' if show.isatty() and not os.environ.get('NO_COLOR') else head) + '\n' + (r['output'] if r['output'].endswith('\n') else r['output'] + '\n'))
+    show.flush()
+    bad = [r['code'] for r in results if r['code']]
+    return {'code': bad[0] if bad else 0, 'results': results}
+
+
+def board_line(line):
+    """A line like "api: building" or "api<tab>building" is a row and its status."""
+    m = re.match(r'^\s*(.*?)\s*(?:\t|: )\s*(.*?)\s*$', line)
+    return [m.group(1), m.group(2)] if m and m.group(1) else None
+
+
+def _board(args):
+    import shutil
+    always = args[:1] == ['--show']
+    if always:
+        args = args[1:]
+    if args[:1] == ['-']:
+        live = board_live()
+        try:
+            for raw in sys.stdin:
+                row = board_line(raw.rstrip('\n'))
+                if row:
+                    live.set(row[0], row[1])
+        except KeyboardInterrupt:
+            pass
+        live.stop()
+        return 0
+    if args:
+        return board_run(args, always=always)['code']
+    out = sys.stdout
+    width, end = min(41, (shutil.get_terminal_size().columns or 80) - 1), _BOARD_END + board_settle(_BOARD_STATW)
+    if not out.isatty():
+        print('\n'.join(board(board_demo(end, width)['rows'], width, False)))
+        return 0
+    color, t0, drawn = not os.environ.get('NO_COLOR'), time.time(), 0
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            t = min(end, time.time() - t0)
+            lines = board(board_demo(t, width)['rows'], width, color)
+            out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+            out.flush()
+            drawn = len(lines)
+            if t >= end:
+                break
+            time.sleep(.033)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # A status line for coding agents: a spinner, the model, how much of your plan is used and when it resets, and how full the context is.
 # Works where the agent runs a command for its status line and hands it JSON: Claude Code, Grok Build, and the Antigravity CLI.
 
@@ -4909,6 +5188,8 @@ def main():
         return _receipt(args[1:])
     if args[:1] == ['think']:
         return _think(args[1:])
+    if args[:1] == ['board']:
+        return _board(args[1:])
     if args[:1] == ['parallel']:
         return _parallel(args[1:])
     if args[:1] in (['aquarium'], ['fish']):

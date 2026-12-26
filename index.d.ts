@@ -164,3 +164,20 @@ export function parallelDemo(t: number): { tasks: ParallelTask[]; seconds: numbe
 export function parallelLive(options?: { out?: NodeJS.WriteStream; width?: number }): { add(name: string): { set(done: number): void; done(note?: string): void; fail(note?: string): void }; stop(): void };
 /** Runs every command at once, with a row for each. The output of the ones that fail is printed after, or of all of them with always: true. */
 export function parallelRun(cmds: string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; always?: boolean; width?: number }): Promise<{ code: number; results: { cmd: string; code: number; seconds: number; output: string }[] }>;
+
+/** One row of the departure board. tone colors the status: left out, it follows the word (DONE is green, FAILED is red, WAITING is dim, anything else is yellow). */
+export interface BoardRow { name: string; status?: string; time?: string; tone?: 'yellow' | 'green' | 'red' | 0 | 1 }
+/** A split-flap departure board, as lines of text. */
+export function board(options?: { rows?: BoardRow[]; width?: number; color?: boolean }): string[];
+/** What a field shows t seconds after it started changing from one word to another: each flap steps through the alphabet until it lands. */
+export function boardFlap(from: string, to: string, t: number, width: number): string;
+/** How long the longest change of a field this wide can take, in seconds. */
+export function boardSettle(width: number): number;
+/** The sample board at time t. */
+export function boardDemo(t: number, width?: number): { rows: BoardRow[]; width: number };
+/** A live board: set(name, status) adds a row or flips it to its new status. stop() waits for the last flaps to land. */
+export function boardLive(options?: { out?: NodeJS.WriteStream; width?: number }): { set(name: string, status: string, options?: { time?: string | null; tone?: BoardRow['tone'] }): void; stop(): Promise<void> };
+/** Runs every command at once, one row each. The output of the ones that fail is printed after, or of all of them with always: true. */
+export function boardRun(cmds: string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; always?: boolean; width?: number }): Promise<{ code: number; results: { cmd: string; code: number; seconds: number; output: string }[] }>;
+/** Reads a line like "api: building" as a row's name and its status, or null when it is not one. */
+export function boardLine(line: string): [string, string] | null;

@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "private": true,
   "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects",
   "type": "commonjs",
@@ -44,6 +44,7 @@
     "think.js",
     "aquarium.js",
     "parallel.js",
+    "board.js",
     "spinners.json",
     "index.d.ts",
     "plop.d.ts"
@@ -86,6 +87,7 @@
     "./think": "./think.js",
     "./aquarium": "./aquarium.js",
     "./parallel": "./parallel.js",
+    "./board": "./board.js",
     "./*": "./*"
   }
 }

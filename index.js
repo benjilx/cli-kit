@@ -26,5 +26,6 @@ const { agents, agentsDemo, agentsLive } = require('./agents.js');
 const { receipt } = require('./receipt.js');
 const { think, thinkDemo, thinkLive, thinkSize } = require('./think.js');
 const { aquarium, aquariumRun } = require('./aquarium.js');
+const { parallel, parallelDemo, parallelLive, parallelRun } = require('./parallel.js');
 
-module.exports = { BARS, TQDM, ZOO, BLOOD, make, makePress, makeRun, statusline, statuslineRead, agents, agentsDemo, agentsLive, receipt, think, thinkDemo, thinkLive, thinkSize, aquarium, aquariumRun, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };
+module.exports = { BARS, TQDM, ZOO, BLOOD, make, makePress, makeRun, statusline, statuslineRead, agents, agentsDemo, agentsLive, receipt, think, thinkDemo, thinkLive, thinkSize, aquarium, aquariumRun, parallel, parallelDemo, parallelLive, parallelRun, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };

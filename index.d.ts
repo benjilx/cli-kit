@@ -153,3 +153,14 @@ export function agents(state?: { title?: string; agents?: TreeAgent[]; seconds?:
 export function agentsDemo(t: number): { title: string; seconds: number; column: number; agents: TreeAgent[] };
 /** A tree that stays on the screen and redraws as you change it. */
 export function agentsLive(options?: { title?: string; out?: NodeJS.WriteStream; width?: number }): { set(agents: TreeAgent[]): void; stop(): void };
+
+/** One bar. state is 'run' when left out, and 'busy' is for work that can't say how far along it is. done is how far along it is, from 0 to 1. note is the words at the end of the row. */
+export interface ParallelTask { name: string; state?: 'run' | 'busy' | 'done' | 'fail' | 'wait'; done?: number; note?: string }
+/** Several progress bars at once, as lines of text. With seconds, a last line counts how many are done. */
+export function parallel(state?: { tasks?: ParallelTask[]; seconds?: number | null; ms?: number; width?: number; color?: boolean }): string[];
+/** The sample t seconds in: what to hand to parallel(). */
+export function parallelDemo(t: number): { tasks: ParallelTask[]; seconds: number; ms: number };
+/** Bars that stay on the screen and redraw as you change them. */
+export function parallelLive(options?: { out?: NodeJS.WriteStream; width?: number }): { add(name: string): { set(done: number): void; done(note?: string): void; fail(note?: string): void }; stop(): void };
+/** Runs every command at once, with a row for each. The output of the ones that fail is printed after, or of all of them with always: true. */
+export function parallelRun(cmds: string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; always?: boolean; width?: number }): Promise<{ code: number; results: { cmd: string; code: number; seconds: number; output: string }[] }>;

@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, parallel bars, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -28,7 +28,7 @@ Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <p align="center"><img src="previews/waves.gif" width="560" alt="Download waves: a download drawn as water filling a terminal window, with a stream pouring in, and the percent riding above the surface"></p>
 
-Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [a subagent tree](#a-subagent-tree), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
+Browse them one by one: [24 loading states that are one line](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [34 agent spinners](#34-agent-spinners), [12 ways to print a line](#12-ways-to-print-a-line), [download waves](#download-waves), [git log as a subway map](#git-log-as-a-subway-map), [cat, quite literally](#cat-quite-literally), [ping as a heart monitor](#ping-as-a-heart-monitor), [git push as a rocket launch](#git-push-as-a-rocket-launch), [charts](#charts), [the weather, in the window](#the-weather-in-the-window), [pick one from a list](#pick-one-from-a-list), [commands as a checklist](#commands-as-a-checklist), [a permission card for agents](#a-permission-card-for-agents), [a question card for agents](#a-question-card-for-agents), [a usage meter for agents](#a-usage-meter-for-agents), [compacting, quite literally](#compacting-quite-literally), [a pet on your prompt](#a-pet-on-your-prompt), [a Christmas tree](#a-christmas-tree), [12 Christmas loaders](#12-christmas-loaders), [six loaders in blood red](#six-loaders-in-blood-red), [a subagent tree](#a-subagent-tree), [an agent receipt](#an-agent-receipt), [thinking that folds](#thinking-that-folds), [parallel bars](#parallel-bars), [an aquarium for slow commands](#an-aquarium-for-slow-commands), [a status line for agents](#a-status-line-for-agents), and [make your own spinner](#make-your-own-spinner).
 
 ## Watch them
 
@@ -772,6 +772,64 @@ with think_live() as thinking:
 ```
 
 For the lines alone, `think({ text, shown, seconds, fold })` gives them back in Node, and `think(text, shown, seconds, fold)` in Python. `shown` is how many characters have arrived, and `fold` goes from 0, open, to 1, the one line.
+
+## Parallel bars
+
+<p align="center"><img src="previews/parallel.gif" width="420" alt="A terminal running cli-kit parallel: four commands run at once, npm test, npm run lint, npm run build, and npm run types, each on its own row with a sliding block and a timer, turning green with its own time as it ends, over a line that counts how many are done."></p>
+
+Run several commands at once, with a row for each. A block slides back and forth while one is busy, and its row turns green with its time when it ends, or red if it fails.
+
+```sh
+cli-kit parallel "npm test" "npm run lint" "npm run build"
+cli-kit parallel --show "npm test" "npm run lint"
+python3 cli_kit.py parallel "pytest" "ruff check ."
+```
+
+```
+◎ npm test                  ████       4s
+✔ npm run lint   ████████████████    2.4s
+◌ npm run build         ████           4s
+✔ npm run types  ████████████████    3.4s
+
+2 of 4 done  4s
+```
+
+When they have all ended, you get what the failed ones printed, each under its own name, and the exit code is the first one that failed. Add `--show` to get what every command printed. A shell command can't say how far along it is, so its row shows time and not a percent.
+
+In your own code the work knows its progress, so the bars fill. With no commands, `cli-kit parallel` plays a sample of that:
+
+```
+✔ lint        ███████████████████    2.4s
+◉ unit tests  █████████████▏          69%
+✔ types       ███████████████████    3.4s
+✔ format      ███████████████████    1.6s
+◎ build       ███████▉                41%
+○ docs        █████████▌              50%
+
+3 of 6 done  4s
+```
+
+In code, add a bar for each task, and move each one as its work goes on:
+
+```js
+const { parallelLive } = require('cli-kit');
+const bars = parallelLive();
+const lint = bars.add('lint'), build = bars.add('build');
+build.set(0.4);
+lint.done();
+build.fail('no network');
+bars.stop();
+```
+
+```python
+from cli_kit import parallel_live
+with parallel_live() as bars:
+    lint, build = bars.add('lint'), bars.add('build')
+    build.set(0.4)
+    lint.done()
+```
+
+A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
 
 ## An aquarium for slow commands
 

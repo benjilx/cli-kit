@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4108,6 +4108,219 @@ def _aquarium(args):
 
 
 # ---------------------------------------------------------------------------
+# Parallel bars: several progress bars at once, one for each thing that is running, finishing in any order.
+# A task is {'name', 'state', 'done', 'note'}. state is 'run', 'busy', 'done', 'fail', or 'wait'. done is how far along it is, from 0 to 1.
+# 'busy' is for work that can't say how far along it is, like a shell command: a block slides back and forth until it ends.
+
+_PAR_FRAMES, _PAR_PART = ['◌', '○', '◎', '◉', '●', '◉', '◎', '○'], ' ▏▎▍▌▋▊▉'
+_PAR_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'green': ('\x1b[32m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m')}
+# six checks on a project: when each starts, and how long it takes. They overlap, and the short ones finish first.
+_PAR_DEMO, _PAR_END = [('lint', 0, 2.4), ('unit tests', .2, 5.6), ('types', .4, 3.4), ('format', 1.0, 1.6), ('build', 2.6, 3.6), ('docs', 3.0, 2.2)], 6.2
+
+
+def _par_cut(s, w):
+    return s if len(s) <= w else s[:max(0, w - 1)] + '…'
+
+
+def _par_slide(ms, i, bar):
+    """Where the sliding block of a busy row is, in cells from the left of its bar."""
+    phase = (ms / 1400 + i * .23) % 2
+    return (phase if phase < 1 else 2 - phase) * max(0, bar - 4)
+
+
+def _par_took(s):
+    s = max(0, int(s))
+    return '{}s'.format(s) if s < 60 else '{}m {:02d}s'.format(s // 60, s % 60)
+
+
+def _parallel_pieces(tasks=(), seconds=None, ms=0, width=41):
+    """The bars as rows of (text, tone): 0 is plain, 1 is dim, 'green' and 'red' are colors."""
+    tasks = list(tasks or [])
+    W, NOTE = max(24, int(width)), 7
+    names = min(14, W - 5 - NOTE, max([4] + [len(str(t.get('name'))) for t in tasks]))
+    BAR, rows = W - 2 - names - 2 - 1 - NOTE, []
+    for i, t in enumerate(tasks):
+        state = t.get('state') or 'run'
+        try:
+            f = 1 if state == 'done' else min(1, max(0, float(t.get('done') or 0)))
+        except (TypeError, ValueError):
+            f = 0
+        eighths = int(math.floor(f * BAR * 8 + 1e-9))
+        full, part = eighths // 8, eighths % 8
+        busy = state == 'busy'
+        bar = ' ' * int(math.floor(_par_slide(ms, i, BAR) + .5)) + '█' * min(4, BAR) if busy else '█' * full + (_PAR_PART[part] if part else '')
+        mark = ('✔ ', 'green') if state == 'done' else ('✖ ', 'red') if state == 'fail' else ('· ', 1) if state == 'wait' else (_PAR_FRAMES[(int(ms // 120) + i * 3) % len(_PAR_FRAMES)] + ' ', 0)
+        note = _par_cut(str(t['note']) if t.get('note') is not None else 'waiting' if state == 'wait' else 'failed' if state == 'fail' else 'done' if state == 'done' else '' if busy else '{}%'.format(int(math.floor(f * 100 + 1e-9))), NOTE)
+        rows.append([mark, (_par_cut(str(t.get('name')), names).ljust(names) + '  ', 1 if state == 'wait' else 0), (bar, 'green' if state == 'done' else 'red' if state == 'fail' else 1 if busy else 0), (' ' * (BAR - len(bar) + 1 + NOTE - len(note)), 0), (note, 1)])
+    if seconds is not None:
+        n, bad = len([t for t in tasks if t.get('state') == 'done']), len([t for t in tasks if t.get('state') == 'fail'])
+        rows.append([])
+        rows.append([('{} of {} done'.format(n, len(tasks)) + (', {} failed'.format(bad) if bad else '') + '  ' + _par_took(seconds), 1)])
+    return rows
+
+
+def parallel(tasks=(), seconds=None, ms=0, width=41, color=True):
+    """Several progress bars at once, as lines of text. A task is {'name', 'state', 'done', 'note'}."""
+    return [''.join(s if not color or not tone else _PAR_CODE[tone][0] + s + _PAR_CODE[tone][1] for s, tone in row) for row in _parallel_pieces(tasks, seconds, ms, width)]
+
+
+def parallel_demo(t):
+    """The sample t seconds in: what to hand to parallel()."""
+    tasks = [{'name': name, 'state': 'wait'} if t < start else {'name': name, 'state': 'done', 'note': '{:.1f}s'.format(dur)} if t >= start + dur else {'name': name, 'state': 'run', 'done': (t - start) / dur} for name, start, dur in _PAR_DEMO]
+    return {'seconds': min(t, _PAR_END), 'ms': int(math.floor(t * 1000 + .5)), 'tasks': tasks}
+
+
+class _ParTask:
+    def __init__(self):
+        self.task = {'name': '', 'state': 'run', 'done': 0}
+        self.at = time.time()
+
+    def set(self, done):
+        self.task['done'] = done
+
+    def done(self, note=None):
+        self.task.update(state='done', note=note if note is not None else '{:.1f}s'.format(time.time() - self.at))
+
+    def fail(self, note=None):
+        self.task.update(state='fail', note=note)
+
+
+class parallel_live:
+    """Bars that stay on the screen and redraw as you change them:  with parallel_live() as bars: a = bars.add('lint'); a.set(.4); a.done()"""
+    def __init__(self, out=None, width=None):
+        self.out, self.width, self.tasks, self.drawn, self.t0 = out or sys.stderr, width, [], 0, time.time()
+        self.tty = self.out.isatty()
+        self.color = self.tty and not os.environ.get('NO_COLOR')
+
+    def _draw(self):
+        import shutil
+        now = time.time() - self.t0
+        lines = parallel(self.tasks, now, now * 1000, self.width or min(60, (shutil.get_terminal_size().columns or 80) - 1), self.color)
+        self.out.write(('\x1b[{}A'.format(self.drawn) if self.drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n\x1b[J')
+        self.out.flush()
+        self.drawn = len(lines)
+
+    def _loop(self):
+        while not self.stopped.wait(.07):
+            self._draw()
+
+    def __enter__(self):
+        self.stopped = threading.Event()
+        if self.tty:
+            self.out.write('\x1b[?25l')
+            self.thread = threading.Thread(target=self._loop, daemon=True)
+            self.thread.start()
+        return self
+
+    def add(self, name):
+        t = _ParTask()
+        t.task['name'] = name
+        self.tasks.append(t.task)
+        return t
+
+    def __exit__(self, *exc):
+        self.stopped.set()
+        if self.tty:
+            self.thread.join()
+            self._draw()
+            self.out.write('\x1b[?25h')
+        else:
+            self.out.write('\n'.join(parallel(self.tasks, time.time() - self.t0, 0, self.width or 41, False)) + '\n')
+        self.out.flush()
+
+
+def parallel_run(cmds, out=None, show=None, always=False, width=None):
+    """Runs every command at once, with a row for each. Gives back {'code', 'results'}, where a result is {'cmd', 'code', 'seconds', 'output'}."""
+    import shutil
+    out, show, cmds = out or sys.stderr, show or sys.stdout, list(cmds)
+    tty, t0, drawn = out.isatty(), time.time(), [0]
+    color, w = tty and not os.environ.get('NO_COLOR'), width or min(41, (shutil.get_terminal_size().columns or 80) - 1)
+    tasks = [{'name': c, 'state': 'busy', 'note': '0s'} for c in cmds]
+    results = [{'cmd': c, 'code': None, 'seconds': 0, 'output': ''} for c in cmds]
+
+    def draw():
+        now = time.time() - t0
+        for t in tasks:
+            if t['state'] == 'busy':
+                t['note'] = _par_took(now)
+        lines = parallel(tasks, now, now * 1000, w, color)
+        out.write(('\x1b[{}A'.format(drawn[0]) if drawn[0] else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n\x1b[J')
+        out.flush()
+        drawn[0] = len(lines)
+
+    def work(i):
+        r = results[i]
+        try:
+            done = subprocess.run(cmds[i], shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            r['output'], code = done.stdout.decode('utf-8', 'replace'), done.returncode
+        except OSError as e:
+            r['output'], code = 'could not run it: {}\n'.format(e), 127
+        r['seconds'] = time.time() - t0
+        tasks[i].update(state='fail' if code else 'done', note='exit {}'.format(code) if code else '{:.1f}s'.format(r['seconds']))
+        r['code'] = code
+    threads = [threading.Thread(target=work, args=(i,), daemon=True) for i in range(len(cmds))]
+    if tty:
+        out.write('\x1b[?25l')
+    try:
+        for t in threads:
+            t.start()
+        while any(t.is_alive() for t in threads):
+            if tty:
+                draw()
+            time.sleep(.07)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if tty:
+            draw()
+            out.write('\x1b[?25h')
+        else:
+            out.write('\n'.join(parallel(tasks, time.time() - t0, 0, w, False)) + '\n')
+        out.flush()
+    for r in results:
+        if r['output'] and (r['code'] or always):
+            head = '── ' + r['cmd'] + ' '
+            show.write((_PAR_CODE[1][0] + head + _PAR_CODE[1][1] if show.isatty() and not os.environ.get('NO_COLOR') else head) + '\n' + (r['output'] if r['output'].endswith('\n') else r['output'] + '\n'))
+    show.flush()
+    bad = [r['code'] for r in results if r['code']]
+    return {'code': bad[0] if bad else 0, 'results': results}
+
+
+def _parallel(args):
+    import shutil
+    always = args[:1] == ['--show']
+    if always:
+        args = args[1:]
+    if args:
+        return parallel_run(args, always=always)['code']
+    out = sys.stdout
+    width = min(41, (shutil.get_terminal_size().columns or 80) - 1)
+    if not out.isatty():
+        d = parallel_demo(_PAR_END)
+        print('\n'.join(parallel(d['tasks'], d['seconds'], d['ms'], width, False)))
+        return 0
+    color, t0, drawn = not os.environ.get('NO_COLOR'), time.time(), 0
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            t = time.time() - t0
+            d = parallel_demo(t)
+            lines = parallel(d['tasks'], d['seconds'], d['ms'], width, color)
+            out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in lines) + '\n')
+            out.flush()
+            drawn = len(lines)
+            if t >= _PAR_END:
+                break
+            time.sleep(.05)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # A status line for coding agents: a spinner, the model, how much of your plan is used and when it resets, and how full the context is.
 # Works where the agent runs a command for its status line and hands it JSON: Claude Code, Grok Build, and the Antigravity CLI.
 
@@ -4692,6 +4905,8 @@ def main():
         return _receipt(args[1:])
     if args[:1] == ['think']:
         return _think(args[1:])
+    if args[:1] == ['parallel']:
+        return _parallel(args[1:])
     if args[:1] in (['aquarium'], ['fish']):
         return _aquarium(args[1:])
     if args[:1] == ['statusline']:

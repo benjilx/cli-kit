@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -3491,6 +3491,133 @@ def _make(args):
 
 
 # ---------------------------------------------------------------------------
+# A status line for coding agents: a spinner, the model, how much of your plan is used and when it resets, and how full the context is.
+# Works where the agent runs a command for its status line and hands it JSON: Claude Code, Grok Build, and the Antigravity CLI.
+
+_STATUS_DEMO = {'model': {'display_name': 'Fable 5.2'}, 'context_window': {'used_percentage': 31}, 'cost': {'total_cost_usd': 0.42}, 'rate_limits': {'five_hour': {'used_percentage': 41, 'resets_at': 8043}, 'seven_day': {'used_percentage': 22, 'resets_at': 400000}}}
+_STATUS_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'green': ('\x1b[32m', '\x1b[39m'), 'yellow': ('\x1b[33m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m')}
+_STATUS_SETUP = """Claude Code: add to ~/.claude/settings.json
+
+  "statusLine": { "type": "command", "command": "cli-kit statusline", "refreshInterval": 1 }
+
+Grok Build: add to ~/.grok/config.toml, then start Grok again
+
+  [ui.status_line]
+  type = "command"
+  command = "cli-kit statusline"
+  refresh_interval = 1
+
+Antigravity CLI: add to ~/.gemini/antigravity-cli/settings.json
+
+  "statusLine": { "type": "command", "command": "cli-kit statusline" }
+
+Codex takes a status line only through its experimental provider, OpenCode through a plugin, and T3 Code not at all, so they are not here yet."""
+
+
+def _status_num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
+def _status_pct(v):
+    return None if _status_num(v) is None else max(0, min(100, v))
+
+
+def _status_until(s):
+    s = max(0, math.floor(s))
+    if s >= 86400:
+        return 'resets in {} d {} h'.format(s // 86400, s % 86400 // 3600)
+    if s >= 3600:
+        return 'resets in {} h {} m'.format(s // 3600, s % 3600 // 60)
+    return 'resets in {} m'.format(s // 60) if s >= 60 else 'resets in {} s'.format(s)
+
+
+def statusline_read(data, now=None):
+    """What the agent sent, whichever agent it was: model, plan and context (percents used), resets (seconds from now), cost (dollars), width.
+    Anything it did not send is None."""
+    now = time.time() if now is None else now
+    d = data if isinstance(data, dict) else {}
+    m = d.get('model')
+    model = (m.get('display_name') or m.get('id')) if isinstance(m, dict) else m if isinstance(m, str) else None
+    plan = resets = None
+    limits = d.get('rate_limits')
+    for w in (limits.values() if isinstance(limits, dict) else ()):  # Claude Code: the fuller window is the one that matters
+        used = _status_pct(w.get('used_percentage')) if isinstance(w, dict) else None
+        if used is not None and (plan is None or used > plan):
+            plan, resets = used, None if _status_num(w.get('resets_at')) is None else w['resets_at'] - now
+    quota = d.get('quota')
+    for b in (quota.values() if isinstance(quota, dict) else ()):  # Antigravity CLI: the emptiest bucket is the one that matters
+        left = _status_num(b.get('remaining_fraction')) if isinstance(b, dict) else None
+        if left is None:
+            continue
+        used = _status_pct((1 - left) * 100)
+        if plan is None or used > plan:
+            plan, resets = used, _status_num(b.get('reset_in_seconds'))
+    cw = d.get('context_window') if isinstance(d.get('context_window'), dict) else {}
+    cost = d.get('cost') if isinstance(d.get('cost'), dict) else {}
+    return {'model': str(model) if model else None, 'plan': plan, 'resets': resets, 'context': _status_pct(cw.get('used_percentage')),
+            'cost': cost.get('total_cost_usd') if _status_num(cost.get('total_cost_usd')) is not None else _status_num(cost.get('total_usd')), 'width': _status_num(d.get('terminal_width'))}
+
+
+def _status_pieces(data, now=None, spinner='thinking', width=None):
+    now = time.time() if now is None else now
+    r = statusline_read(data, now)
+    frames = SPINNERS.get(spinner, SPINNERS['thinking'])[2]
+    dot = (' · ', 1)
+    limit = max(20, math.floor(width if _status_num(width) is not None else r['width'] if r['width'] is not None else 80))
+    parts = [[9, [(frames[math.floor(now) % len(frames)], 0), (' ' + (r['model'] or 'agent'), 0)], False]]
+    if r['plan'] is not None:
+        used = math.floor(r['plan'] + 1e-9)
+        tone = 'red' if used > 80 else 'yellow' if used > 50 else 'green'
+        full = max(0, min(10, math.floor(r['plan'] / 10 + .5)))
+        parts.append([3, [dot, ('█' * full, tone), ('░' * (10 - full), 1)], False])
+        parts.append([8, [(' {}%'.format(used), tone)], True])
+        if r['resets'] is not None and r['resets'] > 0:
+            parts.append([1, [dot, (_status_until(r['resets']), 1)], False])
+    elif r['cost'] is not None:
+        cents = math.floor(max(0, r['cost']) * 100 + .5)
+        parts.append([8, [dot, ('${}.{:02d}'.format(cents // 100, cents % 100), 0)], False])
+    if r['context'] is not None:
+        parts.append([2, [dot, ('context {}%'.format(math.floor(r['context'] + 1e-9)), 1)], False])
+    while sum(len(q[0]) for x in parts for q in x[1]) > limit and len(parts) > 1:  # too wide: the least needed part goes first
+        low = min(x[0] for x in parts[1:])
+        del parts[next(i for i, x in enumerate(parts) if i and x[0] == low)]
+    out = []
+    for i, (keep, p, glue) in enumerate(parts):
+        if glue and parts[i - 1][0] != 3:  # a percent with no bar in front of it still needs its dot
+            out += [dot, (p[0][0].strip(), p[0][1])]
+        else:
+            out += p
+    return out
+
+
+def statusline(data, now=None, spinner='thinking', width=None, color=True):
+    """The status line as text, from the JSON an agent hands its status line command."""
+    return ''.join(s if not color or not tone else _STATUS_CODE[tone][0] + s + _STATUS_CODE[tone][1] for s, tone in _status_pieces(data, now, spinner, width))
+
+
+def _statusline(args):
+    import json
+    color = not os.environ.get('NO_COLOR')
+    spinner = next((a for a in args if not a.startswith('-')), 'thinking')
+    if '--setup' in args:
+        print(_STATUS_SETUP)
+        return 0
+    if '--demo' in args:
+        print(statusline(_STATUS_DEMO, 0, spinner, None, color and sys.stdout.isatty()))
+        return 0
+    if sys.stdin.isatty():
+        print('This runs inside an agent, which hands it the numbers. To see how to set it up:  cli-kit statusline --setup\nTo see one line from sample numbers:               cli-kit statusline --demo')
+        return 0
+    try:
+        data = json.loads(sys.stdin.read())
+    except ValueError:
+        data = {}
+    cols = os.environ.get('COLUMNS', '')
+    print(statusline(data, None, spinner, int(cols) - 4 if cols.isdigit() and int(cols) > 0 else None, color))
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Twelve Christmas loaders, drawn in color with half blocks: each is 17 characters wide and 9 lines tall, and loops every 6 seconds.
 
 XMAS = ['tree', 'cane', 'globe', 'deer', 'wreath', 'snowman', 'stocking', 'flake', 'cookie', 'chimney', 'gift', 'fire']
@@ -3942,6 +4069,8 @@ def main():
         return _ask(args[1:])
     if args[:1] == ['make']:
         return _make(args[1:])
+    if args[:1] == ['statusline']:
+        return _statusline(args[1:])
     if args[:1] == ['allow']:
         return _allow(args[1:])
     if args[:1] == ['meter']:

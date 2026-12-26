@@ -118,3 +118,10 @@ export function make(state?: MakeState): string[];
 export function makePress<T extends MakeState>(state: T, key: string): T;
 /** Shows the card and waits while you draw. Gives back the spinner, or null if you left or there is nobody to ask. */
 export function makeRun(options?: { verb?: string; width?: number; frames?: string[] }): Promise<Required<OwnSpinner> | null>;
+
+/** What an agent hands its status line command. Claude Code, Grok Build, and the Antigravity CLI each send their own fields; all are optional. */
+export type StatusData = Record<string, unknown>;
+/** The status line as text: a spinner, the model, how much of the plan is used and when it resets, and how full the context is. */
+export function statusline(data: StatusData, options?: { now?: number; spinner?: Spinner; width?: number; color?: boolean }): string;
+/** What the agent sent, whichever agent it was. plan and context are percents used, resets is seconds from now, cost is dollars. */
+export function statuslineRead(data: StatusData, now?: number): { model: string | null; plan: number | null; resets: number | null; context: number | null; cost: number | null; width: number | null };

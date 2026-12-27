@@ -4114,8 +4114,9 @@ def _aquarium(args):
 # ---------------------------------------------------------------------------
 # A small game to play while a slow command runs: a runner crosses the window, and every warning the command prints
 # comes at it as a word to jump over. Errors come in red. When the command ends, the runner reaches the flag.
+# Hit a word and the runner falls, gets up a second later, and the streak goes back to zero. Clear every one for a clean run.
 
-_PLAY_SPEED, _PLAY_AT, _PLAY_JUMP, _PLAY_HIGH, _PLAY_ROWS, _PLAY_GROUND, _PLAY_GAP = 24, 6, .62, 3.4, 10, 8, 18
+_PLAY_SPEED, _PLAY_AT, _PLAY_JUMP, _PLAY_HIGH, _PLAY_ROWS, _PLAY_GROUND, _PLAY_GAP, _PLAY_DOWN = 24, 6, .62, 3.4, 10, 8, 18, 1
 _PLAY_WORDS = ['eslint', 'TODO', 'unused', 'any', 'null', 'peer']
 _PLAY_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'yellow': ('\x1b[33m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m'), 'green': ('\x1b[32m', '\x1b[39m')}
 _PLAY_SAMPLE = [(0, 'compiling'), (.7, 'warn  Button.tsx: unexpected any'), (1.9, 'warn  api.ts: TODO remove this'), (3, 'checking types'), (3.3, 'warn  user.ts: possibly null'), (4.4, 'warn  page.tsx: eslint react-hooks/exhaustive-deps'), (5.6, 'linting'), (6, 'warn  left-pad is deprecated'), (7.4, 'collecting pages'), (7.9, 'warn  unused variable: tmp'), (9.2, 'warn  peer dependency missing'), (9.8, 'optimizing'), (12, 'built in 12s')]
@@ -4145,7 +4146,7 @@ def _play_word(line):
     return {'word': 'error' if bad else found or 'warn', 'tone': 'red' if bad else 'yellow'}
 
 
-def _play_pieces(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name='', jumped=0, warnings=0, hit=9, ended=False):
+def _play_pieces(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name='', jumped=0, warnings=0, hit=9, ended=False, streak=0, clean=False, hop=0):
     import re
     W, s = max(24, int(math.floor(width))), t * _PLAY_SPEED
     grid = [[(' ', 0)] * W for _ in range(_PLAY_ROWS)]
@@ -4155,10 +4156,13 @@ def _play_pieces(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name
             if 0 <= r < _PLAY_ROWS and 0 <= c + i < W and ch != ' ':
                 grid[r][c + i] = (ch, tone)
     put(0, 0, re.sub(r'\s+', ' ', step).strip()[:W], 1)
-    right, left = _play_took(t), 'jumped {} of {}'.format(jumped, warnings)
-    put(1, 0, name[:W - len(right) - len(left) - 4])
+    right = _play_took(t)
+    put(1, 0, 'jumped {} of {}'.format(jumped, warnings))
     put(1, W - len(right), right, 1)
-    put(1, W - len(right) - len(left) - 2, left, 1)
+    if clean:
+        put(1, 16, 'clean run', 'green')
+    elif streak > 1:
+        put(1, 16, 'streak {}'.format(streak), 1)
     for x, row, cloud in ((4, 3, '.--.'), (26, 2, '.-~-.'), (47, 4, '.--.')):
         put(row, int(math.floor((x - s * .18) % 56)) - 6, cloud, 1)
     for x in range(W):
@@ -4167,17 +4171,24 @@ def _play_pieces(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name
         if _hash(g, 1) > .78:
             put(_PLAY_GROUND + 1, x, '.' if _hash(g, 2) > .5 else ',', 1)
     for o in obstacles:
-        put(_PLAY_GROUND - 1, _round(o['x'] - s), o['word'], o.get('tone') or 'yellow')
+        put(_PLAY_GROUND - 1, _round(o['x'] - s), o['word'], 'red' if o.get('hit') else o.get('tone') or 'yellow')
     if flag is not None:
         a = _round(flag - s)
         put(_PLAY_GROUND - 3, a, '│▀▀▀', 'green')
         put(_PLAY_GROUND - 2, a, '│', 'green')
         put(_PLAY_GROUND - 1, a, '│', 'green')
-    y, leg = _round(_play_height(t, jumps)), int(math.floor(t * 10)) % 4
-    r, tone = _PLAY_GROUND - 1 - y, 'red' if hit < .5 else 0
-    put(r - 2, _PLAY_AT, ' x ' if hit < .5 else ' o ', tone)
-    put(r - 1, _PLAY_AT, '\\|/' if ended else '/|/' if y else ['/|\\', '-|\\', '/|\\', '/|-'][leg], tone)
-    put(r, _PLAY_AT, '/ \\' if ended else '/ >' if y else ['/ \\', ' |\\', ' | ', '/| '][leg], tone)
+    down = not ended and hit < _PLAY_DOWN
+    y, leg = _round(hop if ended else 0 if down else _play_height(t, jumps)), int(math.floor(t * 10)) % 4
+    r, tone = _PLAY_GROUND - 1 - y, 'red' if down else 0
+    if down and .12 <= hit < .7:      # flat on the ground
+        put(r, _PLAY_AT, '>-o', 'red')
+    elif down and hit >= .7:          # getting up
+        put(r - 1, _PLAY_AT, ' o ', 'red')
+        put(r, _PLAY_AT, '/|_', 'red')
+    else:
+        put(r - 2, _PLAY_AT, ' x ' if down else ' o ', tone)
+        put(r - 1, _PLAY_AT, ('\\|/' if clean else '/|\\') if ended else '/|/' if y else ['/|\\', '-|\\', '/|\\', '/|-'][leg], tone)
+        put(r, _PLAY_AT, '/ \\' if ended else '/ >' if y else ['/ \\', ' |\\', ' | ', '/| '][leg], tone)
     rows = []
     for row in grid:
         end = len(row)
@@ -4193,9 +4204,10 @@ def _play_pieces(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name
     return rows
 
 
-def play(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name='', jumped=0, warnings=0, hit=9, ended=False, color=True):
-    """The game as 10 lines of text, t seconds in. obstacles = [{'x', 'word', 'tone'}] with x in track columns, jumps = the times the runner jumped."""
-    rows = _play_pieces(t, obstacles, jumps, flag, width, step, name, jumped, warnings, hit, ended)
+def play(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name='', jumped=0, warnings=0, hit=9, ended=False, color=True, streak=0, clean=False, hop=0):
+    """The game as 10 lines of text, t seconds in. obstacles = [{'x', 'word', 'tone'}] with x in track columns, jumps = the times the runner jumped,
+    hit = seconds since it last fell, streak = jumps in a row, clean = it ended with every warning jumped, hop = how high it is while it celebrates."""
+    rows = _play_pieces(t, obstacles, jumps, flag, width, step, name, jumped, warnings, hit, ended, streak, clean, hop)
     return [''.join(s if not color or not tone else _PLAY_CODE[tone][0] + s + _PLAY_CODE[tone][1] for s, tone in row) for row in rows]
 
 
@@ -4203,7 +4215,7 @@ def _play_summary(name, seconds, code, result, color):
     c = (lambda s, tone: _PLAY_CODE[tone][0] + s + _PLAY_CODE[tone][1]) if color else (lambda s, tone: s)
     if code:
         return c('✖ ', 'red') + name + c('  failed after {}, exit {}'.format(_play_took(seconds), code), 1)
-    extra = c('  ·  jumped {} of {} warnings'.format(result['jumped'], result['warnings']), 1) if result and result['warnings'] else ''
+    extra = c('  ·  {} {} of {} warnings'.format('clean run:' if result.get('clean') else 'jumped', result['jumped'], result['warnings']), 1) if result and result['warnings'] else ''
     return c('✔ ', 'green') + name + c('  done in ' + _play_took(seconds), 1) + extra
 
 
@@ -4220,10 +4232,10 @@ def _play_game(out, name, auto, width, color, lines, over):
         except Exception:
             fd, auto = None, True
     t0, obstacles, jumps = time.time(), [], []
-    step, flag, hit_at, jumped, last_x, end_t, drawn = '', None, -9, 0, 0, None, 0
+    step, flag, hit_at, jumped, last_x, end_t, drawn, streak, best, hits = '', None, -9, 0, 0, None, 0, 0, 0, 0
 
     def jump(t):
-        if end_t is None and _play_height(t, jumps) == 0:
+        if end_t is None and t - hit_at >= _PLAY_DOWN and _play_height(t, jumps) == 0:
             jumps.append(t)
     out.write('\x1b[?25l')
     try:
@@ -4247,24 +4259,29 @@ def _play_game(out, name, auto, width, color, lines, over):
                         break
                     if k in (b' ', b'\x1b[A', b'w', b'k'):
                         jump(t)
-            y = _play_height(t, jumps)
+            y = 0 if t - hit_at < _PLAY_DOWN else _play_height(t, jumps)
             for o in obstacles:
                 a = o['x'] - s
                 if auto and not o['seen'] and a + len(o['word']) / 2 - (_PLAY_AT + 1.5) <= _PLAY_SPEED * _PLAY_JUMP / 2:
                     jump(t)
                 if not o['seen'] and a < _PLAY_AT + 2 and a + len(o['word']) > _PLAY_AT + 1 and y < .9:
-                    o['seen'], hit_at = True, t
+                    o['seen'], o['hit'], hits, streak = True, True, hits + 1, 0
+                    if t - hit_at >= _PLAY_DOWN:
+                        hit_at = t
                 if not o['seen'] and a + len(o['word']) <= _PLAY_AT:
                     o['seen'] = True
-                    jumped += 1
+                    jumped, streak = jumped + 1, streak + 1
+                    best = max(best, streak)
             if flag is not None and flag - s <= _PLAY_AT + 4 and end_t is None:
                 end_t = t
-            rows = play(t if end_t is None else end_t, obstacles, jumps, flag, width, step, name, jumped, len(obstacles), t - hit_at, end_t is not None, color)
+            clean, u = end_t is not None and hits == 0 and len(obstacles) > 0, 0 if end_t is None else (t - end_t) / .45
+            hop = 4 * 1.6 * (u % 1) * (1 - u % 1) if clean and u < 2 else 0
+            rows = play(t if end_t is None else end_t, obstacles, jumps, flag, width, step, name, jumped, len(obstacles), t - hit_at, end_t is not None, color, streak, clean, hop)
             out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in rows) + '\n')
             out.flush()
             drawn = len(rows)
-            if end_t is not None and t - end_t > .7:
-                return {'jumped': jumped, 'warnings': len(obstacles)}
+            if end_t is not None and t - end_t > (1.3 if clean else .7):
+                return {'jumped': jumped, 'warnings': len(obstacles), 'streak': best, 'clean': clean}
             time.sleep(.033)
     finally:
         out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\r\x1b[J\x1b[?25h')
@@ -4275,7 +4292,7 @@ def _play_game(out, name, auto, width, color, lines, over):
 
 
 def play_run(cmd, out=None, show=None, auto=False):
-    """Runs the command with the game on the screen until it ends. Gives back {'code', 'seconds', 'output', 'jumped', 'warnings'}."""
+    """Runs the command with the game on the screen until it ends. Gives back {'code', 'seconds', 'output', 'jumped', 'warnings', 'streak', 'clean'}."""
     import shutil
     out, show = out or sys.stderr, show or sys.stdout
     argv = [cmd] if isinstance(cmd, str) else list(cmd)
@@ -4326,7 +4343,7 @@ def play_run(cmd, out=None, show=None, auto=False):
     if output:
         show.write(output if output.endswith('\n') else output + '\n')
         show.flush()
-    return {'code': code, 'seconds': seconds, 'output': output, 'jumped': result['jumped'] if result else 0, 'warnings': result['warnings'] if result else 0}
+    return {'code': code, 'seconds': seconds, 'output': output, 'jumped': result['jumped'] if result else 0, 'warnings': result['warnings'] if result else 0, 'streak': result['streak'] if result else 0, 'clean': bool(result and result['clean'])}
 
 
 def _play(args):

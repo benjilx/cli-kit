@@ -912,7 +912,7 @@ A bar that is done turns green and shows how long it took. One that fails turns 
 
 ## A game while it builds
 
-Put `cli-kit play` in front of a slow command. A runner crosses the window, and every warning the command prints comes at it as a word to jump over. Errors come in red. Space or the up arrow jumps. When the command ends, the runner reaches the flag, and you get the command's output.
+Put `cli-kit play` in front of a slow command. A runner crosses the window, and every warning the command prints comes at it as a word to jump over. Errors come in red. Space or the up arrow jumps. Hit a word and the runner falls flat, gets up a second later, and your streak goes back to zero. When the command ends, the runner reaches the flag, and you get the command's output. Clear every warning and it is a clean run: the runner jumps for joy at the flag.
 
 ```sh
 cli-kit play npm run build
@@ -923,7 +923,7 @@ python3 cli_kit.py play npm run build
 
 ```
 warn page.tsx: eslint react-hooks/exhausti
-npm run build            jumped 2 of 4  3s
+jumped 2 of 4   streak 2                3s
       .-~-.
        o                                .-
       /|/                  .--.
@@ -936,7 +936,7 @@ npm run build            jumped 2 of 4  3s
 
 The top line is the last thing the command printed, and the clock beside the score is real time: a build never says how far along it is, so there is no percent. The command's own exit code is passed on, so it still works in scripts. Its output is held until the game ends, so use it for commands that don't ask you questions. `--auto` lets the runner jump by itself. With no command it plays a sample build of twelve seconds, and nothing is run. Control-C stops the command.
 
-In code, `await playRun(['npm', 'run', 'build'])` in Node and `play_run(['npm', 'run', 'build'])` in Python give back the exit code, the seconds, the output, and how many warnings were jumped. For the picture alone, `play({ t, obstacles, jumps })` gives the 10 lines back in Node, and `play(t, obstacles, jumps)` in Python.
+In code, `await playRun(['npm', 'run', 'build'])` in Node and `play_run(['npm', 'run', 'build'])` in Python give back the exit code, the seconds, the output, how many warnings were jumped, the best streak, and whether it was a clean run. For the picture alone, `play({ t, obstacles, jumps })` gives the 10 lines back in Node, and `play(t, obstacles, jumps)` in Python.
 
 ## An aquarium for slow commands
 

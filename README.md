@@ -912,6 +912,8 @@ A bar that is done turns green and shows how long it took. One that fails turns 
 
 ## A game while it builds
 
+<p align="center"><img src="previews/play.gif" width="560" alt="A terminal running cli-kit play: a stick figure runs along the bottom of the window and jumps over the words any, TODO, null, warn, unused, and peer as the build prints its warnings. It trips on eslint, falls flat, gets up, and the streak starts again. At the flag the last line says jumped 6 of 7 warnings."></p>
+
 Put `cli-kit play` in front of a slow command. A runner crosses the window, and every warning the command prints comes at it as a word to jump over. Errors come in red. Space or the up arrow jumps. Hit a word and the runner falls flat, gets up a second later, and your streak goes back to zero. When the command ends, the runner reaches the flag, and you get the command's output. Clear every warning and it is a clean run: the runner jumps for joy at the flag.
 
 ```sh
@@ -939,6 +941,8 @@ The top line is the last thing the command printed, and the clock beside the sco
 In code, `await playRun(['npm', 'run', 'build'])` in Node and `play_run(['npm', 'run', 'build'])` in Python give back the exit code, the seconds, the output, how many warnings were jumped, the best streak, and whether it was a clean run. For the picture alone, `play({ t, obstacles, jumps })` gives the 10 lines back in Node, and `play(t, obstacles, jumps)` in Python.
 
 ## rm -rf, with a fuse
+
+<p align="center"><img src="previews/burn.gif" width="560" alt="A terminal running cli-kit burn --yes node_modules: the folder's contents are listed with their sizes, a fuse burns back along every line from the bottom up while a counter of megabytes burned climbs, it goes off, and the last line says node_modules is in the Trash, 531 MB, put it back with cli-kit burn --undo."></p>
 
 `cli-kit burn node_modules` lights a fuse that burns back along every line of the folder, and then it goes. It is safe: the folder is moved to the Trash, never deleted, and `cli-kit burn --undo` puts it back where it was.
 

@@ -4302,16 +4302,23 @@ def play_run(cmd, out=None, show=None, auto=False):
         return got
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
-    result, code = None, None
+    result, code, ended = None, None, []
+
+    def over():
+        if child.poll() is None:
+            return False
+        if not ended:
+            ended.append(time.time())
+        return True
     try:
         if tty:
-            result = _play_game(out, name, auto or not sys.stdin.isatty(), width, color, lines, lambda: child.poll() is not None)
+            result = _play_game(out, name, auto or not sys.stdin.isatty(), width, color, lines, over)
         code = child.wait()
     except KeyboardInterrupt:
         child.kill()
         child.wait()
         code = 130
-    seconds = time.time() - t0
+    seconds = (ended[0] if ended else time.time()) - t0
     reader.join(2)
     output = b''.join(chunks).decode('utf-8', 'replace')
     out.write(_play_summary(name, seconds, code, result, color) + '\n')

@@ -38,6 +38,7 @@
 // cli-kit board "npm test" "npm run lint"      runs every command at once on a split-flap departure board (with no commands: a sample)
 // cli-kit aquarium npm test              fish swim while a slow command runs, and scatter when it ends (cli-kit fish is the same)
 // cli-kit play npm run build             a small game while a slow command runs: every warning it prints is a word to jump over
+// cli-kit trail                          your day in the terminal as a map: every folder you worked in is a stop, pick one and jump back
 // eval "$(cli-kit heat)"                  thermal typing for zsh: each letter takes a color from how fast you type, and cools
 // eval "$(cli-kit typo)"                  autocorrect for zsh: a bubble shows the fix above a mistyped word, space takes it
 // cli-kit burn node_modules              rm -rf with a fuse, made safe: it asks, burns, then moves the folder to the Trash; --undo puts it back
@@ -70,6 +71,7 @@ if (name === 'breakout') return void require('./breakout.js').main(process.argv.
 if (name === 'snake') return void require('./snake.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'controls') return void require('./controls.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'loaders') return void require('./loaders.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'trail') return void require('./trail.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'heat') return void require('./heat.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'typo') return void require('./typo.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'burn') return void require('./burn.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

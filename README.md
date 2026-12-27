@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1022,6 +1022,21 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## Your day in the terminal, as a map
+
+Every folder you worked in today is a stop on a line, with the time you got there and how many commands you ran. Pick a stop and you are back in that folder.
+
+```bash
+trail
+```
+
+<p align="center"><img src="previews/trail.gif" width="560" alt="A terminal showing today as a vertical line of five stops, each with a time, a folder, and a count of commands. The highlight moves up two stops to acme-site, showing its last three commands, then Enter prints a green check and back in acme-site."></p>
+
+- **Set it up once.** Add `eval "$(cli-kit trail init)"` to `~/.zshrc` and open a new window. See a sample day first with `cli-kit trail --demo`.
+- **Up and down pick a stop, Enter takes you there.** The stop under the highlight shows the last three commands you ran in it. `q` closes the map.
+- **It stays on your machine.** The line in `~/.zshrc` notes the time, the folder, and the command in `~/.cli-kit-trail`, and nothing leaves it. `cli-kit trail clear` deletes the notes.
+- Needs zsh. The map itself is plain text from `trail()` in Node and Python, so it can go anywhere.
 
 ## Thermal typing
 

@@ -169,6 +169,16 @@ export function controlsFrame(t?: number, color?: boolean | 256): string[];
 /** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
 export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;
+/** One command noted by cli-kit trail: when, in which folder, and what was run. */
+export interface TrailEntry { t: number; dir: string; cmd: string }
+/** One stop on the trail: commands in a row in the same folder. */
+export interface TrailStop { t: number; dir: string; count: number; cmds: string[] }
+/** The notes file as entries. since is the earliest time to keep, in seconds. */
+export function trailRead(text: string, since?: number): TrailEntry[];
+/** Commands in a row in the same folder become one stop. */
+export function trailStops(entries: TrailEntry[]): TrailStop[];
+/** Your day in the terminal as a map, as lines of text. selected is the stop under the cursor, or -1 for none. */
+export function trail(stops: TrailStop[], opts?: { selected?: number; home?: string; color?: boolean; width?: number; clock?: (t: number) => string; max?: number }): string[];
 /** The zsh code for cli-kit heat, thermal typing, as text. Load it with: eval "$(cli-kit heat)" */
 export function heat(): string;
 /** The zsh code for cli-kit typo, autocorrect for the command line, as text. Load it with: eval "$(cli-kit typo)" */

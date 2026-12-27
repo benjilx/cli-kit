@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -6011,6 +6011,210 @@ def _heat(args):
     return 0
 
 
+# ---- trail: your day in the terminal, as a map. Every folder you worked in today is a stop; pick one and jump back ----
+_TRAIL_ZSH = r'''# cli-kit trail: notes the time, the folder, and the command each time you run one, on this machine only
+zmodload zsh/datetime
+autoload -Uz add-zsh-hook
+_cli_kit_trail_note() { print -r -- "$EPOCHSECONDS"$'\t'"$PWD"$'\t'"${1//$'\n'/ }" >> "${CLI_KIT_TRAIL:-$HOME/.cli-kit-trail}" }
+add-zsh-hook preexec _cli_kit_trail_note
+trail() { if (( $# )); then command cli-kit trail "$@"; return; fi; local d; d="$(command cli-kit trail --pick)" && [[ -n "$d" ]] && cd -- "$d" }
+'''
+
+
+def _trail_file():
+    return os.environ.get('CLI_KIT_TRAIL') or os.path.join(os.path.expanduser('~'), '.cli-kit-trail')
+
+
+def trail_read(text, since=0):
+    """The notes file as entries [{'t', 'dir', 'cmd'}]. since is the earliest time to keep, in seconds."""
+    out = []
+    for line in str(text).split('\n'):
+        a = line.find('\t')
+        b = line.find('\t', a + 1)
+        if a < 0 or b < 0:
+            continue
+        try:
+            t = float(line[:a])
+        except ValueError:
+            continue
+        if not t >= since:
+            continue
+        out.append({'t': int(t) if t == int(t) else t, 'dir': line[a + 1:b], 'cmd': line[b + 1:]})
+    return out
+
+
+def trail_stops(entries):
+    """Commands in a row in the same folder are one stop: [{'t', 'dir', 'count', 'cmds'}]."""
+    stops = []
+    for e in entries:
+        if stops and stops[-1]['dir'] == e['dir']:
+            stops[-1]['count'] += 1
+            stops[-1]['cmds'].append(e['cmd'])
+        else:
+            stops.append({'t': e['t'], 'dir': e['dir'], 'count': 1, 'cmds': [e['cmd']]})
+    return stops
+
+
+def _trail_clock(t):
+    d = time.localtime(t)
+    return '%d:%02d' % (d.tm_hour % 12 or 12, d.tm_min)
+
+
+def _trail_short(d, home):
+    if home and d == home:
+        return '~'
+    if home and d.startswith(home + '/'):
+        return d[len(home) + 1:]
+    return d
+
+
+def _trail_fit(s, n):
+    if len(s) <= n:
+        return s
+    return s[:max(0, n)] if n < 2 else '…' + s[len(s) - n + 1:]
+
+
+def _trail_recent(cmds, n):
+    seen = []
+    for c in reversed(cmds):
+        if len(seen) >= 3:
+            break
+        c = c.strip()
+        if c and c not in seen:
+            seen.insert(0, c)
+    while len(seen) > 1 and len(' · '.join(seen)) > n:
+        seen.pop(0)
+    s = ' · '.join(seen)
+    return s if len(s) <= n else s[:max(0, n - 1)] + '…'
+
+
+def trail(stops, selected=-1, home='', color=True, width=44, clock=None, max_stops=9):
+    """The map as lines of text. selected is the stop under the cursor, or -1 for none."""
+    clock = clock or _trail_clock
+    tone = (lambda t, c: '\x1b[%sm%s\x1b[0m' % (c, t)) if color else (lambda t, c: t)
+    total = sum(s['count'] for s in stops)
+    W = max(30, width)
+    first = max(0, min(len(stops) - max_stops, len(stops) - max_stops if selected < 0 else selected - (max_stops >> 1)))
+    shown = stops[first:first + max_stops]
+    right = '%d %s' % (total, 'command' if total == 1 else 'commands')
+    lines = [tone('today', 2) + ' ' * max(1, W - 5 - len(right)) + tone(right, 2)]
+    if first > 0:
+        lines.append(tone(' ' * 7 + '┆  %d earlier' % first, 2))
+    for k, s in enumerate(shown):
+        i = first + k
+        sel = i == selected
+        when = clock(s['t'])
+        n = str(s['count'])
+        name = _trail_fit(_trail_short(s['dir'], home), W - 11 - len(n) - 1)
+        gap = ' ' * max(1, W - 10 - len(name) - len(n))
+        row = ' ' * (5 - len(when)) + when + '  ●  ' + name + gap + n
+        if not color:
+            lines.append('>' + row[1:] if sel else row)
+        else:
+            lines.append(('\x1b[7m' if sel else '') + '\x1b[2m' + row[:7] + '\x1b[22m' + ('\x1b[97m' if sel else '\x1b[38;5;33m') + '●\x1b[39m  ' + ('\x1b[1m' if sel else '') + name + '\x1b[22m' + gap + '\x1b[2m' + n + '\x1b[22m\x1b[0m')
+        if sel:
+            lines.append(tone(' ' * 7, 2) + tone('│' if i < len(stops) - 1 else ' ', '38;5;33') + tone('  ' + _trail_recent(s['cmds'], W - 10), 2))
+        elif k < len(shown) - 1:
+            lines.append(' ' * 7 + tone('│', '38;5;33'))
+    return lines
+
+
+def _trail_demo():
+    t0 = int(time.mktime(time.localtime()[:3] + (9, 12, 0, 0, 0, -1)))
+    H = '/Users/ben'
+    at = lambda h, m: t0 + (h - 9) * 3600 + (m - 12) * 60
+    many = lambda t, d, n, cmds: [{'t': t + i * 20, 'dir': d, 'cmd': cmds[i % len(cmds)]} for i in range(n)]
+    return H, (many(at(9, 12), H, 3, ['ls', 'git status', 'cd acme-site']) + many(at(9, 20), H + '/acme-site', 11, ['npm install', 'npm run dev', 'git commit'])
+               + many(at(11, 45), H + '/Downloads', 2, ['ls', 'open logo.png']) + many(at(12, 30), H + '/cli-kit', 24, ['git pull', 'npm test', 'git push'])
+               + many(at(14, 40), H + '/acme-site/src', 8, ['ls', 'code .', 'git diff']))
+
+
+def _trail_pick(stops, ui, home, color):
+    """The map on the screen: up and down pick a stop, Enter chooses it. Gives back the stop's folder, or '' when cancelled."""
+    import termios
+    import tty
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    sel, up = len(stops) - 1, 0
+    hint = '↑ ↓ pick a stop   enter go there   q close'
+    try:
+        tty.setcbreak(fd)
+        ui.write('\x1b[?25l')
+        while True:
+            try:
+                cols = os.get_terminal_size(ui.fileno()).columns
+            except OSError:
+                cols = 80
+            lines = trail(stops, selected=sel, home=home, color=color, width=min(44, cols - 1)) + ['\x1b[2m' + hint + '\x1b[0m' if color else hint]
+            ui.write(('\x1b[%dA\r' % up if up else '') + ''.join(l + '\x1b[K\n' for l in lines) + '\x1b[J')
+            ui.flush()
+            up = len(lines)
+            while True:
+                try:
+                    k = os.read(fd, 16).decode('utf-8', 'replace')
+                except KeyboardInterrupt:
+                    k = '\x03'
+                if k in ('', '\x03', 'q', '\x1b'):
+                    return ''
+                if k in ('\r', '\n'):
+                    return stops[sel]['dir']
+                if k in ('\x1b[A', '\x1bOA', 'k'):
+                    sel = max(0, sel - 1)
+                    break
+                if k in ('\x1b[B', '\x1bOB', 'j'):
+                    sel = min(len(stops) - 1, sel + 1)
+                    break
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        ui.write('\x1b[%dA\r\x1b[J\x1b[?25h' % up if up else '\x1b[?25h')
+        ui.flush()
+
+
+def _trail(args):
+    if args[:1] == ['init']:
+        sys.stdout.write(_TRAIL_ZSH)
+        return 0
+    if args[:1] == ['clear']:
+        try:
+            os.unlink(_trail_file())
+        except OSError:
+            pass
+        print('Trail cleared.')
+        return 0
+    demo, picking = '--demo' in args, '--pick' in args
+    ui = sys.stderr if picking else sys.stdout
+    color = ui.isatty() and not os.environ.get('NO_COLOR')
+    if demo:
+        home, entries = _trail_demo()
+    else:
+        home = os.path.expanduser('~')
+        today = int(time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1)))
+        try:
+            with open(_trail_file(), encoding='utf-8', errors='replace') as f:
+                entries = trail_read(f.read(), today)
+        except OSError:
+            entries = []
+    stops = trail_stops(entries)
+    if not stops:
+        ui.write('Nothing on the trail yet today.\nAdd this line to ~/.zshrc, open a new window, and run a few commands:\n\n  eval "$(cli-kit trail init)"\n')
+        return 1 if picking else 0
+    if not ui.isatty() or not sys.stdin.isatty():
+        ui.write('\n'.join(trail(stops, home=home, color=color)) + '\n')
+        return 0
+    d = _trail_pick(stops, ui, home, color)
+    if not d:
+        return 1 if picking else 0
+    ok = '\x1b[32m✔\x1b[0m ' if color else '✔ '
+    if picking:
+        ui.write(ok + 'back in ' + _trail_short(d, home) + '\n')
+        ui.flush()
+        sys.stdout.write(d + '\n')
+        return 0
+    tip = '' if demo else ('\x1b[2m' if color else '') + 'To have Enter take you there, add  eval "$(cli-kit trail init)"  to ~/.zshrc and run  trail' + ('\x1b[0m' if color else '') + '\n'
+    ui.write(ok + d + '\n' + tip)
+    return 0
+
+
 def _burn(args):
     import json
     out, yes, targets = sys.stdout, '--yes' in args or '-y' in args, [a for a in args if not a.startswith('-')]
@@ -7417,6 +7621,8 @@ def main():
         return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
+    if args[:1] == ['trail']:
+        return _trail(args[1:])
     if args[:1] == ['heat']:
         return _heat(args[1:])
     if args[:1] == ['typo']:

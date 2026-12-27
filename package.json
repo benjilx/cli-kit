@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.42.1",
+  "version": "1.43.0",
   "private": true,
   "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more",
   "type": "commonjs",
@@ -49,6 +49,7 @@
     "snake.js",
     "breakout.js",
     "loaders.js",
+    "trail.js",
     "heat.js",
     "heat.zsh",
     "typo.js",
@@ -103,6 +104,7 @@
     "./snake": "./snake.js",
     "./breakout": "./breakout.js",
     "./loaders": "./loaders.js",
+    "./trail": "./trail.js",
     "./heat": "./heat.js",
     "./typo": "./typo.js",
     "./parallel": "./parallel.js",

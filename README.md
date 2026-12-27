@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1022,6 +1022,21 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## Thermal typing
+
+Each letter you type takes a color from how fast you are typing, like a thermal camera: blue when slow, then purple, red, orange, and yellow when fast. It cools back to normal in about three seconds.
+
+```bash
+eval "$(cli-kit heat)"
+```
+
+<p align="center"><img src="previews/heat.gif" width="560" alt="A terminal with thermal typing on: git add typed slowly comes out blue and purple, then touch notes.md typed fast comes out bright yellow and cools through orange, red, and purple back to plain text."></p>
+
+- **Only the color changes.** What you type, and what runs, stay exactly the same, and the line that runs is left in its normal color.
+- **Pasted text stays cool**, and so do lines brought back from history. Only real typing heats up.
+- **zsh 5.9 or newer**, which is what macOS ships. Full color where the terminal has it, and five steps of color where it doesn't.
+- Keep it on with `echo 'eval "$(cli-kit heat)"' >> ~/.zshrc`. Turn it off with `heat-off`.
 
 ## Autocorrect for the command line
 

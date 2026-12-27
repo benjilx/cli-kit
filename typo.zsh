@@ -6,6 +6,7 @@
 # It fixes three things: the command (gti), the word after git, npm, brew and a few more (isntall),
 # and a file or folder for commands that open things (cd Dekstop).
 # It lasts until you close this window. Turn it off sooner with: typo-off
+zmodload zsh/zle
 autoload -Uz add-zle-hook-widget add-zsh-hook is-at-least
 
 typeset -gA _typo_subs _typo_set

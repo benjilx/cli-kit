@@ -169,6 +169,8 @@ export function controlsFrame(t?: number, color?: boolean | 256): string[];
 /** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
 export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;
+/** The zsh code for cli-kit heat, thermal typing, as text. Load it with: eval "$(cli-kit heat)" */
+export function heat(): string;
 /** The zsh code for cli-kit typo, autocorrect for the command line, as text. Load it with: eval "$(cli-kit typo)" */
 export function typo(): string;
 /** Is it safe for cli-kit burn to take this? It only reads. Refuses anything outside the folder you are in, that folder itself, links, .git, a folder with its own .git, and your home folder. */

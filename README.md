@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, a game to play while a command runs, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -909,6 +909,34 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## A game while it builds
+
+Put `cli-kit play` in front of a slow command. A runner crosses the window, and every warning the command prints comes at it as a word to jump over. Errors come in red. Space or the up arrow jumps. When the command ends, the runner reaches the flag, and you get the command's output.
+
+```sh
+cli-kit play npm run build
+cli-kit play --auto make
+cli-kit play
+python3 cli_kit.py play npm run build
+```
+
+```
+warn page.tsx: eslint react-hooks/exhausti
+npm run build            jumped 2 of 4  3s
+      .-~-.
+       o                                .-
+      /|/                  .--.
+      / >
+
+         TODO                 eslint
+──────────────────────────────────────────
+    ., .,,   .      ,  ,  .            .
+```
+
+The top line is the last thing the command printed, and the clock beside the score is real time: a build never says how far along it is, so there is no percent. The command's own exit code is passed on, so it still works in scripts. Its output is held until the game ends, so use it for commands that don't ask you questions. `--auto` lets the runner jump by itself. With no command it plays a sample build of twelve seconds, and nothing is run. Control-C stops the command.
+
+In code, `await playRun(['npm', 'run', 'build'])` in Node and `play_run(['npm', 'run', 'build'])` in Python give back the exit code, the seconds, the output, and how many warnings were jumped. For the picture alone, `play({ t, obstacles, jumps })` gives the 10 lines back in Node, and `play(t, obstacles, jumps)` in Python.
 
 ## An aquarium for slow commands
 

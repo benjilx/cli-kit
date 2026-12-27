@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4112,6 +4112,244 @@ def _aquarium(args):
 
 
 # ---------------------------------------------------------------------------
+# A small game to play while a slow command runs: a runner crosses the window, and every warning the command prints
+# comes at it as a word to jump over. Errors come in red. When the command ends, the runner reaches the flag.
+
+_PLAY_SPEED, _PLAY_AT, _PLAY_JUMP, _PLAY_HIGH, _PLAY_ROWS, _PLAY_GROUND, _PLAY_GAP = 24, 6, .62, 3.4, 10, 8, 18
+_PLAY_WORDS = ['eslint', 'TODO', 'unused', 'any', 'null', 'peer']
+_PLAY_CODE = {1: ('\x1b[2m', '\x1b[22m'), 'yellow': ('\x1b[33m', '\x1b[39m'), 'red': ('\x1b[31m', '\x1b[39m'), 'green': ('\x1b[32m', '\x1b[39m')}
+_PLAY_SAMPLE = [(0, 'compiling'), (.7, 'warn  Button.tsx: unexpected any'), (1.9, 'warn  api.ts: TODO remove this'), (3, 'checking types'), (3.3, 'warn  user.ts: possibly null'), (4.4, 'warn  page.tsx: eslint react-hooks/exhaustive-deps'), (5.6, 'linting'), (6, 'warn  left-pad is deprecated'), (7.4, 'collecting pages'), (7.9, 'warn  unused variable: tmp'), (9.2, 'warn  peer dependency missing'), (9.8, 'optimizing'), (12, 'built in 12s')]
+
+
+def _play_took(s):
+    s = max(0, int(s))
+    return '{}s'.format(s) if s < 60 else '{}m {:02d}s'.format(s // 60, s % 60)
+
+
+def _play_height(t, jumps):
+    """How high the runner is, in rows, at t seconds, given the times it jumped."""
+    for at in reversed(list(jumps)):
+        u = (t - at) / _PLAY_JUMP
+        if 0 <= u < 1:
+            return 4 * _PLAY_HIGH * u * (1 - u)
+    return 0
+
+
+def _play_word(line):
+    """The word a line of output turns into, or None if the line is not a warning or an error."""
+    import re
+    bad, warn = re.search(r'\b(error|err!|failed|exception)\b', line, re.I), re.search(r'\bwarn(ing|ings)?\b', line, re.I)
+    if not bad and not warn:
+        return None
+    found = next((w for w in _PLAY_WORDS if re.search(r'\b' + w + r'\b', line, re.I)), None)
+    return {'word': 'error' if bad else found or 'warn', 'tone': 'red' if bad else 'yellow'}
+
+
+def _play_pieces(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name='', jumped=0, warnings=0, hit=9, ended=False):
+    import re
+    W, s = max(24, int(math.floor(width))), t * _PLAY_SPEED
+    grid = [[(' ', 0)] * W for _ in range(_PLAY_ROWS)]
+
+    def put(r, c, text, tone=0):
+        for i, ch in enumerate(text):
+            if 0 <= r < _PLAY_ROWS and 0 <= c + i < W and ch != ' ':
+                grid[r][c + i] = (ch, tone)
+    put(0, 0, re.sub(r'\s+', ' ', step).strip()[:W], 1)
+    right, left = _play_took(t), 'jumped {} of {}'.format(jumped, warnings)
+    put(1, 0, name[:W - len(right) - len(left) - 4])
+    put(1, W - len(right), right, 1)
+    put(1, W - len(right) - len(left) - 2, left, 1)
+    for x, row, cloud in ((4, 3, '.--.'), (26, 2, '.-~-.'), (47, 4, '.--.')):
+        put(row, int(math.floor((x - s * .18) % 56)) - 6, cloud, 1)
+    for x in range(W):
+        g = math.floor(x + s)
+        put(_PLAY_GROUND, x, '─', 1)
+        if _hash(g, 1) > .78:
+            put(_PLAY_GROUND + 1, x, '.' if _hash(g, 2) > .5 else ',', 1)
+    for o in obstacles:
+        put(_PLAY_GROUND - 1, _round(o['x'] - s), o['word'], o.get('tone') or 'yellow')
+    if flag is not None:
+        a = _round(flag - s)
+        put(_PLAY_GROUND - 3, a, '│▀▀▀', 'green')
+        put(_PLAY_GROUND - 2, a, '│', 'green')
+        put(_PLAY_GROUND - 1, a, '│', 'green')
+    y, leg = _round(_play_height(t, jumps)), int(math.floor(t * 10)) % 4
+    r, tone = _PLAY_GROUND - 1 - y, 'red' if hit < .5 else 0
+    put(r - 2, _PLAY_AT, ' x ' if hit < .5 else ' o ', tone)
+    put(r - 1, _PLAY_AT, '\\|/' if ended else '/|/' if y else ['/|\\', '-|\\', '/|\\', '/|-'][leg], tone)
+    put(r, _PLAY_AT, '/ \\' if ended else '/ >' if y else ['/ \\', ' |\\', ' | ', '/| '][leg], tone)
+    rows = []
+    for row in grid:
+        end = len(row)
+        while end and row[end - 1][0] == ' ':
+            end -= 1
+        out = []
+        for ch, tn in row[:end]:
+            if out and (out[-1][1] == tn or ch == ' '):
+                out[-1][0] += ch
+            else:
+                out.append([ch, 0 if ch == ' ' else tn])
+        rows.append(out)
+    return rows
+
+
+def play(t=0, obstacles=(), jumps=(), flag=None, width=42, step='', name='', jumped=0, warnings=0, hit=9, ended=False, color=True):
+    """The game as 10 lines of text, t seconds in. obstacles = [{'x', 'word', 'tone'}] with x in track columns, jumps = the times the runner jumped."""
+    rows = _play_pieces(t, obstacles, jumps, flag, width, step, name, jumped, warnings, hit, ended)
+    return [''.join(s if not color or not tone else _PLAY_CODE[tone][0] + s + _PLAY_CODE[tone][1] for s, tone in row) for row in rows]
+
+
+def _play_summary(name, seconds, code, result, color):
+    c = (lambda s, tone: _PLAY_CODE[tone][0] + s + _PLAY_CODE[tone][1]) if color else (lambda s, tone: s)
+    if code:
+        return c('✖ ', 'red') + name + c('  failed after {}, exit {}'.format(_play_took(seconds), code), 1)
+    extra = c('  ·  jumped {} of {} warnings'.format(result['jumped'], result['warnings']), 1) if result and result['warnings'] else ''
+    return c('✔ ', 'green') + name + c('  done in ' + _play_took(seconds), 1) + extra
+
+
+def _play_game(out, name, auto, width, color, lines, over):
+    """Plays until over() says the command has ended and the runner has reached the flag. lines() gives the new lines of output."""
+    import select
+    fd, saved = None, None
+    if not auto:
+        try:
+            import termios, tty
+            fd = sys.stdin.fileno()
+            saved = termios.tcgetattr(fd)
+            tty.setcbreak(fd)
+        except Exception:
+            fd, auto = None, True
+    t0, obstacles, jumps = time.time(), [], []
+    step, flag, hit_at, jumped, last_x, end_t, drawn = '', None, -9, 0, 0, None, 0
+
+    def jump(t):
+        if end_t is None and _play_height(t, jumps) == 0:
+            jumps.append(t)
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            t = time.time() - t0
+            s = t * _PLAY_SPEED
+            for line in lines():
+                if not line.strip():
+                    continue
+                step, w = line, _play_word(line)
+                if w and flag is None:
+                    x = max(s + width + 2, last_x + _PLAY_GAP)
+                    last_x = x + len(w['word'])
+                    obstacles.append(dict(w, x=x, seen=False))
+            if flag is None and over():
+                flag = max(s + width - 6, last_x + 10)
+            if fd is not None:
+                while select.select([fd], [], [], 0)[0]:
+                    k = os.read(fd, 8)
+                    if not k:
+                        break
+                    if k in (b' ', b'\x1b[A', b'w', b'k'):
+                        jump(t)
+            y = _play_height(t, jumps)
+            for o in obstacles:
+                a = o['x'] - s
+                if auto and not o['seen'] and a + len(o['word']) / 2 - (_PLAY_AT + 1.5) <= _PLAY_SPEED * _PLAY_JUMP / 2:
+                    jump(t)
+                if not o['seen'] and a < _PLAY_AT + 2 and a + len(o['word']) > _PLAY_AT + 1 and y < .9:
+                    o['seen'], hit_at = True, t
+                if not o['seen'] and a + len(o['word']) <= _PLAY_AT:
+                    o['seen'] = True
+                    jumped += 1
+            if flag is not None and flag - s <= _PLAY_AT + 4 and end_t is None:
+                end_t = t
+            rows = play(t if end_t is None else end_t, obstacles, jumps, flag, width, step, name, jumped, len(obstacles), t - hit_at, end_t is not None, color)
+            out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\n'.join('\r\x1b[2K' + l for l in rows) + '\n')
+            out.flush()
+            drawn = len(rows)
+            if end_t is not None and t - end_t > .7:
+                return {'jumped': jumped, 'warnings': len(obstacles)}
+            time.sleep(.033)
+    finally:
+        out.write(('\x1b[{}A'.format(drawn) if drawn else '') + '\r\x1b[J\x1b[?25h')
+        out.flush()
+        if saved is not None:
+            import termios
+            termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+
+
+def play_run(cmd, out=None, show=None, auto=False):
+    """Runs the command with the game on the screen until it ends. Gives back {'code', 'seconds', 'output', 'jumped', 'warnings'}."""
+    import shutil
+    out, show = out or sys.stderr, show or sys.stdout
+    argv = [cmd] if isinstance(cmd, str) else list(cmd)
+    name, tty, t0 = ' '.join(argv), out.isatty(), time.time()
+    color, width = tty and not os.environ.get('NO_COLOR'), min(42, (shutil.get_terminal_size().columns or 80) - 1)
+    try:
+        child = subprocess.Popen(argv if len(argv) > 1 else argv[0], shell=len(argv) == 1, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except OSError as e:
+        out.write(_play_summary(name, 0, 127, None, color) + '\n')
+        show.write('cli-kit play: could not run {}: {}\n'.format(argv[0], e))
+        return {'code': 127, 'seconds': 0, 'output': '', 'jumped': 0, 'warnings': 0}
+    chunks, fresh, lock = [], [], threading.Lock()
+
+    def read():
+        for raw in iter(child.stdout.readline, b''):
+            chunks.append(raw)
+            with lock:
+                fresh.append(raw.decode('utf-8', 'replace').rstrip('\r\n'))
+
+    def lines():
+        with lock:
+            got = fresh[:]
+            del fresh[:]
+        return got
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    result, code = None, None
+    try:
+        if tty:
+            result = _play_game(out, name, auto or not sys.stdin.isatty(), width, color, lines, lambda: child.poll() is not None)
+        code = child.wait()
+    except KeyboardInterrupt:
+        child.kill()
+        child.wait()
+        code = 130
+    seconds = time.time() - t0
+    reader.join(2)
+    output = b''.join(chunks).decode('utf-8', 'replace')
+    out.write(_play_summary(name, seconds, code, result, color) + '\n')
+    out.flush()
+    if output:
+        show.write(output if output.endswith('\n') else output + '\n')
+        show.flush()
+    return {'code': code, 'seconds': seconds, 'output': output, 'jumped': result['jumped'] if result else 0, 'warnings': result['warnings'] if result else 0}
+
+
+def _play(args):
+    import shutil
+    auto = args[:1] == ['--auto']
+    args = args[1:] if auto else args
+    args = args[1:] if args[:1] == ['--'] else args
+    if args:
+        return play_run(args, auto=auto)['code']
+    out = sys.stdout
+    if not out.isatty():
+        print('\n'.join(play(2, [{'x': 70, 'word': 'warn'}], name='npm run build', step='compiling', color=False)))
+        return 0
+    color, t0, sent = not os.environ.get('NO_COLOR'), time.time(), [0]
+
+    def lines():
+        got = []
+        while sent[0] < len(_PLAY_SAMPLE) and time.time() - t0 >= _PLAY_SAMPLE[sent[0]][0]:
+            got.append(_PLAY_SAMPLE[sent[0]][1])
+            sent[0] += 1
+        return got
+    try:
+        result = _play_game(out, 'npm run build', auto or not sys.stdin.isatty(), min(42, (shutil.get_terminal_size().columns or 80) - 1), color, lines, lambda: sent[0] >= len(_PLAY_SAMPLE))
+    except KeyboardInterrupt:
+        return 130
+    print(_play_summary('npm run build', 12, 0, result, color))
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Parallel bars: several progress bars at once, one for each thing that is running, finishing in any order.
 # A task is {'name', 'state', 'done', 'note'}. state is 'run', 'busy', 'done', 'fail', or 'wait'. done is how far along it is, from 0 to 1.
 # 'busy' is for work that can't say how far along it is, like a shell command: a block slides back and forth until it ends.
@@ -5433,6 +5671,8 @@ def main():
         return _parallel(args[1:])
     if args[:1] in (['aquarium'], ['fish']):
         return _aquarium(args[1:])
+    if args[:1] == ['play']:
+        return _play(args[1:])
     if args[:1] == ['statusline']:
         return _statusline(args[1:])
     if args[:1] == ['allow']:

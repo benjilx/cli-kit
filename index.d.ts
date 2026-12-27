@@ -126,6 +126,10 @@ export function statusline(data: StatusData, options?: { now?: number; spinner?:
 /** What the agent sent, whichever agent it was. plan and context are percents used, resets is seconds from now, cost is dollars. */
 export function statuslineRead(data: StatusData, now?: number): { model: string | null; plan: number | null; resets: number | null; context: number | null; cost: number | null; width: number | null };
 
+/** The game as lines of text, t seconds in: 10 lines, 42 wide. obstacles are the words on the track (x in track columns), jumps are the times the runner jumped, flag is the track column of the flag once the command has ended. */
+export function play(state?: { t?: number; obstacles?: { x: number; word: string; tone?: 'yellow' | 'red' }[]; jumps?: number[]; flag?: number | null; width?: number; step?: string; name?: string; jumped?: number; warnings?: number; hit?: number; ended?: boolean; color?: boolean }): string[];
+/** Runs the command with the game on the screen: every warning it prints is a word to jump over (space or the up arrow). Its output is printed after, and its exit code is passed on. */
+export function playRun(cmd: string | string[], options?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; input?: NodeJS.ReadStream; auto?: boolean }): Promise<{ code: number; seconds: number; output: string; jumped: number; warnings: number }>;
 /** An aquarium as lines of text, t seconds in: 10 lines, 41 wide, with fish, a shark, and a turtle. gone is seconds since the fish were told to leave, or null while they stay. */
 export function aquarium(state?: { t?: number; gone?: number | null; width?: number; color?: boolean }): string[];
 /** Runs the command with fish on the screen until it ends, then prints what it printed. */

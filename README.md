@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, a game to play while a command runs, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -937,6 +937,45 @@ jumped 2 of 4   streak 2                3s
 The top line is the last thing the command printed, and the clock beside the score is real time: a build never says how far along it is, so there is no percent. The command's own exit code is passed on, so it still works in scripts. Its output is held until the game ends, so use it for commands that don't ask you questions. `--auto` lets the runner jump by itself. With no command it plays a sample build of twelve seconds, and nothing is run. Control-C stops the command.
 
 In code, `await playRun(['npm', 'run', 'build'])` in Node and `play_run(['npm', 'run', 'build'])` in Python give back the exit code, the seconds, the output, how many warnings were jumped, the best streak, and whether it was a clean run. For the picture alone, `play({ t, obstacles, jumps })` gives the 10 lines back in Node, and `play(t, obstacles, jumps)` in Python.
+
+## rm -rf, with a fuse
+
+`cli-kit burn node_modules` lights a fuse that burns back along every line of the folder, and then it goes. It is safe: the folder is moved to the Trash, never deleted, and `cli-kit burn --undo` puts it back where it was.
+
+```sh
+cli-kit burn node_modules
+cli-kit burn --yes dist
+cli-kit burn --undo
+cli-kit burn --demo
+python3 cli_kit.py burn node_modules
+```
+
+```
+node_modules/
+├─ next ───────────────────────── 142 MB
+├─ swc ─────────────────────────── 96 MB
+├─ typescript ──────────────────── 68 MB
+├─ sharp ───────────────────────── 52 MB
+├─ date-fns ────────────────────── 38 MB
+├─ tailwindcss ─────────────────── 31 MB
+├─ esbuild ─────────────────────── 29 MB
+├─ zod ─────────────────────────── 14 MB
+├─ eslint ──────────────────────── 11 MB
+          · · ·           ·   ·
+     .        ..    . .          .
+
+
+28 MB burned
+```
+
+What keeps it safe:
+
+- Nothing is deleted. The folder is moved to the Trash in one step, and only after the fuse has burned all the way.
+- Control-C at any moment before that puts the fuse out, and nothing has been touched.
+- It only takes things inside the folder you are in. Never that folder itself, never your home folder, never a link, never `.git`, and never a folder that is a project of its own. It will not run from your home folder or the top of the disk.
+- It shows the size and asks first. In a script, where nobody can answer, it stops unless you add `--yes`.
+
+`--demo` plays the fuse on a made-up folder and touches nothing. It works on macOS and Linux, not on Windows yet. In code, `burnCheck('dist')` in Node and `burn_check('dist')` in Python say whether a folder would be taken and why not, and `burn({ rows, t })` or `burn(rows, name, t)` give the picture.
 
 ## An aquarium for slow commands
 

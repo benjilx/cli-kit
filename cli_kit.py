@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4374,6 +4374,330 @@ def _play(args):
 
 
 # ---------------------------------------------------------------------------
+# rm -rf with a fuse, and without the danger. A fuse burns back along every line of the folder, then it goes:
+# to the Trash, never deleted, so you can put it back.
+# What keeps it safe:
+#   1. Nothing is deleted. The folder is moved to the Trash in one step, and only after the fuse has burned all the way.
+#   2. Control-C at any moment before that puts the fuse out, and nothing has been touched.
+#   3. It only takes things inside the folder you are in. Never that folder itself, never your home folder, never a link,
+#      never .git, never a folder that is a project of its own, and it will not run from your home folder or the top of the disk.
+#   4. It asks first and shows the size. If nobody can answer (a script), it stops unless --yes is given.
+
+_BURN_W, _BURN_PER, _BURN_START, _BURN_BOOM, _BURN_SPARK = 40, .3, .5, 1.3, ['*', '+', 'x']
+_BURN_DEMO = [{'name': n, 'bytes': mb * 1000000} for n, mb in (('next', 142), ('swc', 96), ('typescript', 68), ('sharp', 52), ('date-fns', 38), ('tailwindcss', 31), ('esbuild', 29), ('zod', 14), ('eslint', 11), ('webpack', 9), ('react-dom', 7), ('and 5 more', 12))]
+
+
+def _burn_size(n):
+    return '{:.1f} GB'.format(n / 1e9) if n >= 1e9 else '{} MB'.format(_round(n / 1e6)) if n >= 1e6 else '{} KB'.format(_round(n / 1e3)) if n >= 1e3 else '{} B'.format(n)
+
+
+def burn_check(target, cwd=None):
+    """Is it safe to take this? Gives {'ok', 'why', 'path'}. It only reads."""
+    def no(why):
+        return {'ok': False, 'why': why, 'path': None}
+    try:
+        here = os.path.realpath(cwd or os.getcwd())
+        os.lstat(here)
+    except OSError:
+        return no('cannot read the folder you are in')
+    home = os.path.realpath(os.path.expanduser('~'))
+    if here == home or here == os.path.abspath(os.sep) or os.path.dirname(here) == here:
+        return no('go into a project folder first: this will not run from your home folder or the top of the disk')
+    full = target if os.path.isabs(target) else os.path.join(here, target)
+    try:
+        st = os.lstat(full)
+    except OSError:
+        return no('there is nothing called {} here'.format(target))
+    import stat
+    if stat.S_ISLNK(st.st_mode):
+        return no('{} is a link to somewhere else, so it is left alone'.format(target))
+    real = os.path.realpath(full)
+    if real == here:
+        return no('that is the folder you are in')
+    if not real.startswith(here + os.sep):
+        return no('{} is outside the folder you are in'.format(target))
+    if real == home or home.startswith(real + os.sep):
+        return no('that holds your home folder')
+    if '.git' in real.split(os.sep):
+        return no('.git is the history of the project, so it is left alone')
+    if stat.S_ISDIR(st.st_mode) and os.path.exists(os.path.join(real, '.git')):
+        return no('{} is a project of its own (it has its own history), so it is left alone'.format(target))
+    return {'ok': True, 'why': '', 'path': real}
+
+
+def _burn_weigh(p):
+    """How big it is, without following links: (bytes, items)."""
+    import stat
+    size, items, todo = 0, 0, [p]
+    while todo:
+        q = todo.pop()
+        try:
+            st = os.lstat(q)
+        except OSError:
+            continue
+        items += 1
+        size += st.st_size
+        if stat.S_ISDIR(st.st_mode):
+            try:
+                todo.extend(os.path.join(q, n) for n in os.listdir(q))
+            except OSError:
+                pass
+    return size, items - 1
+
+
+def _burn_rows(p, most=12):
+    try:
+        names = os.listdir(p) if os.path.isdir(p) and not os.path.islink(p) else []
+    except OSError:
+        names = []
+    rows = sorted(({'name': n, 'bytes': _burn_weigh(os.path.join(p, n))[0]} for n in names), key=lambda r: -r['bytes'])
+    if len(rows) <= most:
+        return rows
+    rest = rows[most - 1:]
+    return rows[:most - 1] + [{'name': 'and {:,} more'.format(len(rest)), 'bytes': sum(r['bytes'] for r in rest)}]
+
+
+def _burn_line(r, last):
+    W, sz, name = _BURN_W, _burn_size(r['bytes']), r['name']
+    if len(name) > W - 8 - len(sz):
+        name = name[:W - 9 - len(sz)] + '…'
+    return ('╰─ ' if last else '├─ ') + name + ' ' + '─' * max(1, W - 5 - len(name) - len(sz)) + ' ' + sz
+
+
+def burn(rows=(), name='node_modules', t=-1, color=True):
+    """The picture as lines of text. rows = [{'name', 'bytes'}], t = seconds since the fuse was lit (below zero: not lit yet)."""
+    W, rows = _BURN_W, list(rows)
+    n = len(rows)
+    end, total, k = _BURN_START + n * _BURN_PER, sum(r['bytes'] for r in rows), (t - _BURN_START) / _BURN_PER
+    cur, f = math.floor(k), int(math.floor(max(0, t) * 30))
+
+    def c(s, code):
+        return '\x1b[{}m{}\x1b[0m'.format(code, s) if color and s.strip() else s
+
+    def dim(s):
+        return c(s, 2)
+    if t >= end:
+        b, H = t - end, n + 2
+        grid = [[' '] * (W + 1) for _ in range(H)]
+        if b < _BURN_BOOM - .2:
+            for i in range(70):
+                a, v = _hash(i, 1) * math.pi * 2, .3 + _hash(i, 2) * .7
+                d = v * (1 - math.exp(-b * 4.2))
+                x, y = _round(W / 2 + math.cos(a) * d * 22), _round(H / 2 + math.sin(a) * d * H * .55)
+                if 0 <= x <= W and 0 <= y < H and _hash(i, 3) >= b * .9 - .1:
+                    grid[y][x] = '█' if b < .16 else '●' if b < .36 else '*' if b < .66 else '·'
+        if .35 < b < _BURN_BOOM:
+            for i, ch in enumerate('* boom *'):
+                grid[H // 2][W // 2 - 4 + i] = ch
+        out = []
+        for y, row in enumerate(grid):
+            s = ''.join(row).rstrip()
+            out.append(s if y == H // 2 and b > .35 else c(s, 33 if b < .36 else 31))
+        return out
+    out, freed = [name + '/'], 0
+    for i in range(n):
+        o = n - 1 - i                       # the order it burns in: the bottom row first
+        if t >= _BURN_START and o < cur:
+            freed += rows[i]['bytes']
+            age = k - o - 1
+            ash = ''.join(('·' if age < 1 else '.') if age < 2.4 and _hash(x, i * 3 + (f >> 2)) > .86 + age * .05 else ' ' for x in range(W))
+            out.append(dim(ash.rstrip()))
+            continue
+        s, back = _burn_line(rows[i], i == n - 1), o % 2 == 0
+        u = k - o if o == cur and t >= _BURN_START else 0
+        head, tail = int(math.floor(u * W)), s[3:]
+        name_end = 3 + next((j for j in range(len(tail)) if tail[j] == ' ' and tail[j + 1:j + 2] == '─'), -1)
+        if u > 0:
+            freed += _round(rows[i]['bytes'] * u)
+        text = ''
+        for x, ch in enumerate(s):
+            q = W - 1 - x if back else x
+            if u > 0 and q < head:
+                far = head - q
+                text += c('•', 33) if far < 3 and _hash(far, f) > .35 else c('·', 31) if far < 5 and _hash(far, f) > .35 else ' '
+            elif u > 0 and q == head:
+                text += c(_BURN_SPARK[(f >> 1) % 3], '1;33')
+            else:
+                text += dim(ch) if ch in '─├╰' else ch if 3 <= x < name_end else dim(ch)
+        out.append(text)
+    out.append('')
+    out.append((_burn_size(freed) if t >= _BURN_START else _burn_size(total)) + dim(' burned' if t >= _BURN_START else ' in {}'.format(name)))
+    return out
+
+
+def _burn_note():
+    return os.path.join(os.environ.get('XDG_STATE_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'state'), 'cli-kit-burn')
+
+
+def _burn_trash(real):
+    """Moves it to the Trash and gives back where it went. It is one rename, so it either moved whole or not at all."""
+    base, stamp = os.path.basename(real), time.strftime('%H.%M.%S')
+
+    def into(folder):
+        os.makedirs(folder, exist_ok=True)
+        to = os.path.join(folder, base)
+        if os.path.lexists(to):
+            to = os.path.join(folder, '{} {}'.format(base, stamp))
+        os.rename(real, to)
+        return to
+    if sys.platform == 'darwin':
+        vol = os.sep.join(real.split(os.sep)[:3]) if real.startswith('/Volumes/') else None
+        for folder in [f for f in (vol and os.path.join(vol, '.Trashes', str(os.getuid())), os.path.join(os.path.expanduser('~'), '.Trash')) if f]:
+            try:
+                return into(folder)
+            except OSError:
+                pass
+        raise OSError('could not reach the Trash')
+    if sys.platform.startswith('win'):
+        raise OSError('not on Windows yet')
+    root = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share'), 'Trash')
+    to = into(os.path.join(root, 'files'))
+    try:
+        from urllib.parse import quote
+        os.makedirs(os.path.join(root, 'info'), exist_ok=True)
+        with open(os.path.join(root, 'info', os.path.basename(to) + '.trashinfo'), 'w') as fh:
+            fh.write('[Trash Info]\nPath={}\nDeletionDate={}\n'.format(quote(real), time.strftime('%Y-%m-%dT%H:%M:%S')))
+    except OSError:
+        pass
+    return to
+
+
+def _burn_undo():
+    import json
+    try:
+        with open(_burn_note()) as fh:
+            last = json.load(fh)
+    except (OSError, ValueError):
+        return {'ok': False, 'why': 'nothing to put back'}
+    if not os.path.lexists(last['to']):
+        return {'ok': False, 'why': '{} is no longer in the Trash'.format(os.path.basename(last['from']))}
+    if os.path.lexists(last['from']):
+        return {'ok': False, 'why': 'there is a new {} in its place'.format(os.path.basename(last['from']))}
+    try:
+        os.rename(last['to'], last['from'])
+    except OSError as e:
+        return {'ok': False, 'why': str(e)}
+    for extra in (os.path.join(os.path.dirname(os.path.dirname(last['to'])), 'info', os.path.basename(last['to']) + '.trashinfo'), _burn_note()):
+        try:
+            os.unlink(extra)
+        except OSError:
+            pass
+    return {'ok': True, 'from': last['from']}
+
+
+def _burn_fuse(rows, name, out):
+    """Plays the fuse. True if it burned all the way, False if Control-C put it out. Gives back (burned, wipe, boom)."""
+    color, end, drawn = out.isatty() and not os.environ.get('NO_COLOR'), _BURN_START + len(rows) * _BURN_PER, [0]
+
+    def draw(t):
+        lines = burn(rows, name, t, color)
+        out.write(('\x1b[{}A'.format(drawn[0]) if drawn[0] else '') + '\r\x1b[J' + '\n'.join(lines) + '\n')
+        out.flush()
+        drawn[0] = len(lines)
+
+    def wipe():
+        out.write(('\x1b[{}A'.format(drawn[0]) if drawn[0] else '') + '\r\x1b[J\x1b[?25h')
+        out.flush()
+
+    def light():
+        out.write('\x1b[?25l')
+        t0 = time.time()
+        try:
+            while time.time() - t0 < end:
+                draw(time.time() - t0)
+                time.sleep(.033)
+        except KeyboardInterrupt:
+            wipe()
+            return False
+        return True
+
+    def boom():
+        t0 = time.time()
+        try:
+            while time.time() - t0 < _BURN_BOOM:
+                draw(end + time.time() - t0)
+                time.sleep(.033)
+        except KeyboardInterrupt:
+            pass
+        wipe()
+    return draw, wipe, light, boom
+
+
+def _burn(args):
+    import json
+    out, yes, targets = sys.stdout, '--yes' in args or '-y' in args, [a for a in args if not a.startswith('-')]
+    if '--undo' in args:
+        r = _burn_undo()
+        print('✔ {} is back'.format(os.path.basename(r['from'])) if r['ok'] else 'Nothing was moved: {}.'.format(r['why']))
+        return 0 if r['ok'] else 1
+    if '--demo' in args:
+        if not out.isatty():
+            print('\n'.join(burn(_BURN_DEMO, 'node_modules', 1.4, False)))
+            return 0
+        draw, wipe, light, boom = _burn_fuse(_BURN_DEMO, 'node_modules', out)
+        if light():
+            boom()
+            print('✔ {} back (a sample: nothing was touched)'.format(_burn_size(sum(r['bytes'] for r in _BURN_DEMO))))
+        else:
+            print('\r\x1b[2KPut out.')
+        return 0
+    if len(targets) != 1:
+        sys.stderr.write('Usage: cli-kit burn node_modules     moves it to the Trash, after a fuse\n       cli-kit burn --yes dist        does not ask first\n       cli-kit burn --undo            puts the last one back\n       cli-kit burn --demo            only the fuse, nothing is touched\n')
+        return 1
+    target = targets[0]
+    ok, name = burn_check(target), os.path.basename(os.path.abspath(target))
+    if not ok['ok']:
+        sys.stderr.write('Nothing was touched: {}.\n'.format(ok['why']))
+        return 1
+    size, items = _burn_weigh(ok['path'])
+    rows = _burn_rows(ok['path']) or [{'name': name, 'bytes': size}]
+    tty = out.isatty()
+    if not yes and not (tty and sys.stdin.isatty()):
+        sys.stderr.write('Nothing was touched: there is nobody to ask, so add --yes.\n')
+        return 1
+    draw, wipe, light, boom = _burn_fuse(rows, name, out)
+    if tty:
+        draw(-1)
+    if not yes:
+        try:
+            answer = input('Burn {}? {}, {:,} {}. It goes to the Trash. [y/N] '.format(name, _burn_size(size), items, 'item' if items == 1 else 'items'))
+        except (KeyboardInterrupt, EOFError):
+            answer = ''
+            print()
+        if answer.strip().lower() not in ('y', 'yes'):
+            print('Nothing was touched.')
+            return 0
+        out.write('\x1b[1A\r\x1b[2K')
+    if tty and not light():
+        print('\r\x1b[2KPut out. Nothing was touched.')
+        return 130
+    # only now, with the fuse burned all the way, is anything moved. The check is run again in case something changed meanwhile.
+    again = burn_check(target)
+    if not again['ok'] or again['path'] != ok['path']:
+        if tty:
+            wipe()
+        sys.stderr.write('Nothing was touched: {}.\n'.format(again['why'] or 'it changed while the fuse burned'))
+        return 1
+    try:
+        to = _burn_trash(ok['path'])
+    except OSError as e:
+        if tty:
+            wipe()
+        sys.stderr.write('Nothing was touched: {}.\n'.format(e))
+        return 1
+    try:
+        os.makedirs(os.path.dirname(_burn_note()), exist_ok=True)
+        with open(_burn_note(), 'w') as fh:
+            json.dump({'from': ok['path'], 'to': to, 'when': time.strftime('%Y-%m-%dT%H:%M:%S')}, fh)
+    except OSError:
+        pass
+    if tty:
+        boom()
+    print('✔ {} is in the Trash  ·  {}  ·  put it back: cli-kit burn --undo'.format(name, _burn_size(size)))
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Parallel bars: several progress bars at once, one for each thing that is running, finishing in any order.
 # A task is {'name', 'state', 'done', 'note'}. state is 'run', 'busy', 'done', 'fail', or 'wait'. done is how far along it is, from 0 to 1.
 # 'busy' is for work that can't say how far along it is, like a shell command: a block slides back and forth until it ends.
@@ -5697,6 +6021,8 @@ def main():
         return _aquarium(args[1:])
     if args[:1] == ['play']:
         return _play(args[1:])
+    if args[:1] == ['burn']:
+        return _burn(args[1:])
     if args[:1] == ['statusline']:
         return _statusline(args[1:])
     if args[:1] == ['allow']:

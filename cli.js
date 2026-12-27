@@ -34,6 +34,7 @@
 // cli-kit board "npm test" "npm run lint"      runs every command at once on a split-flap departure board (with no commands: a sample)
 // cli-kit aquarium npm test              fish swim while a slow command runs, and scatter when it ends (cli-kit fish is the same)
 // cli-kit play npm run build             a small game while a slow command runs: every warning it prints is a word to jump over
+// cli-kit burn node_modules              rm -rf with a fuse, made safe: it asks, burns, then moves the folder to the Trash; --undo puts it back
 // cli-kit make                           draw your own spinner frame by frame, and get the code back
 // cli-kit meter                          a usage meter for agents: how much of the plan is used, in big digits
 // cli-kit meter --cost                   the same meter in dollars
@@ -59,6 +60,7 @@ if (name === 'waves') return void require('./waves.js').main();
 if (name === 'border') return void require('./border.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if ((name === 'christmas' || name === 'xmas') && a && a[0] !== '-') return void require('./xmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'christmas' || name === 'xmas') return void require('./christmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'burn') return void require('./burn.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'play') return void require('./play.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'pick') return void require('./pick.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'steps') return void require('./steps.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

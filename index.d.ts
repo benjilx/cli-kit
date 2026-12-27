@@ -126,6 +126,10 @@ export function statusline(data: StatusData, options?: { now?: number; spinner?:
 /** What the agent sent, whichever agent it was. plan and context are percents used, resets is seconds from now, cost is dollars. */
 export function statuslineRead(data: StatusData, now?: number): { model: string | null; plan: number | null; resets: number | null; context: number | null; cost: number | null; width: number | null };
 
+/** The fuse as lines of text. rows are what is inside the folder, t is seconds since the fuse was lit (below zero: not lit yet). It only draws: nothing is touched. */
+export function burn(state?: { rows?: { name: string; bytes: number }[]; name?: string; t?: number; color?: boolean }): string[];
+/** Is it safe for cli-kit burn to take this? It only reads. Refuses anything outside the folder you are in, that folder itself, links, .git, a folder with its own .git, and your home folder. */
+export function burnCheck(target: string, cwd?: string): { ok: boolean; why: string; path: string | null };
 /** The game as lines of text, t seconds in: 10 lines, 42 wide. obstacles are the words on the track (x in track columns), jumps are the times the runner jumped, flag is the track column of the flag once the command has ended, hit is seconds since the runner last fell (it is down for one second), streak is jumps in a row, clean means it ended with every warning jumped, and hop is how high it is while it celebrates. */
 export function play(state?: { t?: number; obstacles?: { x: number; word: string; tone?: 'yellow' | 'red'; hit?: boolean }[]; jumps?: number[]; flag?: number | null; width?: number; step?: string; jumped?: number; warnings?: number; hit?: number; ended?: boolean; streak?: number; clean?: boolean; hop?: number; color?: boolean }): string[];
 /** Runs the command with the game on the screen: every warning it prints is a word to jump over (space or the up arrow). Its output is printed after, and its exit code is passed on. */

@@ -13,7 +13,7 @@
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
 // cli-kit blood                          six loading states in blood red
-// cli-kit loaders                        six loaders made of blocks, dots, and color: shine, comet, shimmer, liquid, sand, scanner
+// cli-kit loaders                        twelve loaders made of blocks, dots, lines, and color: shine, comet, liquid, sand, wave, ring, aurora, helix, and more
 // cli-kit push                           git push, but it's a rocket launch
 // cli-kit charts                         six live charts
 // seq 1 20 | cli-kit charts line          a chart of your own numbers: line, columns, candles, heat, bars, ring

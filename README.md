@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -644,6 +644,54 @@ with xmas_loading('gift'):
 ```
 
 For the picture alone, `xmas('gift', seconds)` gives the 9 lines back in both. They use full color where the terminal has it, 256 colors where it does not, and plain blocks when `NO_COLOR` is set.
+
+## Play snake while the install runs
+
+Put `cli-kit snake` in front of an install. Every package that comes in is food, and the arrow keys steer the snake.
+
+```bash
+cli-kit snake npm install
+```
+
+<p align="center"><img src="previews/snake.gif" width="560" alt="A terminal running cli-kit snake npm install: a green snake moves around a dotted board and eats a small colored square for each package, named in the line above, growing as it goes. At the end the last line says npm install done, ate 10 of 10 packages."></p>
+
+When the install ends, the board clears and leaves one line, then everything the command printed, with its exit code passed on:
+
+```
+✔ npm install  done in 9s  ·  ate 10 of 10 packages
+```
+
+- **Keys:** the arrow keys, or W, A, S, and D. The edges wrap around.
+- **You can't break the install.** Running into yourself only costs your length. Control-C stops the command and puts the window back.
+- **Real names:** with npm, it asks npm to say which packages it fetches, and those extra lines are not shown afterward. With pip and cargo, it reads the names from what they print. With any other command, each line printed is a food.
+- **No keyboard:** in a script, a pipe, or with `--auto`, the snake plays itself.
+- `cli-kit snake` alone plays a sample. The same command works in the Python package.
+
+In code: `snakeRun(['npm', 'install'])` in Node and `snake_run(['npm', 'install'])` in Python. To draw the board yourself, use `snakeStart`, `snakeStep`, and `snake`.
+
+## Play breakout while your tests run
+
+Put `cli-kit breakout` in front of your tests. Every test file the run names becomes a brick, and the arrow keys move the paddle.
+
+```bash
+cli-kit breakout npm test
+```
+
+<p align="center"><img src="previews/breakout.gif" width="560" alt="A terminal running cli-kit breakout npm test: rows of colored bricks named auth, cart, pay, user, and more, a white ball, and a paddle at the bottom. The ball breaks the bricks one by one while a counter climbs. At the end the last line says npm test done, broke 12 of 12 tests."></p>
+
+When the tests end, the board clears and leaves one line, then everything the tests printed, with their exit code passed on:
+
+```
+✔ npm test  done in 17s  ·  broke 12 of 12 tests
+```
+
+- **Keys:** left and right arrows, or A and D. Where the ball lands on the paddle sets its angle.
+- **You can't break the tests.** A missed ball comes back on the paddle. A failed run still fails with the same exit code. Control-C stops it and puts the window back.
+- **Real names:** it reads test file names from Vitest, Jest, pytest, Go, and cargo. With any other command, each line printed is a brick.
+- **No keyboard:** in a script, a pipe, or with `--auto`, the paddle plays itself.
+- `cli-kit breakout` alone plays a sample. The same command works in the Python package.
+
+In code: `breakoutRun(['npm', 'test'])` in Node and `breakout_run(['npm', 'test'])` in Python. To draw the board yourself, use `breakoutStart`, `breakoutAdd`, `breakoutStep`, and `breakout`.
 
 ## Controls for the terminal
 

@@ -128,6 +128,28 @@ export function statuslineRead(data: StatusData, now?: number): { model: string 
 
 /** The fuse as lines of text. rows are what is inside the folder, t is seconds since the fuse was lit (below zero: not lit yet). It only draws: nothing is touched. */
 export function burn(state?: { rows?: { name: string; bytes: number }[]; name?: string; t?: number; color?: boolean }): string[];
+/** Play snake while the install runs: the board. */
+export interface SnakeState { w: number; h: number; body: [number, number][]; dir: number; food: { x: number; y: number; name: string; n: number } | null; eaten: number; crashes: number }
+/** A new board. */
+export function snakeStart(width?: number, height?: number, seed?: number): SnakeState;
+/** One move. name is the food waiting to come in, if any. steer is 0 right, 1 down, 2 left, 3 up: the edges wrap, and running into itself costs its length. Leave steer out and it finds its own way. Gives back true when it ate. */
+export function snakeStep(state: SnakeState, name?: string, steer?: 0 | 1 | 2 | 3): boolean;
+/** The board as lines of text, with a line of words on top. */
+export function snake(state: SnakeState, opts?: { label?: string; right?: string; hint?: string; color?: boolean }): string[];
+/** Runs a command with the snake on the screen until it ends. Everything the command installs is its food, and the arrow keys steer. auto makes the snake play itself. */
+export function snakeRun(cmd: string | string[], opts?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; input?: NodeJS.ReadStream; auto?: boolean }): Promise<{ code: number; seconds: number; output: string; eaten: number; seen: number }>;
+/** Play breakout while your tests run: the board. */
+export interface BreakoutState { w: number; h: number; bricks: (string | null)[]; paddle: number; x: number; y: number; broke: number; misses: number }
+/** A new board. */
+export function breakoutStart(): BreakoutState;
+/** A new brick with this name. Gives back false when the wall is full. */
+export function breakoutAdd(state: BreakoutState, name: string): boolean;
+/** One tick. move is -1 left, 1 right, 0 stay. Leave it out and the paddle plays itself. Gives back how many bricks broke. */
+export function breakoutStep(state: BreakoutState, move?: number): number;
+/** The board as lines of text, with a line of words on top. */
+export function breakout(state: BreakoutState, opts?: { label?: string; right?: string; hint?: string; color?: boolean }): string[];
+/** Runs a command with breakout on the screen until it ends. Every test file the command names is a brick, and the arrow keys move the paddle. auto makes the paddle play itself. */
+export function breakoutRun(cmd: string | string[], opts?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; input?: NodeJS.ReadStream; auto?: boolean }): Promise<{ code: number; seconds: number; output: string; broke: number; seen: number }>;
 /** Six controls drawn as text. Each takes what it should show and gives back text; your code decides what the keys do. color is true for full color, 256 for older terminals, false for none. */
 export const controls: {
   /** A rainbow strip, a knob, a swatch, and the hex code. v is 0 to 1. */

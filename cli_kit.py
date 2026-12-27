@@ -5030,6 +5030,611 @@ def _controls(args):
         out.flush()
     return 0
 
+# ---- snake: play snake while the install runs; everything the command installs is its food ----
+_SN_DIRS = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+_SN_FOODS = [81, 255, 39, 44, 177, 105, 220, 214, 203, 204]
+_SN_STOP = {'npm', 'http', 'fetch', 'get', 'post', 'warn', 'info', 'error', 'the', 'and', 'for', 'with', 'from', 'added', 'done', 'using'}
+_SN_SAMPLE = ['react', 'next', 'typescript', 'tailwindcss', 'zod', 'eslint', 'lodash', 'date-fns', 'sharp', 'swc']
+
+
+def snake_start(width=20, height=10, seed=7):
+    """A new board."""
+    w, h = max(6, int(width)), max(4, int(height))
+    y = h >> 1
+    return {'w': w, 'h': h, 'body': [(4, y), (3, y), (2, y)], 'dir': 0, 'grow': 0, 'food': None, 'foods': 0, 'eaten': 0, 'crashes': 0, 'hurt': 0, 'seed': seed}
+
+
+def snake_step(s, name='', steer=None):
+    """One move; name is the food waiting to come in, if any; steer is 0 right, 1 down, 2 left, 3 up. Leave steer out and the snake finds its own way. Gives back True when it ate."""
+    if not s['food'] and name:
+        taken = set(s['body'])
+        free = [(x, y) for y in range(s['h']) for x in range(s['w']) if (x, y) not in taken]
+        if free:
+            s['seed'] = (s['seed'] * 48271) % 2147483647
+            x, y = free[s['seed'] % len(free)]
+            s['food'] = {'x': x, 'y': y, 'name': str(name), 'n': s['foods']}
+            s['foods'] += 1
+    blocked = set(s['body'] if s['grow'] else s['body'][:-1])
+    hx, hy = s['body'][0]
+
+    def is_open(x, y):
+        return 0 <= x < s['w'] and 0 <= y < s['h'] and (x, y) not in blocked
+    food = s['food']
+    if s['hurt']:
+        s['hurt'] -= 1
+    if steer in (0, 1, 2, 3):
+        d = s['dir'] if (steer + 2) % 4 == s['dir'] else steer
+        nx, ny = (hx + _SN_DIRS[d][0]) % s['w'], (hy + _SN_DIRS[d][1]) % s['h']
+        s['dir'] = d
+        if (nx, ny) in blocked:
+            del s['body'][3:]
+            s['grow'], s['hurt'] = 0, 5
+            s['crashes'] += 1
+            return False
+        s['body'].insert(0, (nx, ny))
+        ate = False
+        if food and (nx, ny) == (food['x'], food['y']):
+            ate, s['food'] = True, None
+            s['eaten'] += 1
+            if len(s['body']) < s['w'] * s['h'] / 3:
+                s['grow'] += 1
+        if s['grow']:
+            s['grow'] -= 1
+        else:
+            s['body'].pop()
+        return ate
+    go = -1
+    if food:
+        seen, q, i = {(hx, hy)}, [(hx, hy, -1)], 0
+        while i < len(q) and go < 0:
+            x, y, first = q[i]
+            i += 1
+            for d in range(4):
+                nx, ny = x + _SN_DIRS[d][0], y + _SN_DIRS[d][1]
+                if not is_open(nx, ny) or (nx, ny) in seen:
+                    continue
+                f = d if first < 0 else first
+                seen.add((nx, ny))
+                if nx == food['x'] and ny == food['y']:
+                    go = f
+                    break
+                q.append((nx, ny, f))
+    if go < 0:
+        for d in (s['dir'], (s['dir'] + 1) % 4, (s['dir'] + 3) % 4):
+            if is_open(hx + _SN_DIRS[d][0], hy + _SN_DIRS[d][1]):
+                go = d
+                break
+    if go < 0:
+        return False
+    s['dir'] = go
+    s['body'].insert(0, (hx + _SN_DIRS[go][0], hy + _SN_DIRS[go][1]))
+    ate = False
+    if food and s['body'][0] == (food['x'], food['y']):
+        ate, s['food'] = True, None
+        s['eaten'] += 1
+        if len(s['body']) < s['w'] * s['h'] / 3:
+            s['grow'] += 1
+    if s['grow']:
+        s['grow'] -= 1
+    else:
+        s['body'].pop()
+    return ate
+
+
+def snake(s, label='', right='', color=True, hint=''):
+    """The board as lines of text: a line of words on top, then the box."""
+    W, body, head, f = s['w'] * 2, set(s['body']), s['body'][0], s['food']
+
+    def tone(t, c):
+        return '\x1b[{}m{}\x1b[0m'.format(c, t) if color else t
+    fc = '38;5;{}'.format(_SN_FOODS[f['n'] % len(_SN_FOODS)]) if f else ''
+    name = f['name'] if f else ''
+    room = W + 2 - len(right) - len(label) - (4 if f else 1)
+    shown = name[:max(0, room - 1)] + '…' if len(name) > room else name
+    left = label + (' ' + tone('■', fc) + ' ' + shown if f else '')
+    used = len(label) + (3 + len(shown) if f else 0)
+    first = ('\x1b[2m{}\x1b[0m'.format(label) + left[len(label):] if color and label else left) + ' ' * max(1, W + 2 - used - len(right)) + tone(right, 2)
+    lines = [first, tone('╭' + '─' * W + '╮', 2)]
+    for y in range(s['h']):
+        row = ''
+        for x in range(s['w']):
+            if (x, y) == head:
+                row += tone('██' if color else '▓▓', 91 if s['hurt'] else 92)
+            elif (x, y) in body:
+                row += tone('██', 32)
+            elif f and f['x'] == x and f['y'] == y:
+                row += tone('▐▌' if color else '<>', fc)
+            else:
+                row += tone('· ', 2)
+        lines.append(tone('│', 2) + row + tone('│', 2))
+    lines.append(tone('╰' + '─' * W + '╯', 2))
+    if hint:
+        lines.append(tone(hint, 2))
+    return lines
+
+
+def snake_name_of(line):
+    """What a line is about: (name, is_package), or None."""
+    import re
+    from urllib.parse import unquote
+    text = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', str(line))
+    m = re.search(r'registry\.[\w.-]+/((?:@|%40)[\w.-]+(?:/|%2[fF])[\w.-]+|[\w.-]+)', text, re.A)
+    if m:
+        return None if m.group(1)[0] == '-' else (unquote(m.group(1))[:24], True)
+    m = re.match(r'\s*(?:Collecting|Downloading|Installing|Compiling|Fetching|Unpacking|Building|Resolving)\s+([^\s(]+)', text)
+    if m:
+        return (re.sub(r'[=<>~!].*$', '', m.group(1))[:24], True)
+    for w in text.split():
+        c = re.sub(r'^[^A-Za-z@]+|[^A-Za-z0-9]+$', '', w)
+        if len(c) >= 2 and c.lower() not in _SN_STOP:
+            return (c[:24], False)
+    return None
+
+
+def _sn_summary(name, seconds, code, r, color):
+    def t(s, c):
+        return '\x1b[{}m{}\x1b[0m'.format(c, s) if color else s
+    took = '{}s'.format(_ld_rnd(seconds)) if seconds < 60 else '{}m {}s'.format(int(seconds // 60), _ld_rnd(seconds % 60))
+    if code:
+        return t('✖ ', 31) + name + t('  failed after {}, exit {}'.format(took, code), 2)
+    ate = ''
+    if r and r['seen']:
+        ate = '  ·  ate {} of {} {}'.format(r['eaten'], r['seen'], ('package' if r['seen'] == 1 else 'packages') if r['pkg'] else ('line' if r['seen'] == 1 else 'lines'))
+    return t('✔ ', 32) + name + t('  done in {}'.format(took) + ate, 2)
+
+
+_SN_KEYS = {'\x1b[C': 0, '\x1bOC': 0, 'd': 0, 'l': 0, '\x1b[B': 1, '\x1bOB': 1, 's': 1, 'j': 1, '\x1b[D': 2, '\x1bOD': 2, 'a': 2, 'h': 2, '\x1b[A': 3, '\x1bOA': 3, 'w': 3, 'k': 3}
+
+
+def _sn_game(out, label, color, lines, over, auto=False):
+    """Plays on the screen until over() is true, with a moment for the last bite. Gives back {'eaten', 'seen', 'pkg', 'crashes'}."""
+    import re
+    import select
+    import shutil
+    s = snake_start(min(20, ((shutil.get_terminal_size().columns or 80) - 3) // 2), 10)
+    fd = saved = None
+    if not auto and sys.stdin.isatty():
+        try:
+            import termios
+            import tty
+            fd = sys.stdin.fileno()
+            saved = termios.tcgetattr(fd)
+            tty.setcbreak(fd)
+        except Exception:
+            fd = saved = None
+    names, had, turns, given, up, pkg, ended = [], set(), [], 0, 0, False, None
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            for line in lines():
+                n = snake_name_of(line)
+                if not n or (pkg and not n[1]) or (n[1] and n[0] in had):
+                    continue
+                had.add(n[0])
+                names.append(n[0])
+                pkg = pkg or n[1]
+            if fd is not None:
+                while select.select([fd], [], [], 0)[0]:
+                    for k in re.findall(r'\x1b[\[O][A-D]|[a-zA-Z]', os.read(fd, 64).decode('utf-8', 'replace')):
+                        d, last = _SN_KEYS.get(k.lower() if len(k) == 1 else k), turns[-1] if turns else s['dir']
+                        if d is not None and d != last and (d + 2) % 4 != last and len(turns) < 2:
+                            turns.append(d)
+            if up:
+                nxt = ''
+                if not s['food'] and given < len(names):
+                    nxt, given = names[given], given + 1
+                if fd is not None:
+                    snake_step(s, nxt, turns.pop(0) if turns else s['dir'])
+                else:
+                    snake_step(s, nxt)
+            rows = snake(s, label if s['food'] else 'waiting', '{} eaten'.format(s['eaten']), color, 'arrow keys steer' if fd is not None else '')
+            out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(r + '\x1b[K\n' for r in rows))
+            out.flush()
+            up = len(rows)
+            if over():
+                ended = ended or time.time()
+                if not s['food'] or time.time() - ended > 2.5:
+                    break
+            time.sleep(1 / (8 if fd is not None else 12))
+    finally:
+        if saved is not None:
+            import termios
+            termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        if up:
+            out.write('\x1b[{}A\r\x1b[J'.format(up))
+        out.write('\x1b[?25h')
+        out.flush()
+    return {'eaten': s['eaten'], 'seen': len(names), 'pkg': pkg, 'crashes': s['crashes']}
+
+
+def snake_run(cmd, out=None, show=None, auto=False):
+    """Runs the command with the snake on the screen until it ends. Gives back {'code', 'seconds', 'output', 'eaten', 'seen'}."""
+    import re
+    out, show = out or sys.stderr, show or sys.stdout
+    argv = [cmd] if isinstance(cmd, str) else list(cmd)
+    name, tty, t0 = ' '.join(argv), out.isatty(), time.time()
+    color = tty and not os.environ.get('NO_COLOR')
+    asked = tty and bool(re.search(r'(^|[/\s])npm(\s|$)', argv[0])) and not os.environ.get('npm_config_loglevel')
+    env = dict(os.environ, npm_config_loglevel='http') if asked else None
+    try:
+        child = subprocess.Popen(argv if len(argv) > 1 else argv[0], shell=len(argv) == 1, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    except OSError as e:
+        out.write(_sn_summary(name, 0, 127, None, color) + '\n')
+        show.write('cli-kit snake: could not run {}: {}\n'.format(argv[0], e))
+        return {'code': 127, 'seconds': 0, 'output': '', 'eaten': 0, 'seen': 0}
+    chunks, fresh, lock = [], [], threading.Lock()
+
+    def read():
+        for raw in iter(child.stdout.readline, b''):
+            chunks.append(raw)
+            with lock:
+                fresh.append(raw.decode('utf-8', 'replace').rstrip('\r\n'))
+
+    def lines():
+        with lock:
+            got = fresh[:]
+            del fresh[:]
+        return got
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    result, ended = None, []
+
+    def over():
+        if child.poll() is None:
+            return False
+        if not ended:
+            ended.append(time.time())
+        return True
+    try:
+        if tty:
+            result = _sn_game(out, 'installing', color, lines, over, auto)
+        code = child.wait()
+    except KeyboardInterrupt:
+        child.kill()
+        child.wait()
+        code, result = 130, None
+    seconds = (ended[0] if ended else time.time()) - t0
+    reader.join(2)
+    output = b''.join(chunks).decode('utf-8', 'replace')
+    if asked:
+        output = '\n'.join(l for l in output.split('\n') if not re.match(r'npm (http|sill|verb|info) ', l)).lstrip('\n')
+    out.write(_sn_summary(name, seconds, code, result, color) + '\n')
+    out.flush()
+    if output.strip():
+        show.write(output if output.endswith('\n') else output + '\n')
+        show.flush()
+    return {'code': code, 'seconds': seconds, 'output': output, 'eaten': result['eaten'] if result else 0, 'seen': result['seen'] if result else 0}
+
+
+def _snake(args):
+    auto = args[:1] == ['--auto']
+    args = args[1:] if auto else args
+    args = args[1:] if args[:1] == ['--'] else args
+    if args:
+        return snake_run(args, auto=auto)['code']
+    out = sys.stdout
+    if not out.isatty():
+        s = snake_start()
+        snake_step(s, 'react')
+        for _ in range(6):
+            snake_step(s, '')
+        print('\n'.join(snake(s, 'installing', '0 eaten', False)))
+        return 0
+    color, t0, sent = not os.environ.get('NO_COLOR'), time.time(), [0]
+
+    def lines():
+        got = []
+        while sent[0] < len(_SN_SAMPLE) and time.time() - t0 >= .3 + sent[0] * .85:
+            got.append('npm http fetch GET 200 https://registry.npmjs.org/' + _SN_SAMPLE[sent[0]])
+            sent[0] += 1
+        return got
+    try:
+        r = _sn_game(out, 'installing', color, lines, lambda: sent[0] >= len(_SN_SAMPLE), auto)
+    except KeyboardInterrupt:
+        return 130
+    out.write(_sn_summary('npm install', time.time() - t0, 0, r, color) + '\n')
+    return 0
+
+# ---- breakout: play breakout while your tests run; every test file the command names becomes a brick ----
+_BO_W, _BO_H, _BO_BW, _BO_PER, _BO_ROWS, _BO_PW, _BO_MID = 41, 12, 9, 4, 5, 9, 4
+_BO_ROWC = [33, 135, 37, 208, 205]
+_BO_STOP = {'npm', 'run', 'test', 'tests', 'pass', 'fail', 'ok', 'the', 'and', 'for', 'with', 'from', 'running', 'done', 'using', 'ran'}
+_BO_SAMPLE = ['auth', 'cart', 'pay', 'user', 'api', 'mail', 'hooks', 'store', 'utils', 'routes', 'db', 'ui']
+_BO_KEYS = {'\x1b[C': 1, '\x1bOC': 1, 'd': 1, 'l': 1, '\x1b[D': -1, '\x1bOD': -1, 'a': -1, 'h': -1}
+
+
+def breakout_start():
+    """A new board."""
+    return {'w': _BO_W, 'h': _BO_H, 'bricks': [None] * (_BO_PER * _BO_ROWS), 'paddle': (_BO_W - _BO_PW) // 2, 'x': (_BO_W - 1) // 2, 'y': _BO_H - 2, 'dx': 1, 'dy': -1,
+            'wait': 6, 'broke': 0, 'misses': 0, 'hits': 0, 'since': 0, 'flash': None}
+
+
+def breakout_add(s, name):
+    """A new brick with this name; False when the wall is full."""
+    if None not in s['bricks']:
+        return False
+    s['bricks'][s['bricks'].index(None)] = str(name)
+    return True
+
+
+def _bo_brick_at(s, x, y):
+    if y < 0 or y >= _BO_ROWS or x < 1:
+        return -1
+    col = (x - 1) // (_BO_BW + 1)
+    if col >= _BO_PER or (x - 1) % (_BO_BW + 1) >= _BO_BW:
+        return -1
+    i = y * _BO_PER + col
+    return i if s['bricks'][i] else -1
+
+
+def breakout_step(s, move=None):
+    """One tick; move is -1 left, 1 right, 0 stay. Leave it out and the paddle plays itself. Gives back how many bricks broke."""
+    if s['flash']:
+        s['flash']['n'] -= 1
+        if s['flash']['n'] <= 0:
+            s['flash'] = None
+    if move is None:
+        t = -1
+        for i in range(len(s['bricks']) - 1, -1, -1):
+            if s['bricks'][i]:
+                t = i
+                break
+        far = 0 if t < 0 else (t % _BO_PER) * (_BO_BW + 1) + 1 + _BO_MID - s['x']
+        want = s['x'] - ([1, 8, 3, 5][s['hits'] % 4] if s['since'] > 60 else 1 if far < -8 else 3 if far < 0 else 5 if far <= 8 else 8)
+        move = -1 if want < s['paddle'] - 1 else 1 if want > s['paddle'] + 1 else 0
+    s['since'] += 1
+    s['paddle'] = max(0, min(_BO_W - _BO_PW, s['paddle'] + move * 3))
+    if s['wait']:
+        s['wait'] -= 1
+        s['x'], s['y'] = s['paddle'] + _BO_MID, _BO_H - 2
+        return 0
+    broke = [0]
+
+    def hit(i):
+        s['flash'] = {'i': i, 'n': 2, 'name': s['bricks'][i]}
+        s['bricks'][i] = None
+        s['broke'] += 1
+        s['since'] = 0
+        broke[0] += 1
+    sx = 1 if s['dx'] > 0 else -1
+    for _ in range(abs(s['dx'])):
+        nx = s['x'] + sx
+        if nx < 0 or nx >= _BO_W:
+            s['dx'] = -s['dx']
+            break
+        b = _bo_brick_at(s, nx, s['y'])
+        if b >= 0:
+            hit(b)
+            s['dx'] = -s['dx']
+            break
+        s['x'] = nx
+    ny = s['y'] + s['dy']
+    if ny < 0:
+        s['dy'] = 1
+    elif _bo_brick_at(s, s['x'], ny) >= 0:
+        hit(_bo_brick_at(s, s['x'], ny))
+        s['dy'] = -s['dy']
+    elif ny == _BO_H - 1:
+        off = s['x'] - s['paddle']
+        if -1 <= off <= _BO_PW:
+            s['dy'] = -1
+            s['hits'] += 1
+            s['dx'] = [-2, 1, -1, 2][s['hits'] % 4] if s['since'] > 150 else -2 if off < 2 else -1 if off < 5 else 1 if off < 7 else 2
+        else:
+            s['misses'] += 1
+            s['wait'], s['dy'], s['dx'] = 8, -1, 1 if s['dx'] > 0 else -1
+            s['x'], s['y'] = s['paddle'] + _BO_MID, _BO_H - 2
+    else:
+        s['y'] = ny
+    return broke[0]
+
+
+def breakout(s, label='', right='', color=True, hint=''):
+    """The board as lines of text."""
+    def tone(t, c):
+        return '\x1b[{}m{}\x1b[0m'.format(c, t) if color else t
+    lines = [tone(label, 2) + ' ' * max(1, _BO_W + 2 - len(label) - len(right)) + tone(right, 2), tone('╭' + '─' * _BO_W + '╮', 2)]
+    for y in range(_BO_H):
+        row, x = '', 0
+        while x < _BO_W:
+            if y < _BO_ROWS and x >= 1 and (x - 1) % (_BO_BW + 1) == 0 and (x - 1) // (_BO_BW + 1) < _BO_PER:
+                i = y * _BO_PER + (x - 1) // (_BO_BW + 1)
+                name, gone = s['bricks'][i], bool(s['flash']) and s['flash']['i'] == i
+                if name or gone:
+                    t = (name or s['flash']['name'])[:_BO_BW - 2]
+                    pad = _BO_BW - len(t)
+                    text = ' ' * (pad >> 1) + t + ' ' * (pad - (pad >> 1))
+                    if not color:
+                        row += '[' + text[1:-1] + ']'
+                    elif gone:
+                        row += '\x1b[30;47m{}\x1b[0m'.format(text)
+                    else:
+                        row += '\x1b[97;48;5;{}m{}\x1b[0m'.format(_BO_ROWC[y], text)
+                    x += _BO_BW
+                    continue
+            if x == s['x'] and y == s['y']:
+                row += tone('●', 97)
+            elif y == _BO_H - 1 and s['paddle'] <= x < s['paddle'] + _BO_PW:
+                row += tone('▀', 97)
+            else:
+                row += ' '
+            x += 1
+        lines.append(tone('│', 2) + row + tone('│', 2))
+    lines.append(tone('╰' + '─' * _BO_W + '╯', 2))
+    if hint:
+        lines.append(tone(hint, 2))
+    return lines
+
+
+def breakout_name_of(line):
+    """What a line is about: (name, is_test), or None."""
+    import re
+    text = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', str(line))
+    m = (re.search(r'([\w-]+)[._-](?:test|spec)\.[a-z]+', text, re.A) or re.search(r'(?:^|[/\s])test_(\w+)\.py', text, re.A)
+         or re.search(r'(?:^|[/\s])(\w+)_test\.(?:go|py|rb|dart)', text, re.A) or re.match(r'test (?:[\w:]+::)?(\w+) \.\.\. ', text, re.A))
+    if m:
+        return (m.group(1)[:24], True)
+    for w in text.split():
+        c = re.sub(r'^[^A-Za-z@]+|[^A-Za-z0-9]+$', '', w)
+        if len(c) >= 2 and c.lower() not in _BO_STOP:
+            return (c[:24], False)
+    return None
+
+
+def _bo_summary(name, seconds, code, r, color):
+    def t(s, c):
+        return '\x1b[{}m{}\x1b[0m'.format(c, s) if color else s
+    took = '{}s'.format(_ld_rnd(seconds)) if seconds < 60 else '{}m {}s'.format(int(seconds // 60), _ld_rnd(seconds % 60))
+    tail = ''
+    if r and r['seen']:
+        tail = '  ·  broke {} of {} {}'.format(r['broke'], r['seen'], ('test' if r['seen'] == 1 else 'tests') if r['test'] else ('line' if r['seen'] == 1 else 'lines'))
+    if code:
+        return t('✖ ', 31) + name + t('  failed after {}, exit {}'.format(took, code) + tail, 2)
+    return t('✔ ', 32) + name + t('  done in {}'.format(took) + tail, 2)
+
+
+def _bo_game(out, label, color, lines, over, auto=False, most=4):
+    """Plays on the screen until over() is true, with a moment to clear the wall. Gives back {'broke', 'seen', 'test', 'misses'}."""
+    import re
+    import select
+    s = breakout_start()
+    fd = saved = None
+    if not auto and sys.stdin.isatty():
+        try:
+            import termios
+            import tty
+            fd = sys.stdin.fileno()
+            saved = termios.tcgetattr(fd)
+            tty.setcbreak(fd)
+        except Exception:
+            fd = saved = None
+    names, had, given, up, test, ended = [], set(), 0, 0, False, None
+    out.write('\x1b[?25l')
+    try:
+        while True:
+            for line in lines():
+                n = breakout_name_of(line)
+                if not n or (test and not n[1]) or (n[1] and n[0] in had):
+                    continue
+                had.add(n[0])
+                names.append(n[0])
+                test = test or n[1]
+            move = 0
+            if fd is not None:
+                while select.select([fd], [], [], 0)[0]:
+                    for k in re.findall(r'\x1b[\[O][A-D]|[a-zA-Z]', os.read(fd, 64).decode('utf-8', 'replace')):
+                        move += _BO_KEYS.get(k.lower() if len(k) == 1 else k, 0)
+            if up:
+                while given < len(names) and breakout_add(s, names[given]):
+                    given += 1
+                if fd is not None:
+                    breakout_step(s, max(-2, min(2, move)))
+                else:
+                    breakout_step(s)
+            rows = breakout(s, label, '{} of {}'.format(s['broke'], len(names)), color, 'arrow keys move the paddle' if fd is not None else '')
+            out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(r + '\x1b[K\n' for r in rows))
+            out.flush()
+            up = len(rows)
+            if over():
+                ended = ended or time.time()
+                if s['broke'] >= len(names) or time.time() - ended > most:
+                    break
+            time.sleep(1 / 12)
+    finally:
+        if saved is not None:
+            import termios
+            termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        if up:
+            out.write('\x1b[{}A\r\x1b[J'.format(up))
+        out.write('\x1b[?25h')
+        out.flush()
+    return {'broke': s['broke'], 'seen': len(names), 'test': test, 'misses': s['misses']}
+
+
+def breakout_run(cmd, out=None, show=None, auto=False):
+    """Runs the command with the game on the screen until it ends. Gives back {'code', 'seconds', 'output', 'broke', 'seen'}."""
+    out, show = out or sys.stderr, show or sys.stdout
+    argv = [cmd] if isinstance(cmd, str) else list(cmd)
+    name, tty, t0 = ' '.join(argv), out.isatty(), time.time()
+    color = tty and not os.environ.get('NO_COLOR')
+    try:
+        child = subprocess.Popen(argv if len(argv) > 1 else argv[0], shell=len(argv) == 1, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except OSError as e:
+        out.write(_bo_summary(name, 0, 127, None, color) + '\n')
+        show.write('cli-kit breakout: could not run {}: {}\n'.format(argv[0], e))
+        return {'code': 127, 'seconds': 0, 'output': '', 'broke': 0, 'seen': 0}
+    chunks, fresh, lock = [], [], threading.Lock()
+
+    def read():
+        for raw in iter(child.stdout.readline, b''):
+            chunks.append(raw)
+            with lock:
+                fresh.append(raw.decode('utf-8', 'replace').rstrip('\r\n'))
+
+    def lines():
+        with lock:
+            got = fresh[:]
+            del fresh[:]
+        return got
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    result, ended = None, []
+
+    def over():
+        if child.poll() is None:
+            return False
+        if not ended:
+            ended.append(time.time())
+        return True
+    try:
+        if tty:
+            result = _bo_game(out, 'testing', color, lines, over, auto)
+        code = child.wait()
+    except KeyboardInterrupt:
+        child.kill()
+        child.wait()
+        code, result = 130, None
+    seconds = (ended[0] if ended else time.time()) - t0
+    reader.join(2)
+    output = b''.join(chunks).decode('utf-8', 'replace')
+    out.write(_bo_summary(name, seconds, code, result, color) + '\n')
+    out.flush()
+    if output.strip():
+        show.write(output if output.endswith('\n') else output + '\n')
+        show.flush()
+    return {'code': code, 'seconds': seconds, 'output': output, 'broke': result['broke'] if result else 0, 'seen': result['seen'] if result else 0}
+
+
+def _breakout(args):
+    auto = args[:1] == ['--auto']
+    args = args[1:] if auto else args
+    args = args[1:] if args[:1] == ['--'] else args
+    if args:
+        return breakout_run(args, auto=auto)['code']
+    out = sys.stdout
+    if not out.isatty():
+        s = breakout_start()
+        for n in _BO_SAMPLE:
+            breakout_add(s, n)
+        for _ in range(12):
+            breakout_step(s)
+        print('\n'.join(breakout(s, 'testing', '0 of 12', False)))
+        return 0
+    color, t0, sent = not os.environ.get('NO_COLOR'), time.time(), [0]
+
+    def lines():
+        got = []
+        while sent[0] < len(_BO_SAMPLE) and time.time() - t0 >= .1 + sent[0] * .25:
+            got.append(' ✓ src/{}.test.ts'.format(_BO_SAMPLE[sent[0]]))
+            sent[0] += 1
+        return got
+    try:
+        r = _bo_game(out, 'testing', color, lines, lambda: sent[0] >= len(_BO_SAMPLE), auto, 60)
+    except KeyboardInterrupt:
+        return 130
+    out.write(_bo_summary('npm test', time.time() - t0, 0, r, color) + '\n')
+    return 0
+
 
 # cli-kit typo: autocorrect for the command line, the way a phone does it. zsh only.
 # The zsh code below is the same text as typo.zsh, kept here because this is one file.
@@ -6622,6 +7227,10 @@ def main():
         return _aquarium(args[1:])
     if args[:1] == ['play']:
         return _play(args[1:])
+    if args[:1] == ['breakout']:
+        return _breakout(args[1:])
+    if args[:1] == ['snake']:
+        return _snake(args[1:])
     if args[:1] == ['controls']:
         return _controls(args[1:])
     if args[:1] == ['loaders']:

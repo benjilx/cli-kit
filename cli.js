@@ -7,6 +7,8 @@
 // npx github:benjilx/cli-kit hearts     just one
 // cli-kit run installing -- npm install   a spinner while a command runs
 // cli-kit bar hearts 40                   one bar at 40%, for shell scripts
+// cli-kit breakout npm test             play breakout while it runs: every test file it names is a brick, and the arrow keys move the paddle
+// cli-kit snake npm install             play snake while it runs: every package it installs is food, and the arrow keys steer
 // cli-kit controls                       six controls drawn as text: color slider, range, button, stepper, chips, dropdown
 // cli-kit subway                         the git history of this project as a subway map
 // cli-kit print                          twelve ways to print one line
@@ -63,6 +65,8 @@ if (name === 'waves') return void require('./waves.js').main();
 if (name === 'border') return void require('./border.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if ((name === 'christmas' || name === 'xmas') && a && a[0] !== '-') return void require('./xmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'christmas' || name === 'xmas') return void require('./christmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'breakout') return void require('./breakout.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'snake') return void require('./snake.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'controls') return void require('./controls.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'loaders') return void require('./loaders.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'typo') return void require('./typo.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

@@ -645,6 +645,30 @@ with xmas_loading('gift'):
 
 For the picture alone, `xmas('gift', seconds)` gives the 9 lines back in both. They use full color where the terminal has it, 256 colors where it does not, and plain blocks when `NO_COLOR` is set.
 
+## Six loaders made of blocks, dots, and color
+
+A bar with a light sweeping across it, a comet going round a ring, words that shimmer, a tube of liquid that sloshes, sand that piles up, and a scanner. None of them is drawn with letters: blocks move in eighths of a character, and dots sit where braille dots sit.
+
+```sh
+cli-kit loaders
+cli-kit loaders liquid
+python3 cli_kit.py loaders
+```
+
+```js
+const { loader } = require('cli-kit');
+process.stdout.write('\r' + loader('shine', done / total));                 // a line of text, 26 characters wide
+loader('shimmer', 0, { text: 'Thinking' });                                  // comet and shimmer take your words
+loader('liquid', 0.4, { width: 40, color: 256 });                            // 256 for older terminals, false for no color
+```
+
+```python
+from cli_kit import loader
+print('\r' + loader('sand', done / total), end='')
+```
+
+The names are `shine`, `comet`, `shimmer`, `liquid`, `sand`, and `scanner`. The parts that move by themselves follow the clock, so call it again a few times a second. They are not in the Rust version yet.
+
 ## Six loaders in blood red
 
 A pulse, a drip, a blood bag, a row of stitches, a vein, and a rack of vials. One line each, in one color. They go with [bpm](bpm), the heart monitor written in Blood.

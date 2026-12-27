@@ -13,6 +13,7 @@
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
 // cli-kit blood                          six loading states in blood red
+// cli-kit loaders                        six loaders made of blocks, dots, and color: shine, comet, shimmer, liquid, sand, scanner
 // cli-kit push                           git push, but it's a rocket launch
 // cli-kit charts                         six live charts
 // seq 1 20 | cli-kit charts line          a chart of your own numbers: line, columns, candles, heat, bars, ring
@@ -61,6 +62,7 @@ if (name === 'waves') return void require('./waves.js').main();
 if (name === 'border') return void require('./border.js').main([a, b, ...more].filter(x => x !== undefined)).then(code => process.exit(code || 0));
 if ((name === 'christmas' || name === 'xmas') && a && a[0] !== '-') return void require('./xmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'christmas' || name === 'xmas') return void require('./christmas.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'loaders') return void require('./loaders.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'typo') return void require('./typo.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'burn') return void require('./burn.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'play') return void require('./play.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

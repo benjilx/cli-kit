@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'LOADERS', 'loader', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4623,6 +4623,202 @@ def _burn_fuse(rows, name, out):
     return draw, wipe, light, boom
 
 
+# ---------------------------------------------------------------------------
+# cli-kit loaders: six loaders built from blocks, dots, and color instead of letters.
+# loader(name, progress, width, t, h, text, color) gives one line of text. The same as loaders.js.
+_LD_EIGHT, _LD_TRACK, _LD_WHITE, _LD_GREY, _LD_RED = ' ▏▎▍▌▋▊▉█', (58, 58, 60), (255, 255, 255), (110, 110, 112), (255, 69, 58)
+_LD_BIT = ((1, 2, 4, 64), (8, 16, 32, 128))
+_LD_SHINE = ((10, 132, 255), (191, 90, 242), (255, 55, 95))
+_LD_RING = ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1))
+_LD_RUN = {'shine': (6, .10), 'comet': (12, .45), 'shimmer': (4, .70), 'liquid': (6, .55), 'sand': (12, .20), 'scanner': (6, .85)}
+LOADERS = {}
+
+
+def _ld(fn):
+    LOADERS[fn.__name__[4:]] = fn
+    return fn
+
+
+def _ld_rnd(x):
+    return math.floor(x + .5)
+
+
+def _ld_io(x):
+    x = max(0, min(1, x))
+    return x * x * (3 - 2 * x)
+
+
+def _ld_mixc(a, b, k):
+    return tuple(_ld_rnd(v + (b[i] - v) * k) for i, v in enumerate(a))
+
+
+def _ld_pad(cells, w):
+    return (cells + [(' ', None, None)] * w)[:w]
+
+
+def _ld_fill(w, v, color_at, tip=None):
+    """A bar filled to v characters, in eighths."""
+    full = math.floor(v + 1e-9)
+    rest = math.floor((v - full) * 8 + 1e-9)
+    return [('█', color_at(i), _LD_TRACK) if i < full else (_LD_EIGHT[rest], tip or color_at(i), _LD_TRACK) if i == full and rest else (' ', None, _LD_TRACK) for i in range(w)]
+
+
+@_ld
+def _ld_shine(p, w, t, h, text):
+    """A color bar, and a band of light that sweeps across what is filled."""
+    c = -4 + ((t * .62) % 1) * (w + 8)
+
+    def color_at(i):
+        u = (i + .5) / w
+        base = _ld_mixc(_LD_SHINE[0], _LD_SHINE[1], u / .55) if u < .55 else _ld_mixc(_LD_SHINE[1], _LD_SHINE[2], (u - .55) / .45)
+        return _ld_mixc(base, _LD_WHITE, .6 * math.exp(-((i + .5 - c) ** 2) / 4.5))
+    return _ld_fill(w, p * w, color_at)
+
+
+@_ld
+def _ld_comet(p, w, t, h, text):
+    """A ring of dots: a head and a short tail go round, and the ring closes when it is done."""
+    head, bits = math.floor(t / .9 * 12) % 12, [0, 0]
+    for i, (x, y) in enumerate(_LD_RING):
+        if p >= 1 or (head - i + 12) % 12 < 4:
+            bits[x >> 1] |= _LD_BIT[x & 1][y]
+    said = text or ('installed' if p >= 1 else 'installing')
+    return _ld_pad([(chr(0x2800 + bits[0]), None, None), (chr(0x2800 + bits[1]), None, None), (' ', None, None)] + [(ch, None if p >= 1 else (190, 190, 192), None) for ch in said], w)
+
+
+@_ld
+def _ld_shimmer(p, w, t, h, text):
+    """The words are the loader: a light passes through the letters."""
+    s = text or 'Downloading update'
+    c = -5 + ((t / 1.6) % 1) * (len(s) + 10)
+    cells = []
+    for i, ch in enumerate(s):
+        v = .36 + .64 * math.exp(-((i - c) ** 2) / 9)
+        if p >= 1:
+            v = v + (1 - v) * _ld_io(h * 4)
+        g = _ld_rnd(255 * v)
+        cells.append((ch, (g, g, g), None))
+    return _ld_pad(cells, w)
+
+
+@_ld
+def _ld_liquid(p, w, t, h, text):
+    """A tube that fills: the front sloshes, and settles as it gets there."""
+    slosh = .7 * math.sin(t * 7) * min(1, p * 8) * (1 - p) ** .6
+    v = max(0, min(w, p * w + slosh))
+    full = math.floor(v + 1e-9)
+    return _ld_fill(w, v, lambda i: (143, 219, 247) if i == full - 1 and p < 1 else (42, 168, 224), (201, 238, 251))
+
+
+@_ld
+def _ld_sand(p, w, t, h, text):
+    """Grains fall in from the right and pile up into the bar."""
+    cols = w * 2
+    total = cols * 4
+    n = math.floor(p * total + 1e-9)
+    piled, flying = [0] * w, [0] * w
+    for j in range(n):
+        c = j >> 2
+        piled[c >> 1] |= _LD_BIT[c & 1][3 - (j & 3)]
+    for m in range(3):
+        j = n + m
+        if j >= total:
+            break
+        u, c = (t * 1.8 + m / 3) % 1, j >> 2
+        start = min(cols - 1, c + 16)
+        x = _ld_rnd(start + (c - start) * u)
+        y = _ld_rnd((3 - (j & 3)) * (u * u))
+        flying[x >> 1] |= _LD_BIT[x & 1][y]
+    return [(chr(0x2800 + (b | flying[i])), None, None) if b else (chr(0x2800 + (flying[i] | 192)), (170, 170, 172), None) if flying[i] else (chr(0x2800 + 192), _LD_GREY, None) for i, b in enumerate(piled)]
+
+
+@_ld
+def _ld_scanner(p, w, t, h, text):
+    """A light runs back and forth, its trail shrinks away behind it, and the line under it fills."""
+    done, ph = _ld_rnd(p * w), (t / 1.5) % 1
+    u, way = (ph * 2, 1) if ph < .5 else (2 - ph * 2, -1)
+    x, off, cells = _ld_rnd(_ld_io(u) * (w - 2)), p >= 1 and h > .5, []
+    for i in range(w):
+        behind = x - i if way > 0 else i - (x + 1)
+        lit = not off and i in (x, x + 1)
+        trail = not off and not lit and 0 < behind <= 6
+        cells.append(('█', _LD_RED, None) if lit else ('▁▂▃▄▅▆▇'[7 - behind], tuple(_ld_rnd(v * (1 - behind / 9)) for v in _LD_RED), None) if trail else ('▁', None if i < done else _LD_GREY, None))
+    return cells
+
+
+def _ld_code(c, ground, color):
+    if color == 256:
+        return '\x1b[{};5;{}m'.format(48 if ground else 38, 16 + 36 * ((c[0] * 5 + 127) // 255) + 6 * ((c[1] * 5 + 127) // 255) + (c[2] * 5 + 127) // 255)
+    return '\x1b[{};2;{};{};{}m'.format(48 if ground else 38, c[0], c[1], c[2])
+
+
+def _ld_paint(cells, color):
+    if not color:
+        return ''.join('░' if ch == ' ' and bg is _LD_TRACK else ch for ch, fg, bg in cells)
+    out, f, b = '', '', ''
+    for ch, fg, bg in cells:
+        nf, nb = _ld_code(fg, 0, color) if fg else '', _ld_code(bg, 1, color) if bg else ''
+        if nf != f:
+            out += nf or '\x1b[39m'
+            f = nf
+        if nb != b:
+            out += nb or '\x1b[49m'
+            b = nb
+        out += ch
+    return out + ('\x1b[39m' if f else '') + ('\x1b[49m' if b else '')
+
+
+def loader(name, progress=0, width=26, t=None, h=0, text='', color=True):
+    """One loader as a line of text: shine, comet, shimmer, liquid, sand, or scanner.
+
+    t is seconds, for the parts that move by themselves. h is 0 to 1, how long it has been finished.
+    color is True for full color, 256 for older terminals, False for none."""
+    if name not in LOADERS:
+        raise ValueError('No loader called "{}". Try one of these: {}'.format(name, ', '.join(LOADERS)))
+    return _ld_paint(LOADERS[name](max(0, min(1, progress)), max(4, int(width)), time.time() % 3600 if t is None else t, max(0, min(1, h)), text), color)
+
+
+def _ld_row(n, t, color):
+    secs, off = _LD_RUN[n]
+    u = (t / secs + off) % 1
+    p, h = min(1, u / .86), max(0, (u - .86) / .14)
+    return '{}{}  {}'.format(n.ljust(9), loader(n, p, t=u * secs, h=h, color=color), (str(math.floor(p * 100 + 1e-9)) + '%').rjust(4))
+
+
+def _loaders(args):
+    out = sys.stdout
+    pick = next((a for a in args if not a.startswith('-')), None)
+    names = [pick] if pick else list(LOADERS)
+    if pick and pick not in LOADERS:
+        print('No loader called "{}". Try one of these: {}'.format(pick, ', '.join(LOADERS)))
+        return 1
+    if not out.isatty():
+        print('\n'.join(_ld_row(n, 3, False) for n in names))
+        return 0
+    color = False if os.environ.get('NO_COLOR') else True if re.search('truecolor|24bit', os.environ.get('COLORTERM', ''), re.I) else 256
+    t0, up, stop = time.time(), 0, []
+    before = signal.signal(signal.SIGINT, lambda *_: stop.append(1))
+    out.write('\x1b[?25l\n')
+    try:
+        while True:
+            last, t, lines = bool(stop), time.time() - t0, []
+            for i, n in enumerate(names):
+                if i:
+                    lines.append('')
+                lines.append(_ld_row(n, t, color))
+            out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(s + '\x1b[K\n' for s in lines) + '\x1b[J')
+            out.flush()
+            up = len(lines)
+            if last:
+                break
+            time.sleep(1 / 30)
+    finally:
+        signal.signal(signal.SIGINT, before)
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
 # cli-kit typo: autocorrect for the command line, the way a phone does it. zsh only.
 # The zsh code below is the same text as typo.zsh, kept here because this is one file.
 _TYPO_ZSH = r'''# Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license.
@@ -6214,6 +6410,8 @@ def main():
         return _aquarium(args[1:])
     if args[:1] == ['play']:
         return _play(args[1:])
+    if args[:1] == ['loaders']:
+        return _loaders(args[1:])
     if args[:1] == ['typo']:
         return _typo(args[1:])
     if args[:1] == ['burn']:

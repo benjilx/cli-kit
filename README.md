@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1022,6 +1022,20 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## The cursor is the loader
+
+Press Enter and the cursor itself becomes the loader: the block shrinks to a dot, rounds into a ring that turns while the command runs, and lands as a check.
+
+```bash
+cli-kit cursor npm run build
+```
+
+<p align="center"><img src="previews/cursor.gif" width="560" alt="A terminal where cli-kit cursor npm run build is run. The block cursor on the next line shrinks to a dot, becomes a small ring, half filled, that turns while two lines of build output print above it, and lands as a green check with done in 3s."></p>
+
+- **The command's output prints as usual**, above the ring, and its exit code is passed on. A failure lands as a red `✘ failed after 2s, exit 1`.
+- **One character wide.** It sits where the cursor was, so nothing on the screen moves.
+- `cli-kit cursor` alone plays a three second sample. In Node and Python, `cursor(seconds)` gives the character to show.
 
 ## Your day in the terminal, as a map
 

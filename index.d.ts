@@ -169,6 +169,12 @@ export function controlsFrame(t?: number, color?: boolean | 256): string[];
 /** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
 export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;
+/** The cursor as a loader: the one character to show, this many seconds after Enter. A block, shrinking to a dot, then a ring that turns. */
+export function cursor(seconds: number): string;
+/** The line the cursor lands on: "✔ done in 3s", or "✘ failed after 3s, exit 1". */
+export function cursorDone(code: number, seconds: number, opts?: { color?: boolean }): string;
+/** Runs a command with the cursor as its loader. Its output prints as usual. */
+export function cursorRun(cmd: string | string[], opts?: { ui?: NodeJS.WriteStream; out?: NodeJS.WriteStream; err?: NodeJS.WriteStream }): Promise<{ code: number; seconds: number }>;
 /** One command noted by cli-kit trail: when, in which folder, and what was run. */
 export interface TrailEntry { t: number; dir: string; cmd: string }
 /** One stop on the trail: commands in a row in the same folder. */

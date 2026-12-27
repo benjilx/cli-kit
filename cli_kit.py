@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -6215,6 +6215,116 @@ def _trail(args):
     return 0
 
 
+# ---- cursor: the cursor is the loader. It rounds into a ring while a command runs, then lands as a check ----
+_CURSOR_MORPH = ['█', '▆', '■', '●']
+_CURSOR_RING = ['◐', '◓', '◑', '◒']
+_CURSOR_TICK = 0.1
+
+
+def cursor(seconds):
+    """The one character to show, this long after Enter: a block, shrinking to a dot, then a ring that turns."""
+    i = max(0, int(math.floor(seconds / _CURSOR_TICK + 1e-9)))
+    return _CURSOR_MORPH[i] if i < len(_CURSOR_MORPH) else _CURSOR_RING[(i - len(_CURSOR_MORPH)) % len(_CURSOR_RING)]
+
+
+def _cursor_took(s):
+    if s < 0.95:
+        return str(max(1, math.floor(s * 10 + 0.5)) / 10) + 's'
+    if s < 59.5:
+        return '%ds' % math.floor(s + 0.5)
+    return '%dm %ds' % (math.floor((s + 0.5) / 60), math.floor(s + 0.5) % 60)
+
+
+def cursor_done(code, seconds, color=True):
+    """The line it lands on: ✔ done in 3s, or ✘ failed after 3s, exit 1."""
+    ok = code == 0
+    mark = '✔' if ok else '✘'
+    text = 'done in ' + _cursor_took(seconds) if ok else 'failed after ' + _cursor_took(seconds) + ', exit ' + str(code)
+    return '\x1b[%dm%s\x1b[0m %s' % (32 if ok else 31, mark, text) if color else mark + ' ' + text
+
+
+def cursor_run(cmd, sample=0):
+    """Runs the command with the cursor as its loader. cmd is a list, or a string for the shell. Gives back {'code', 'seconds'}."""
+    ui = sys.stderr
+    tty = ui.isatty()
+    color = tty and not os.environ.get('NO_COLOR')
+    t0 = time.time()
+    lock = threading.Lock()
+    st = {'fresh': True, 'shown': False}
+
+    def clear():
+        if st['shown']:
+            ui.write('\r\x1b[K')
+            ui.flush()
+            st['shown'] = False
+
+    def draw():
+        with lock:
+            if tty and st['fresh']:
+                ui.write('\r' + cursor(time.time() - t0) + '\r')
+                ui.flush()
+                st['shown'] = True
+
+    def pump(pipe, fd):
+        while True:
+            chunk = os.read(pipe.fileno(), 65536)
+            if not chunk:
+                return
+            with lock:
+                clear()
+                os.write(fd, chunk)
+                st['fresh'] = chunk.endswith(b'\n')
+
+    code, proc, threads = 0, None, []
+    if tty:
+        ui.write('\x1b[?25l')
+        draw()
+    try:
+        if not sample:
+            try:
+                proc = subprocess.Popen(cmd, shell=isinstance(cmd, str), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            except FileNotFoundError:
+                with lock:
+                    clear()
+                sys.stderr.write('cli-kit cursor: command not found: %s\n' % (cmd if isinstance(cmd, str) else cmd[0]))
+                code = 127
+            if proc:
+                threads = [threading.Thread(target=pump, args=(proc.stdout, 1), daemon=True), threading.Thread(target=pump, args=(proc.stderr, 2), daemon=True)]
+                for t in threads:
+                    t.start()
+        while (sample and time.time() - t0 < sample) or (proc and proc.poll() is None):
+            try:
+                time.sleep(_CURSOR_TICK)
+            except KeyboardInterrupt:
+                st['fresh'] = False   # Ctrl-C goes to the command; this waits for it to stop and then says so, on a line of its own
+            draw()
+        if proc:
+            for t in threads:
+                t.join(1)
+            code = proc.returncode if proc.returncode >= 0 else 128 - proc.returncode
+    finally:
+        seconds = time.time() - t0
+        with lock:
+            clear()
+            if tty:
+                ui.write(('' if st['fresh'] else '\n') + cursor_done(code, seconds, color) + '\n\x1b[?25h')
+                ui.flush()
+    return {'code': code, 'seconds': seconds}
+
+
+def _cursor(args):
+    args = args[1:] if args[:1] == ['--'] else args
+    if args[:1] in (['--help'], ['-h']):
+        print('The cursor is the loader: it rounds into a ring while a command runs, then lands as a check.\n\n  cli-kit cursor npm run build     run a command with it\n  cli-kit cursor                   a three second sample')
+        return 0
+    if args:
+        return cursor_run(args)['code']
+    if not sys.stderr.isatty():
+        print(' '.join(_CURSOR_MORPH + _CURSOR_RING) + '\n' + cursor_done(0, 3, False))
+        return 0
+    return cursor_run(None, sample=3)['code']
+
+
 def _burn(args):
     import json
     out, yes, targets = sys.stdout, '--yes' in args or '-y' in args, [a for a in args if not a.startswith('-')]
@@ -7621,6 +7731,8 @@ def main():
         return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
+    if args[:1] == ['cursor']:
+        return _cursor(args[1:])
     if args[:1] == ['trail']:
         return _trail(args[1:])
     if args[:1] == ['heat']:

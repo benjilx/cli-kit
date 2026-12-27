@@ -645,9 +645,24 @@ with xmas_loading('gift'):
 
 For the picture alone, `xmas('gift', seconds)` gives the 9 lines back in both. They use full color where the terminal has it, 256 colors where it does not, and plain blocks when `NO_COLOR` is set.
 
-## Six loaders made of blocks, dots, and color
+## Twelve loaders made of blocks, dots, lines, and color
 
-A bar with a light sweeping across it, a comet going round a ring, words that shimmer, a tube of liquid that sloshes, sand that piles up, and a scanner. None of them is drawn with letters: blocks move in eighths of a character, and dots sit where braille dots sit.
+None of them is drawn with letters. Blocks move in eighths of a character, and dots sit where braille dots sit.
+
+| Name | What it is |
+|---|---|
+| `shine` | A color bar, and a band of light that sweeps across it |
+| `comet` | A ring of dots with a comet going round it |
+| `shimmer` | Words with a light passing through the letters |
+| `liquid` | A tube that fills, and the front sloshes |
+| `sand` | Grains fall in and pile up into the bar |
+| `scanner` | A light runs back and forth over a line that fills |
+| `wave` | One thin wave in dots, calm ahead and moving behind |
+| `dots` | Five dots that swell and shrink, one after the other |
+| `ring` | A circle that draws itself, and turns green when it closes |
+| `aurora` | Bands of green and violet drift across the bar |
+| `helix` | Two strands of dots, and the twist travels along |
+| `equalizer` | Thin bars that bounce, and settle one by one |
 
 ```sh
 cli-kit loaders
@@ -658,7 +673,7 @@ python3 cli_kit.py loaders
 ```js
 const { loader } = require('cli-kit');
 process.stdout.write('\r' + loader('shine', done / total));                 // a line of text, 26 characters wide
-loader('shimmer', 0, { text: 'Thinking' });                                  // comet and shimmer take your words
+loader('shimmer', 0, { text: 'Thinking' });                                  // comet, shimmer, dots, and ring take your words
 loader('liquid', 0.4, { width: 40, color: 256 });                            // 256 for older terminals, false for no color
 ```
 
@@ -667,7 +682,7 @@ from cli_kit import loader
 print('\r' + loader('sand', done / total), end='')
 ```
 
-The names are `shine`, `comet`, `shimmer`, `liquid`, `sand`, and `scanner`. The parts that move by themselves follow the clock, so call it again a few times a second. They are not in the Rust version yet.
+The parts that move by themselves follow the clock, so call it again a few times a second. They are not in the Rust version yet.
 
 ## Six loaders in blood red
 

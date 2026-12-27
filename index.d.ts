@@ -128,8 +128,8 @@ export function statuslineRead(data: StatusData, now?: number): { model: string 
 
 /** The fuse as lines of text. rows are what is inside the folder, t is seconds since the fuse was lit (below zero: not lit yet). It only draws: nothing is touched. */
 export function burn(state?: { rows?: { name: string; bytes: number }[]; name?: string; t?: number; color?: boolean }): string[];
-/** Six loaders built from blocks, dots, and color: shine, comet, shimmer, liquid, sand, scanner. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet and shimmer. */
-export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
+/** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
+export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;
 /** The zsh code for cli-kit typo, autocorrect for the command line, as text. Load it with: eval "$(cli-kit typo)" */
 export function typo(): string;

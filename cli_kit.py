@@ -4624,13 +4624,15 @@ def _burn_fuse(rows, name, out):
 
 
 # ---------------------------------------------------------------------------
-# cli-kit loaders: six loaders built from blocks, dots, and color instead of letters.
+# cli-kit loaders: twelve loaders built from blocks, dots, lines, and color instead of letters.
 # loader(name, progress, width, t, h, text, color) gives one line of text. The same as loaders.js.
 _LD_EIGHT, _LD_TRACK, _LD_WHITE, _LD_GREY, _LD_RED = ' ▏▎▍▌▋▊▉█', (58, 58, 60), (255, 255, 255), (110, 110, 112), (255, 69, 58)
+_LD_GREEN = (48, 209, 88)
 _LD_BIT = ((1, 2, 4, 64), (8, 16, 32, 128))
 _LD_SHINE = ((10, 132, 255), (191, 90, 242), (255, 55, 95))
 _LD_RING = ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1))
-_LD_RUN = {'shine': (6, .10), 'comet': (12, .45), 'shimmer': (4, .70), 'liquid': (6, .55), 'sand': (12, .20), 'scanner': (6, .85)}
+_LD_RUN = {'shine': (6, .10), 'comet': (12, .45), 'shimmer': (4, .70), 'liquid': (6, .55), 'sand': (12, .20), 'scanner': (6, .85),
+           'wave': (6, .10), 'dots': (4, .70), 'ring': (6, .50), 'aurora': (12, .20), 'helix': (6, .85), 'equalizer': (12, .45)}
 LOADERS = {}
 
 
@@ -4746,6 +4748,73 @@ def _ld_scanner(p, w, t, h, text):
     return cells
 
 
+@_ld
+def _ld_wave(p, w, t, h, text):
+    """One thin wave in dots: calm ahead, bright behind, and it lies flat when it is done."""
+    front = p * w * 2 + (6 if p >= 1 else 0)
+    flat = 1 - _ld_io(h * 2.2) if p >= 1 else 1
+    bits = [0] * w
+    for i in range(w * 2):
+        k = _ld_io((front - i) / 5)
+        bits[i >> 1] |= _LD_BIT[i & 1][max(0, min(3, _ld_rnd(1.5 + math.sin(i * .42 - t * 4.2) * 1.5 * k * flat)))]
+    return [(chr(0x2800 + b), None if i * 2 + 1 < front else _LD_GREY, None) for i, b in enumerate(bits)]
+
+
+@_ld
+def _ld_dots(p, w, t, h, text):
+    """Five dots that swell and shrink, one after the other."""
+    cells = []
+    for i in range(5):
+        s = 1 if p >= 1 else .5 + .5 * math.sin(t * 5.2 - i * .9)
+        g = _ld_rnd(90 + 165 * s)
+        cells += [('·•●'[min(2, math.floor(s * 3))], None if p >= 1 else (g, g, g), None), (' ', None, None)]
+    said = text or ('synced' if p >= 1 else 'syncing')
+    return _ld_pad(cells + [(ch, None if p >= 1 else (190, 190, 192), None) for ch in said], w)
+
+
+@_ld
+def _ld_ring(p, w, t, h, text):
+    """A circle that draws itself clockwise, and turns green when it closes."""
+    n, bits, c = 12 if p >= 1 else math.floor(p * 12 + 1e-9), [0, 0], _LD_GREEN if p >= 1 else None
+    for i, (x, y) in enumerate(_LD_RING):
+        if i < n:
+            bits[x >> 1] |= _LD_BIT[x & 1][y]
+    said = text or ('uploaded' if p >= 1 else 'uploading')
+    return _ld_pad([(chr(0x2800 + bits[0]), c, None), (chr(0x2800 + bits[1]), c, None), (' ', None, None)] + [(ch, None if p >= 1 else (190, 190, 192), None) for ch in said], w)
+
+
+@_ld
+def _ld_aurora(p, w, t, h, text):
+    """Slow bands of green and violet drift across the bar as it fills."""
+    def color_at(i):
+        u = (i + .5) / w
+        a, b = .5 + .5 * math.sin(u * 7 - t * .9), .5 + .5 * math.sin(u * 11 + t * .6 + 1.7)
+        return _ld_mixc(_ld_mixc(_LD_GREEN, (64, 200, 224), b), (175, 82, 222), a * a)
+    return _ld_fill(w, p * w, color_at)
+
+
+@_ld
+def _ld_helix(p, w, t, h, text):
+    """Two strands of dots, and the twist travels along as it loads."""
+    front, bits = p * w * 2 + (6 if p >= 1 else 0), [0] * w
+    for i in range(w * 2):
+        s = math.sin(i * .5 - t * 3.4) * 1.5 * _ld_io((front - i) / 5)
+        bits[i >> 1] |= _LD_BIT[i & 1][max(0, min(3, _ld_rnd(1.5 + s)))] | _LD_BIT[i & 1][max(0, min(3, _ld_rnd(1.5 - s)))]
+    return [(chr(0x2800 + b), _LD_GREY if i * 2 + 1 >= front else None if math.cos(i - t * 3.4) > 0 else (100, 210, 255), None) for i, b in enumerate(bits)]
+
+
+@_ld
+def _ld_equalizer(p, w, t, h, text):
+    """Thin bars that bounce, and each one settles as its part finishes."""
+    n, cells = -(-w // 2), []
+    for k in range(n):
+        q = max(0, min(1, p * n - k))
+        b = abs(math.sin(t * (3.1 + (k * 7 % 5) * .45) + k * 1.9)) * (.55 + .45 * math.sin(t * 1.3 + k))
+        lvl = 3 if q >= 1 else max(1, min(8, _ld_rnd(1 + 7 * b)))
+        cells += [('▁▂▃▄▅▆▇█'[lvl - 1], _LD_GREEN if q >= 1 else (200, 200, 202), None), (' ', None, None)]
+    return _ld_pad(cells, w)
+
+
 def _ld_code(c, ground, color):
     if color == 256:
         return '\x1b[{};5;{}m'.format(48 if ground else 38, 16 + 36 * ((c[0] * 5 + 127) // 255) + 6 * ((c[1] * 5 + 127) // 255) + (c[2] * 5 + 127) // 255)
@@ -4769,7 +4838,7 @@ def _ld_paint(cells, color):
 
 
 def loader(name, progress=0, width=26, t=None, h=0, text='', color=True):
-    """One loader as a line of text: shine, comet, shimmer, liquid, sand, or scanner.
+    """One loader as a line of text: shine, comet, shimmer, liquid, sand, scanner, wave, dots, ring, aurora, helix, or equalizer.
 
     t is seconds, for the parts that move by themselves. h is 0 to 1, how long it has been finished.
     color is True for full color, 256 for older terminals, False for none."""
@@ -4782,7 +4851,7 @@ def _ld_row(n, t, color):
     secs, off = _LD_RUN[n]
     u = (t / secs + off) % 1
     p, h = min(1, u / .86), max(0, (u - .86) / .14)
-    return '{}{}  {}'.format(n.ljust(9), loader(n, p, t=u * secs, h=h, color=color), (str(math.floor(p * 100 + 1e-9)) + '%').rjust(4))
+    return '{}{}  {}'.format(n.ljust(10), loader(n, p, t=u * secs, h=h, color=color), (str(math.floor(p * 100 + 1e-9)) + '%').rjust(4))
 
 
 def _loaders(args):
@@ -4802,8 +4871,9 @@ def _loaders(args):
     try:
         while True:
             last, t, lines = bool(stop), time.time() - t0, []
+            roomy = os.get_terminal_size().lines > len(names) * 2
             for i, n in enumerate(names):
-                if i:
+                if i and roomy:
                     lines.append('')
                 lines.append(_ld_row(n, t, color))
             out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(s + '\x1b[K\n' for s in lines) + '\x1b[J')

@@ -1025,16 +1025,17 @@ A bar that is done turns green and shows how long it took. One that fails turns 
 
 ## Thermal typing
 
-Each letter you type takes a color from how fast you are typing, like a thermal camera: blue when slow, then purple, red, orange, and yellow when fast. It cools back to normal in about three seconds.
+Each letter you type heats up with how fast you are typing, like a thermal camera: blue when slow, then purple, red, orange, and yellow when fast. The cell behind it is tinted the same way, so a fast word glows like a heat map, then cools back to normal in about three seconds.
 
 ```bash
 eval "$(cli-kit heat)"
 ```
 
-<p align="center"><img src="previews/heat.gif" width="560" alt="A terminal with thermal typing on: git add typed slowly comes out blue and purple, then touch notes.md typed fast comes out bright yellow and cools through orange, red, and purple back to plain text."></p>
+<p align="center"><img src="previews/heat.gif" width="560" alt="A terminal with thermal typing on: git add typed slowly gets a faint purple tint behind it, then touch notes.md typed fast lights up with a bright yellow band behind the letters that cools through orange, red, and purple back to plain text."></p>
 
 - **Only the color changes.** What you type, and what runs, stay exactly the same, and the line that runs is left in its normal color.
 - **Pasted text stays cool**, and so do lines brought back from history. Only real typing heats up.
+- **The tint fades into your own background.** It asks the terminal for its background color once, so it works on dark and light themes. Turn the tint off with `CLI_KIT_HEAT_GLOW=0`.
 - **zsh 5.9 or newer**, which is what macOS ships. Full color where the terminal has it, and five steps of color where it doesn't.
 - Keep it on with `echo 'eval "$(cli-kit heat)"' >> ~/.zshrc`. Turn it off with `heat-off`.
 

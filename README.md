@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, autocorrect for the command line, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -909,6 +909,24 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## Autocorrect for the command line
+
+Type `gti` and a small bubble shows `git` above it, the way a phone does. Space takes the fix. Backspace right after puts back what you typed, and that word is left alone for the rest of the line. Enter never changes anything, so what runs is always what you see.
+
+```sh
+eval "$(cli-kit typo)"                          # on, in this window
+echo 'eval "$(cli-kit typo)"' >> ~/.zshrc       # on, in every new window
+typo-off                                        # off
+```
+
+It fixes three things:
+
+- **The command.** `gti` to `git`, `claer` to `clear`, `pyton3` to `python3`. Two swapped letters can become any command you have. Any other slip only becomes one of about thirty well-known commands, so a name it does not know is never turned into something else that happens to be one letter away.
+- **The word after `git`, `npm`, `pnpm`, `yarn`, `brew`, `cargo`, and `docker`.** `git stauts` to `git status`, `npm isntall` to `npm install`.
+- **A file or folder, for commands that open things** such as `cd`, `ls`, `cat`, `open`, and `code`. `cd Dekstop` to `cd Desktop`. Commands that make new things, such as `mkdir`, are left alone.
+
+It waits while a word could still be the start of a longer one, and it never touches a word that is already right. It is zsh only, which is what Terminal on a Mac runs. With a prompt that takes more than one line, the fix shows under the line instead of above it.
 
 ## A game while it builds
 

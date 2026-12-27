@@ -128,6 +128,22 @@ export function statuslineRead(data: StatusData, now?: number): { model: string 
 
 /** The fuse as lines of text. rows are what is inside the folder, t is seconds since the fuse was lit (below zero: not lit yet). It only draws: nothing is touched. */
 export function burn(state?: { rows?: { name: string; bytes: number }[]; name?: string; t?: number; color?: boolean }): string[];
+/** Six controls drawn as text. Each takes what it should show and gives back text; your code decides what the keys do. color is true for full color, 256 for older terminals, false for none. */
+export const controls: {
+  /** A rainbow strip, a knob, a swatch, and the hex code. v is 0 to 1. */
+  color(v?: number, options?: { width?: number; color?: boolean | 256 }): string;
+  /** Two knobs, and the part between them lit. */
+  range(lo?: number, hi?: number, options?: { min?: number; max?: number; width?: number; prefix?: string; color?: boolean | 256 }): string;
+  button(text?: string, options?: { tone?: 'blue' | 'green' | 'grey'; pressed?: boolean; color?: boolean | 256 }): string;
+  /** minus or plus lights that key. */
+  stepper(n?: number, options?: { minus?: boolean; plus?: boolean; color?: boolean | 256 }): string;
+  /** A row of tags. The picked ones fill with color. */
+  chips(items?: string[], picked?: string[], options?: { color?: boolean | 256 }): string;
+  /** Lines: the box, then the list when it is open. */
+  dropdown(options?: string[], state?: { value?: number; open?: boolean; highlight?: number; width?: number; color?: boolean | 256 }): string[];
+};
+/** All six controls at one moment of the 8-second sample loop, as lines of text. */
+export function controlsFrame(t?: number, color?: boolean | 256): string[];
 /** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
 export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;

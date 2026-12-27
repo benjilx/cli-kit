@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'LOADERS', 'loader', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4889,6 +4889,148 @@ def _loaders(args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# cli-kit controls: six controls drawn as text. The same as controls.js.
+# Each one takes what it should show and gives back text. They draw; your code decides what the keys do.
+_CT_WHITE, _CT_GREY, _CT_TRACK, _CT_KEY, _CT_BLUE, _CT_GREEN = (255, 255, 255), (110, 110, 112), (58, 58, 60), (72, 72, 74), (10, 132, 255), (48, 209, 88)
+_CT_TONE = {'blue': (_CT_BLUE, (8, 88, 176)), 'green': (_CT_GREEN, (30, 142, 62)), 'grey': ((90, 90, 94), (58, 58, 61))}
+_CT_CHIP = ((255, 69, 58), _CT_BLUE, (191, 90, 242), (255, 159, 10), _CT_GREEN, (100, 210, 255))
+
+
+def _ct_hue(u):
+    h = max(0, min(1, u)) * 300
+
+    def f(n):
+        k = (n + h / 60) % 6
+        return _ld_rnd(255 * (1 - max(0, min(k, 4 - k, 1))))
+    return (f(5), f(3), f(1))
+
+
+def _ct_hex(c):
+    return '#' + ''.join('{:02X}'.format(v) for v in c)
+
+
+def control_color(v=0, width=16, color=True):
+    """A rainbow strip, a knob, a swatch, and the hex code. v is 0 to 1."""
+    w = max(4, int(width))
+    k, c = _ld_rnd(max(0, min(1, v)) * (w - 1)), _ct_hue(v)
+    if not color:
+        return '─' * k + '█' + '─' * (w - 1 - k) + '  ' + _ct_hex(c)
+    cells = [('█', _CT_WHITE, None) if i == k else ('▄', _ct_hue(i / (w - 1)), None) for i in range(w)]
+    return _ld_paint(cells + [('  ', None, None), ('██', c, None), (' ' + _ct_hex(c), None, None)], color)
+
+
+def control_range(lo=0, hi=100, min=0, max=100, width=18, prefix='', color=True):
+    """Two knobs, and the part between them lit."""
+    lowest, highest = min, max
+    import builtins
+    w = builtins.max(4, int(width))
+
+    def at(x):
+        return _ld_rnd(builtins.max(0, builtins.min(1, (x - lowest) / ((highest - lowest) or 1))) * (w - 1))
+    a, b = builtins.min(at(lo), at(hi)), builtins.max(at(lo), at(hi))
+    cells = [('{}{} '.format(prefix, lo), None, None)]
+    cells += [('●', None, None) if i in (a, b) else ('━', _CT_BLUE, None) if a < i < b else ('─', _CT_GREY, None) for i in range(w)]
+    cells.append((' {}{}'.format(prefix, hi), None, None))
+    return _ld_paint(cells, color) if color else ''.join(c[0] for c in cells)
+
+
+def control_button(text='OK', tone='blue', pressed=False, color=True):
+    """A button. tone is blue, green, or grey."""
+    t = _CT_TONE.get(tone, _CT_TONE['blue'])
+    if not color:
+        return ('[[' if pressed else '[ ') + text + (']]' if pressed else ' ]')
+    return _ld_paint([('  ' + text + '  ', _CT_WHITE, t[1] if pressed else t[0])], color)
+
+
+def control_stepper(n=0, minus=False, plus=False, color=True):
+    """A number between a minus and a plus key. minus or plus lights that key."""
+    if not color:
+        return '[-] {} [+]'.format(n)
+    return _ld_paint([(' − ', _CT_WHITE, _CT_GREY if minus else _CT_KEY), (' {} '.format(n), None, None), (' + ', _CT_WHITE, _CT_GREY if plus else _CT_KEY)], color)
+
+
+def control_chips(items=(), picked=(), color=True):
+    """A row of tags. The picked ones fill with color."""
+    cells = []
+    for i, s in enumerate(items):
+        on = s in picked
+        if i:
+            cells.append((' ', None, None))
+        cells.append((' ' + s + ' ', _CT_WHITE if on else (170, 170, 172), _CT_CHIP[i % len(_CT_CHIP)] if on else _CT_TRACK) if color else (('[' if on else '(') + s + (']' if on else ')'), None, None))
+    return _ld_paint(cells, color) if color else ''.join(c[0] for c in cells)
+
+
+def control_dropdown(options=(), value=0, open=False, highlight=None, width=0, color=True):
+    """A dropdown, as lines: the box, then the list when it is open."""
+    options = [str(o) for o in options]
+    highlight = value if highlight is None else highlight
+    wide = max(max([len(o) for o in options] + [1]) + 4, int(width or 0))
+
+    def fit(s):
+        return (' ' + s).ljust(wide - 2)
+    now = options[value] if 0 <= value < len(options) else ''
+    lines = [_ld_paint([(fit(now) + ('▴ ' if open else '▾ '), _CT_WHITE, _CT_KEY)], color) if color else '[' + fit(now) + ('^' if open else 'v') + ']']
+    if open:
+        for i, o in enumerate(options):
+            lines.append(_ld_paint([(fit(o) + '  ', _CT_WHITE if i == highlight else (200, 200, 202), _CT_BLUE if i == highlight else _CT_TRACK)], color) if color else ('>' if i == highlight else ' ') + fit(o))
+    return lines
+
+
+def _ct_cyc(T, seq, d=.3):
+    i = len(seq) - 1
+    for k in range(len(seq)):
+        if T >= seq[k][0]:
+            i = k
+    if T < seq[0][0]:
+        return seq[-1][1]
+    a, b = seq[(i - 1) % len(seq)][1], seq[i][1]
+    return a + (b - a) * _ld_io((T - seq[i][0]) / d)
+
+
+def controls_frame(t=0, color=True):
+    """All six at one moment of the 8-second loop, as lines of text."""
+    T = t % 8
+    done = 2.37 <= T < 6.9
+
+    def within(ts):
+        return any(x <= T < x + .22 for x in ts)
+    is_open = _ct_cyc(T, [(1.2, 1), (3.5, 0), (5.0, 1), (6.7, 0)], .25) > .5
+    drop = control_dropdown(['Local', 'Staging', 'Production'], value=2 if 3.5 <= T < 6.7 else 1, open=is_open, highlight=_ld_rnd(_ct_cyc(T, [(2.2, 2), (5.8, 1)], .28)), width=15, color=color)
+    return [
+        'color'.ljust(10) + control_color(_ct_cyc(T, [(.6, .1), (2.6, .56), (4.7, .84), (6.5, .3)], .9), color=color), '',
+        'range'.ljust(10) + control_range(_ld_rnd(_ct_cyc(T, [(1.2, .35), (5.6, .15)], .7) * 100), _ld_rnd(_ct_cyc(T, [(2.6, .6), (4.2, .9), (6.4, .75)], .7) * 100), prefix='$', color=color), '',
+        'button'.ljust(10) + control_button('Saved ✔' if done else 'Save', tone='green' if done else 'blue', pressed=2.2 <= T < 2.37, color=color) + '  ' + control_button('Cancel', tone='grey', color=color), '',
+        'stepper'.ljust(10) + control_stepper(_ld_rnd(_ct_cyc(T, [(1, 3), (1.8, 4), (2.6, 5), (4.6, 4), (5.4, 3), (6.2, 2)], .3)), minus=within([4.6, 5.4, 6.2]), plus=within([1, 1.8, 2.6]), color=color) + ' guests', '',
+        'chips'.ljust(10) + control_chips(['bug', 'docs', 'design', 'urgent'], [s for s, a, b in (('bug', .8, 6.6), ('design', 2.0, 6.8), ('urgent', 3.2, 7.0)) if a <= T < b], color=color), '',
+        'dropdown'.ljust(10) + drop[0]] + [' ' * 10 + drop[i] if i < len(drop) else '' for i in (1, 2, 3)]
+
+
+def _controls(args):
+    out = sys.stdout
+    if not out.isatty():
+        print('\n'.join(controls_frame(3, False)))
+        return 0
+    color = False if os.environ.get('NO_COLOR') else True if re.search('truecolor|24bit', os.environ.get('COLORTERM', ''), re.I) else 256
+    t0, up, stop = time.time(), 0, []
+    before = signal.signal(signal.SIGINT, lambda *_: stop.append(1))
+    out.write('\x1b[?25l\n')
+    try:
+        while True:
+            last, lines = bool(stop), controls_frame(time.time() - t0, color)
+            out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(s + '\x1b[K\n' for s in lines) + '\x1b[J')
+            out.flush()
+            up = len(lines)
+            if last:
+                break
+            time.sleep(1 / 30)
+    finally:
+        signal.signal(signal.SIGINT, before)
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
 # cli-kit typo: autocorrect for the command line, the way a phone does it. zsh only.
 # The zsh code below is the same text as typo.zsh, kept here because this is one file.
 _TYPO_ZSH = r'''# Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license.
@@ -6480,6 +6622,8 @@ def main():
         return _aquarium(args[1:])
     if args[:1] == ['play']:
         return _play(args[1:])
+    if args[:1] == ['controls']:
+        return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
     if args[:1] == ['typo']:

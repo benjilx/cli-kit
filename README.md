@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, autocorrect for the command line, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -644,6 +644,32 @@ with xmas_loading('gift'):
 ```
 
 For the picture alone, `xmas('gift', seconds)` gives the 9 lines back in both. They use full color where the terminal has it, 256 colors where it does not, and plain blocks when `NO_COLOR` is set.
+
+## Controls for the terminal
+
+A color slider, a range with two knobs, a button, a stepper, chips, and a dropdown, drawn as text. Each one takes what it should show and gives back text. They draw, and your code decides what the keys do.
+
+```sh
+cli-kit controls
+python3 cli_kit.py controls
+```
+
+```js
+const { controls } = require('cli-kit');
+controls.color(0.4);                                        // a rainbow strip, a knob, a swatch, and the hex code
+controls.range(20, 80, { prefix: '$' });                    // two knobs, and the part between them lit
+controls.button('Save', { tone: 'blue', pressed: false });  // tone is blue, green, or grey
+controls.stepper(3, { plus: true });                        // plus or minus lights that key
+controls.chips(['bug', 'docs', 'design'], ['bug']);         // the picked ones fill with color
+controls.dropdown(['Local', 'Staging'], { value: 1, open: true, highlight: 0 });   // lines: the box, then the list
+```
+
+```python
+from cli_kit import control_color, control_range, control_button, control_stepper, control_chips, control_dropdown
+print(control_range(20, 80, prefix='$'))
+```
+
+Every one takes `color`: true for full color, 256 for older terminals, false for none. They are not in the Rust version yet.
 
 ## Twelve loaders made of blocks, dots, lines, and color
 

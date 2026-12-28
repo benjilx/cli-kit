@@ -217,6 +217,15 @@ export function lampNear(lamp: Lamp, x: number, y: number): boolean;
 export function lampLines(lamp: Lamp, options?: { color?: boolean }): string[];
 /** The window's colors at this moment, between two pairs of colors. */
 export function lampColors(lamp: Lamp, from: { bg: number[]; fg: number[] }, to: { bg: number[]; fg: number[] }): { bg: number[]; fg: number[] };
+export type Picture = { w: number; h: number; d: (number[] | null)[]; paint(x0: number, y0: number, x1: number, y1: number, fn: (x: number, y: number) => number[] | null): void };
+/** A picture with two pixels in every character, one above the other. */
+export function pixels(cols: number, rows: number): Picture;
+/** The picture as lines of text. Edges blend into bg. */
+export function pixelLines(picture: Picture, options?: { color?: boolean | 256; bg?: number[]; text?: string[]; over?: (x: number, row: number, cover: number) => [string, string] | null }): string[];
+/** The toaster, t seconds in. end is when the command ended, and out is how long ago the toast was taken out. */
+export function toastLines(t: number, options?: { end?: number | null; ok?: boolean; out?: number; cols?: number; bg?: number[]; color?: boolean | 256 }): string[];
+/** The sample, s seconds in, or null when it is over. */
+export function toastSample(s: number, options?: { cols?: number; bg?: number[]; color?: boolean | 256 }): string[] | null;
 /** Sunrise and sunset for a date and a place, in minutes after midnight UTC. */
 export function sunTimes(year: number, month: number, day: number, lat: number, lon: number): { rise: number; set: number };
 /** The phase and the background color for a minute of the day, given sunrise and sunset on the same clock and your own background. */

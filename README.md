@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a paper ball to shoot your files into the bin, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1022,6 +1022,23 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## Toss it in the bin
+
+Delete a file by crumpling it into a paper ball and shooting it at a bin. Make the shot and it goes to the Trash. Miss and it stays where it is.
+
+```bash
+cli-kit toss draft-v1.md
+```
+
+<p align="center"><img src="previews/toss.gif" width="560" alt="A terminal where cli-kit toss draft-v1.md is run. A sheet of paper drawn in dots crumples into a ball. A power bar sweeps under it with a green part. The first shot stops short of the green, hits the rim of a bin, and bounces out. The second stops in the green, arcs across the window, and drops into the bin. The last line reads: draft-v1.md is in the Trash."></p>
+
+- **Space shoots.** The power bar sweeps back and forth, and the green part is the power that goes in. Stop it there and the ball drops into the bin.
+- **A miss changes nothing.** Short, too long, or off the rim, the file stays where it is. Shoot again, or press `q` to keep it.
+- **Nothing is deleted for good.** A make moves the file to the Trash in one step, and `cli-kit toss --undo` puts the last one back.
+- The bin stands in a new spot each time, and makes in a row are counted. It works on folders too, and it leaves links, `.git`, and anything that holds your home folder alone.
+
+In code, the pieces are plain functions that only make text: `tossShot(power, bin)` gives the ball's path and how it ends, `tossZone(bin)` the powers that go in, and `tossFrame({ name, phase, power, path })` the whole screen for one moment. In Python they are `toss_shot`, `toss_zone`, and `toss_frame`.
 
 ## Sunset terminal
 

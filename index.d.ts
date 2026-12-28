@@ -177,6 +177,22 @@ export function sunsetTint(minute: number, rise: number, set: number, base?: [nu
 export function sunsetStrip(rise: number, set: number, base?: [number, number, number], width?: number): string;
 /** The minutes to show when the last 24 hours are played through in this many steps. It lingers around sunrise, and longer around sunset. */
 export function sunsetPlay(now: number, rise: number, set: number, steps?: number): number[];
+/** One shot of the paper ball: where it goes, and how it ends. */
+export interface TossShot { path: [number, number][]; result: 'in' | 'rim' | 'short' | 'long' }
+/** The bin, the floor, and the sheet or the ball, as lines of text drawn in braille dots. crumple runs from 0 (a flat sheet) to 1 (a ball in the hand). */
+export function tossScene(opts?: { cols?: number; rows?: number; bin?: number; crumple?: number | null; ball?: [number, number] | null; spin?: number; color?: boolean }): string[];
+/** Where the ball goes for a power from 0 to 1. */
+export function tossShot(power: number, bin?: number, cols?: number, rows?: number): TossShot;
+/** The powers that go in, as [from, to]. */
+export function tossZone(bin?: number, cols?: number, rows?: number): [number, number];
+/** The power bar. A cell is marked only when stopping the bar on it is a sure make. */
+export function tossBar(power: number, zone?: [number, number], opts?: { width?: number; color?: boolean }): string;
+/** The whole screen for one moment: the name, the picture, the power bar, and what to press. */
+export function tossFrame(opts?: { name?: string; size?: string; cols?: number; rows?: number; bin?: number; zone?: [number, number] | null; phase?: 'sheet' | 'crumple' | 'aim' | 'fly' | 'missed' | 'made' | 'kept'; tick?: number; power?: number; path?: [number, number][]; result?: string; streak?: number; color?: boolean }): string[];
+/** Is it safe to take this? It only reads. */
+export function tossCheck(target: string, cwd?: string): { ok: boolean; why: string; path: string | null };
+/** Plays one file in the terminal. Resolves true when it went to the Trash. */
+export function tossRun(target: string, opts?: { ui?: NodeJS.WriteStream; input?: NodeJS.ReadStream }): Promise<boolean>;
 /** A place a reply came from, read from its headers. */
 export interface GlobePlace { code: string; city: string; region: string; country: string; name: string; lat: number; lon: number; via?: string }
 /** The globe as lines of braille dots, facing this longitude and latitude: size characters wide and half as many tall. mark puts a dot on a place. */

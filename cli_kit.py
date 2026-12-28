@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -6903,6 +6903,366 @@ def _sunset(args):
     return 0
 
 
+# ---- toss: delete a file by crumpling it into a paper ball and shooting it at a bin. A make moves it to the Trash, a miss leaves it ----
+
+_TOSS_BIT = ((1, 2, 4, 64), (8, 16, 32, 128))
+_TOSS_COLS, _TOSS_ROWS, _TOSS_SHEET, _TOSS_CRUMPLE = 50, 10, 15, 18
+_TOSS_JIT = (0.2, -0.3, 0.35, -0.1, 0.3, -0.35, 0.15, -0.2, 0.35, -0.3)
+_TOSS_EDGE = ((-6, -8), (0, -8), (6, -8), (6, -3), (6, 3), (6, 8), (0, 8), (-6, 8), (-6, 3), (-6, -3))
+_TOSS_GAP = (((1, 0), (-1, -1)), ((-1, 1), (0, 0)), ((0, -1), (1, 1)), ((1, -1), (-1, 1)))
+_TOSS_MISS = {'rim': 'off the rim', 'short': 'short', 'long': 'too long'}
+
+
+def _toss_geo(cols, rows):
+    """The hand the ball leaves from, the bin's rim, and the floor, in dots."""
+    f = rows * 4 - 1
+    return cols * 2, rows * 4, f, 10, f - 16, f - 13
+
+
+def _toss_near(v):
+    return math.floor(v + 0.5)
+
+
+def toss_scene(cols=50, rows=10, bin=70, crumple=None, ball=None, spin=0, color=False):
+    """The bin, the floor, and the sheet or the ball, as lines of text drawn in braille dots."""
+    W, H, F, hx, hy, rim = _toss_geo(cols, rows)
+    back, front = [0] * (cols * rows), [0] * (cols * rows)
+    cells = [back]
+
+    def dot(x, y):
+        x, y = _toss_near(x), _toss_near(y)
+        if 0 <= x < W and 0 <= y < H:
+            cells[0][(y >> 2) * cols + (x >> 1)] |= _TOSS_BIT[x & 1][y & 3]
+
+    def line(x0, y0, x1, y1):
+        n = max(1, math.ceil(max(abs(x1 - x0), abs(y1 - y0))))
+        for i in range(n + 1):
+            dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
+
+    def blob(cx, cy, s):
+        # the paper ball: a small round of dots with two missing, so it reads as crumpled and turns as it flies
+        g = _TOSS_GAP[s % 4]
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                if dx * dx + dy * dy <= 7 and (dx, dy) != g[0] and (dx, dy) != g[1]:
+                    dot(cx + dx, cy + dy)
+    line(0, F, W - 1, F)
+    line(bin - 9, rim, bin - 7, F - 1)
+    line(bin + 9, rim, bin + 7, F - 1)
+    line(bin - 10, rim, bin - 9, rim)
+    line(bin + 9, rim, bin + 10, rim)
+    cells[0] = front
+    if crumple is not None:
+        t = max(0, min(1, crumple))
+        if t >= 1:
+            blob(hx, hy, spin)
+        else:
+            # ten points around the sheet's edge, each pulled in toward a small, uneven ball
+            pts = []
+            for i, (ex, ey) in enumerate(_TOSS_EDGE):
+                a, r = math.atan2(ey, ex), 3 * (1 + _TOSS_JIT[i])
+                pts.append((hx + ex + (math.cos(a) * r - ex) * t, hy + ey + (math.sin(a) * r - ey) * t))
+            for i, p in enumerate(pts):
+                q = pts[(i + 1) % len(pts)]
+                line(p[0], p[1], q[0], q[1])
+            if t < 0.3:
+                for dy in (-4, -1, 2):
+                    line(hx - 3, hy + dy, hx + (1 if dy == 2 else 3), hy + dy)
+    if ball:
+        blob(ball[0], ball[1], spin)
+    out = []
+    for r in range(rows):
+        s, faint = '', False
+        for c in range(cols):
+            f, b = front[r * cols + c], back[r * cols + c]
+            want = bool(color and not f and b > 0)
+            if want != faint:
+                s += '\x1b[2m' if want else '\x1b[22m'
+                faint = want
+            s += chr(0x2800 + (f | b)) if f | b else ' '
+        out.append(s + ('\x1b[22m' if faint else ''))
+    return out
+
+
+def toss_shot(power, bin=70, cols=50, rows=10):
+    """One shot, thirty steps a second. Gives {'path', 'result'}: where the ball goes, and 'in', 'rim', 'short', or 'long'."""
+    W, H, F, hx, hy, rim = _toss_geo(cols, rows)
+    speed = 2.3 + max(0, min(1, power)) * 1.5
+    x, y, vx, vy = hx, hy, speed * 0.7071, -speed * 0.7071
+    inside, rim_hit, result, out, i = False, False, '', [], 0
+    while i < 400 and not result:
+        i += 1
+        px, py = x, y
+        vy += 0.16
+        x += vx
+        y += vy
+        if not inside and vy > 0 and py < rim and y >= rim:
+            xc = px + (x - px) * (rim - py) / (y - py)
+            d = abs(xc - bin)
+            if d < 7.4:
+                inside = True
+            elif d <= 10:
+                rim_hit, x, y = True, xc, rim - 0.5
+                vy = -vy * 0.45
+                vx = (-1 if xc < bin else 1) * max(0.8, abs(vx) * 0.5)
+        if inside:
+            if abs(x - bin) > 4.5:
+                x = bin + (-4.5 if x < bin else 4.5)
+                vx = -vx * 0.3
+            if y >= F - 4:
+                y = F - 4
+                if abs(vy) < 0.9:
+                    result = 'in'
+                vy = -vy * 0.3
+                vx *= 0.5
+        else:
+            if y > rim and abs(x - bin) < 10 and abs(px - bin) >= 10:
+                x = bin + (-10 if px < bin else 10)
+                vx = -vx * 0.4
+            if y >= F - 3:
+                y = F - 3
+                if abs(vy) < 0.9:
+                    result = 'rim' if rim_hit else 'short' if x < bin else 'long'
+                vy = -vy * 0.4
+                vx *= 0.6
+            if x > W + 6 or x < -6:
+                result = 'rim' if rim_hit else 'long'
+        out.append([_toss_near(x * 100) / 100, _toss_near(y * 100) / 100])
+    return {'path': out, 'result': result or 'long'}
+
+
+def toss_zone(bin=70, cols=50, rows=10):
+    """[from, to]: the powers that go in."""
+    start = to = -1
+    for i in range(201):
+        ok = toss_shot(i / 200, bin, cols, rows)['result'] == 'in'
+        if ok and start < 0:
+            start = i
+        if ok:
+            to = i
+        if not ok and start >= 0:
+            break
+    return [0, 0] if start < 0 else [start / 200, to / 200]
+
+
+def toss_bar(power, zone=(0, 0), width=50, color=False):
+    """The power bar. A cell is marked only when stopping the bar on it is a sure make."""
+    fill, s = _toss_near(max(0, min(1, power)) * width), ''
+    for i in range(width):
+        hot = (i + 0.5) / width >= zone[0] and (i + 1.5) / width <= zone[1]
+        ch = '█' if i < fill else '▒' if hot else '░'
+        s += ch if not color else '\x1b[32m{}\x1b[39m'.format(ch) if hot else ch if i < fill else '\x1b[2m{}\x1b[22m'.format(ch)
+    return s
+
+
+def _toss_sweep(seconds):
+    p = (seconds / 2.4) % 1
+    return p * 2 if p < 0.5 else 2 - p * 2
+
+
+def toss_frame(name='notes.txt', size='', cols=50, rows=10, bin=70, zone=None, phase='aim', tick=0, power=0, path=(), result='', streak=0, color=False):
+    """The whole screen for one moment, as lines: the name, the picture, the power bar, and what to press."""
+    z = zone or toss_zone(bin, cols, rows)
+
+    def c(s, code, off):
+        return '\x1b[{}m{}\x1b[{}m'.format(code, s, off) if color else s
+
+    def dim(s):
+        return c(s, 2, 22)
+    last = path[-1] if path else None
+    crumple = 0 if phase == 'sheet' else min(1, tick / _TOSS_CRUMPLE) if phase == 'crumple' else 1 if phase in ('aim', 'kept') else None
+    ball = (path[min(tick, len(path) - 1)] if path else None) if phase == 'fly' else last if phase in ('missed', 'made') else None
+    scene = toss_scene(cols, rows, bin, crumple, ball, tick // 3 if phase == 'fly' else 0, color)
+    if phase == 'made':
+        foot = ' {} {} is in the Trash{}'.format(c('✔', 32, 39), name, ', {} in a row'.format(streak) if streak > 1 else '')
+    elif phase == 'kept':
+        foot = ' {} stays'.format(name)
+    elif phase == 'missed':
+        foot = ' {} {}   {}'.format(c('✘', 31, 39), _TOSS_MISS.get(result, 'missed'), dim('space again   q keeps it'))
+    else:
+        foot = ' ' + dim('space shoots   q keeps it') if phase == 'aim' else ''
+    return [' ' + c(name, 1, 22) + ('  ' + dim(size) if size else '')] + [' ' + l for l in scene] + ['', ' ' + toss_bar(0 if phase in ('sheet', 'crumple') else power, z, cols, color), foot]
+
+
+def toss_check(target, cwd=None):
+    """Is it safe to take this? Gives {'ok', 'why', 'path'}. It only reads."""
+    def no(why):
+        return {'ok': False, 'why': why, 'path': None}
+    cwd = cwd or os.getcwd()
+    full = os.path.normpath(os.path.join(cwd, target))
+    if not os.path.lexists(full):
+        return no('there is nothing called {} here'.format(target))
+    if os.path.islink(full):
+        return no('{} is a link to somewhere else, so it is left alone'.format(target))
+    real, here, home = os.path.realpath(full), os.path.realpath(cwd), os.path.realpath(os.path.expanduser('~'))
+    if real == home or home.startswith(real + os.sep) or os.path.dirname(real) == real:
+        return no('that holds your home folder')
+    if real == here or here.startswith(real + os.sep):
+        return no('you are inside it')
+    if '.git' in real.split(os.sep):
+        return no('.git is the history of the project, so it is left alone')
+    return {'ok': True, 'why': '', 'path': real}
+
+
+def _toss_amount(b):
+    if b < 1000:
+        return '{} B'.format(b)
+    v, i = b / 1000, 0
+    while v >= 1000 and i < 3:
+        v, i = v / 1000, i + 1
+    return ('{:.1f}'.format(v) if v < 10 else str(_toss_near(v))) + ' ' + ('KB', 'MB', 'GB', 'TB')[i]
+
+
+def _toss_state():
+    return os.path.join(os.environ.get('XDG_STATE_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'state'), 'cli-kit-toss')
+
+
+def _toss_keep(n=None):
+    """Reads the run of makes, or saves a new one."""
+    import json
+    try:
+        if n is None:
+            with open(_toss_state()) as fh:
+                return json.load(fh).get('streak') or 0
+        os.makedirs(os.path.dirname(_toss_state()), exist_ok=True)
+        with open(_toss_state(), 'w') as fh:
+            json.dump({'streak': n}, fh)
+    except (OSError, ValueError, AttributeError):
+        pass
+    return 0
+
+
+def toss_run(target, out=None):
+    """One file: the sheet crumples, you shoot until it goes in or you press q. Gives back True when it went to the Trash."""
+    import json
+    import random
+    import select
+    import shutil
+    import termios
+    import tty
+    out = out or sys.stdout
+    ok = toss_check(target)
+    name = os.path.basename(target.rstrip('/\\')) or target
+    if not ok['ok']:
+        out.write('Nothing was touched: {}.\n'.format(ok['why']))
+        return False
+    cols, rows = min(_TOSS_COLS, (shutil.get_terminal_size().columns or 80) - 2), _TOSS_ROWS
+    lo = max(58, cols * 2 * 6 // 10)
+    bin = lo + random.randrange(max(lo, cols * 2 - 12) - lo + 1)
+    try:
+        size = _toss_amount(_burn_weigh(ok['path'])['bytes'] if os.path.isdir(ok['path']) else os.path.getsize(ok['path']))
+    except Exception:
+        size = ''
+    st = dict(name=name, size=size, cols=cols, rows=rows, bin=bin, zone=toss_zone(bin, cols, rows), phase='sheet', tick=0, power=0, path=[], result='', streak=0, color=not os.environ.get('NO_COLOR'))
+    up, t0, why, went = 0, 0.0, '', False
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    tty.setcbreak(fd)
+    out.write('\x1b[?25l')
+
+    def draw():
+        lines = toss_frame(**st)
+        if why:
+            lines[-1] = ' Nothing was touched: {}.'.format(why)
+        out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(l + '\x1b[K\n' for l in lines))
+        out.flush()
+        return len(lines)
+    try:
+        up = draw()
+        while True:
+            time.sleep(1 / 30)
+            keys = ''
+            while select.select([fd], [], [], 0)[0]:
+                keys += os.read(fd, 64).decode('utf-8', 'replace')
+            for k in keys:
+                if k in 'qQ\x1b\x03':
+                    if st['phase'] != 'fly':
+                        st['phase'] = 'kept'
+                elif k in ' \r\n':
+                    if st['phase'] == 'aim':
+                        st['power'] = _toss_sweep(time.time() - t0)
+                        st.update(toss_shot(st['power'], bin, cols, rows))
+                        st['phase'], st['tick'] = 'fly', -1
+                    elif st['phase'] == 'missed':
+                        st.update(phase='aim', path=[], result='')
+                        t0 = time.time()
+            if st['phase'] == 'kept':
+                break
+            st['tick'] += 1
+            if st['phase'] == 'sheet' and st['tick'] >= _TOSS_SHEET:
+                st['phase'], st['tick'] = 'crumple', 0
+            elif st['phase'] == 'crumple' and st['tick'] >= _TOSS_CRUMPLE:
+                st['phase'], t0 = 'aim', time.time()
+            elif st['phase'] == 'fly' and st['tick'] >= len(st['path']) - 1:
+                if st['result'] != 'in':
+                    _toss_keep(0)
+                    st['phase'] = 'missed'
+                    up = draw()
+                    continue
+                again = toss_check(target)
+                if not again['ok'] or again['path'] != ok['path']:
+                    why = again['why'] or 'it changed while the ball was in the air'
+                    break
+                try:
+                    to = _burn_trash(ok['path'])
+                except OSError as e:
+                    why = str(e)
+                    break
+                try:
+                    os.makedirs(os.path.dirname(_burn_note()), exist_ok=True)
+                    with open(_burn_note(), 'w') as fh:
+                        json.dump({'from': ok['path'], 'to': to, 'when': time.strftime('%Y-%m-%dT%H:%M:%S')}, fh)
+                except OSError:
+                    pass
+                st['streak'] = _toss_keep() + 1
+                _toss_keep(st['streak'])
+                st['phase'], went = 'made', True
+                break
+            if st['phase'] == 'aim':
+                st['power'] = _toss_sweep(time.time() - t0)
+            if st['phase'] != 'missed':
+                up = draw()
+    except KeyboardInterrupt:
+        st['phase'] = 'kept'
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        up = draw()
+        out.write('\x1b[?25h')
+        out.flush()
+    return went
+
+
+def _toss(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Toss it in the bin: delete a file by crumpling it into a paper ball and shooting it at a bin.\n\n  cli-kit toss notes-old.txt     a power bar sweeps, and space shoots. Make it and the file goes to the Trash. q keeps it\n  cli-kit toss --undo            puts the last one back where it was\n\nNothing is deleted for good, and a miss leaves the file where it is.')
+        return 0
+    if '--undo' in args:
+        r = _burn_undo()
+        print('✔ {} is back'.format(os.path.basename(r['from'])) if r['ok'] else 'Nothing was moved: {}.'.format(r['why']))
+        return 0 if r['ok'] else 1
+    files = [a for a in args if not a.startswith('-')]
+    if not files:
+        print('Say what to toss:\n\n  cli-kit toss notes-old.txt')
+        return 0
+    for f in files:
+        ok = toss_check(f)
+        if not ok['ok']:
+            sys.stderr.write('Nothing was touched: {}.\n'.format(ok['why']))
+            return 1
+    import shutil
+    if not sys.stdout.isatty() or not sys.stdin.isatty() or sys.platform.startswith('win'):
+        sys.stderr.write('cli-kit toss is a game, so it needs a terminal. Nothing was touched.\n')
+        return 1
+    if (shutil.get_terminal_size().columns or 80) < 38:
+        sys.stderr.write('cli-kit toss needs a window at least 38 columns wide. Nothing was touched.\n')
+        return 1
+    done = True
+    for f in files:
+        if not toss_run(f):
+            done = False
+    return 0 if done else 1
+
+
 def _burn(args):
     import json
     out, yes, targets = sys.stdout, '--yes' in args or '-y' in args, [a for a in args if not a.startswith('-')]
@@ -8309,6 +8669,8 @@ def main():
         return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
+    if args[:1] == ['toss']:
+        return _toss(args[1:])
     if args[:1] == ['sunset']:
         return _sunset(args[1:])
     if args[:1] == ['globe']:

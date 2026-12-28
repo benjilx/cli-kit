@@ -169,6 +169,14 @@ export function controlsFrame(t?: number, color?: boolean | 256): string[];
 /** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
 export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;
+/** Sunrise and sunset for a date and a place, in minutes after midnight UTC. */
+export function sunTimes(year: number, month: number, day: number, lat: number, lon: number): { rise: number; set: number };
+/** The phase and the background color for a minute of the day, given sunrise and sunset on the same clock and your own background. */
+export function sunsetTint(minute: number, rise: number, set: number, base?: [number, number, number]): { name: 'night' | 'sunrise' | 'day' | 'golden hour' | 'dusk'; rgb: [number, number, number] };
+/** The whole day as a strip of colored cells. */
+export function sunsetStrip(rise: number, set: number, base?: [number, number, number], width?: number): string;
+/** The minutes to show when the last 24 hours are played through in this many steps. It lingers around sunrise, and longer around sunset. */
+export function sunsetPlay(now: number, rise: number, set: number, steps?: number): number[];
 /** A place a reply came from, read from its headers. */
 export interface GlobePlace { code: string; city: string; region: string; country: string; name: string; lat: number; lon: number; via?: string }
 /** The globe as lines of braille dots, facing this longitude and latitude: size characters wide and half as many tall. mark puts a dot on a place. */

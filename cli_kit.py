@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -6720,6 +6720,189 @@ def _globe(args):
     return 0 if 200 <= r['status'] < 400 else 1 if r['status'] else 2
 
 
+# ---- sunset: the window's background warms through golden hour, turns to dusk, and cools at night, from your real sunrise and sunset ----
+_SUNSET_DARK = {'night': [8, 14, 36], 'dawn': [76, 42, 52], 'gold': [92, 50, 12], 'dusk': [66, 28, 76]}
+_SUNSET_LIGHT = {'night': [214, 222, 240], 'dawn': [255, 228, 225], 'gold': [255, 232, 196], 'dusk': [240, 214, 240]}
+_SUNSET_ZONES = 'America/New_York|40.7|-74;America/Detroit|42.3|-83;America/Toronto|43.7|-79.4;America/Chicago|41.9|-87.6;America/Denver|39.7|-105;America/Phoenix|33.4|-112.1;America/Los_Angeles|34.1|-118.2;America/Vancouver|49.3|-123.1;America/Anchorage|61.2|-149.9;Pacific/Honolulu|21.3|-157.9;America/Mexico_City|19.4|-99.1;America/Bogota|4.7|-74.1;America/Lima|-12|-77;America/Santiago|-33.4|-70.7;America/Sao_Paulo|-23.5|-46.6;America/Argentina/Buenos_Aires|-34.6|-58.4;America/Halifax|44.6|-63.6;Europe/London|51.5|-0.1;Europe/Dublin|53.3|-6.3;Europe/Lisbon|38.7|-9.1;Europe/Madrid|40.4|-3.7;Europe/Paris|48.9|2.4;Europe/Brussels|50.8|4.4;Europe/Amsterdam|52.4|4.9;Europe/Berlin|52.5|13.4;Europe/Zurich|47.4|8.5;Europe/Rome|41.9|12.5;Europe/Vienna|48.2|16.4;Europe/Prague|50.1|14.4;Europe/Warsaw|52.2|21;Europe/Copenhagen|55.7|12.6;Europe/Stockholm|59.3|18.1;Europe/Oslo|59.9|10.8;Europe/Helsinki|60.2|24.9;Europe/Athens|38|23.7;Europe/Istanbul|41|29;Europe/Kyiv|50.5|30.5;Europe/Bucharest|44.4|26.1;Europe/Moscow|55.8|37.6;Africa/Cairo|30|31.2;Africa/Lagos|6.5|3.4;Africa/Nairobi|-1.3|36.8;Africa/Johannesburg|-26.2|28;Asia/Jerusalem|31.8|35.2;Asia/Dubai|25.2|55.3;Asia/Riyadh|24.7|46.7;Asia/Tehran|35.7|51.4;Asia/Karachi|24.9|67;Asia/Kolkata|22.6|88.4;Asia/Dhaka|23.8|90.4;Asia/Bangkok|13.8|100.5;Asia/Ho_Chi_Minh|10.8|106.7;Asia/Jakarta|-6.2|106.8;Asia/Singapore|1.4|103.8;Asia/Kuala_Lumpur|3.1|101.7;Asia/Manila|14.6|121;Asia/Hong_Kong|22.3|114.2;Asia/Shanghai|31.2|121.5;Asia/Taipei|25|121.6;Asia/Seoul|37.6|127;Asia/Tokyo|35.7|139.7;Australia/Perth|-32|115.9;Australia/Adelaide|-34.9|138.6;Australia/Brisbane|-27.5|153;Australia/Sydney|-33.9|151.2;Australia/Melbourne|-37.8|145;Pacific/Auckland|-36.8|174.8'
+_SUNSET_ZSH = '# cli-kit sunset: the window\'s background follows the sun, checked once a minute at the prompt\nzmodload zsh/datetime\nautoload -Uz add-zsh-hook\n_cli_kit_sunset_ask() { [[ -t 0 && -t 1 ]] || return; local r=""; printf \'\\e]11;?\\a\' > /dev/tty; IFS= read -rs -t 0.15 -d $\'\\a\' r < /dev/tty 2>/dev/null; [[ $r == *rgb:* ]] && export CLI_KIT_SUNSET_BASE="${r##*rgb:}" }\n[[ -z $CLI_KIT_SUNSET_BASE ]] && _cli_kit_sunset_ask\n_cli_kit_sunset_at=0\n_cli_kit_sunset() { (( EPOCHSECONDS - _cli_kit_sunset_at < 60 )) && return; _cli_kit_sunset_at=$EPOCHSECONDS; command cli-kit sunset --apply > /dev/tty 2>/dev/null }\nadd-zsh-hook precmd _cli_kit_sunset\nsunset-off() { add-zsh-hook -d precmd _cli_kit_sunset; printf \'\\e]111\\a\' > /dev/tty }\n'
+
+
+def sun_times(year, month, day, lat, lon):
+    """Sunrise and sunset for a date and a place, in minutes after midnight UTC: {'rise', 'set'}."""
+    import datetime
+    n = datetime.date(year, month, day).timetuple().tm_yday - 1
+    g = 2 * math.pi / 365 * n
+    eq = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g) - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+    dec = 0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g) + 0.000907 * math.sin(2 * g) - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g)
+    rad = math.pi / 180
+    c = math.cos(90.833 * rad) / (math.cos(lat * rad) * math.cos(dec)) - math.tan(lat * rad) * math.tan(dec)
+    ha = math.acos(max(-1, min(1, c))) / rad
+    return {'rise': 720 - 4 * (lon + ha) - eq, 'set': 720 - 4 * (lon - ha) - eq}
+
+
+def sunset_tint(minute, rise, set, base=(30, 30, 30)):
+    """The phase and the background for a minute of the day: {'name', 'rgb'}."""
+    T = _SUNSET_LIGHT if (base[0] * 299 + base[1] * 587 + base[2] * 114) / 1000 > 128 else _SUNSET_DARK
+    m = minute % 1440
+    keys = [(rise - 40, T['night'], 1), (rise, T['dawn'], 1), (rise + 30, T['dawn'], 0), (set - 60, T['gold'], 0), (set - 15, T['gold'], 1), (set + 15, T['dusk'], 1), (set + 50, T['night'], 1)]
+    color, k = T['night'], 1
+    for i in range(len(keys) - 1):
+        if keys[i][0] <= m < keys[i + 1][0]:
+            p = (m - keys[i][0]) / (keys[i + 1][0] - keys[i][0])
+            color = [keys[i][1][j] + (keys[i + 1][1][j] - keys[i][1][j]) * p for j in range(3)]
+            k = keys[i][2] + (keys[i + 1][2] - keys[i][2]) * p
+    name = 'night' if m < rise - 40 else 'sunrise' if m < rise + 30 else 'day' if m < set - 60 else 'golden hour' if m < set else 'dusk' if m < set + 50 else 'night'
+    return {'name': name, 'rgb': [int(math.floor(base[i] + (color[i] - base[i]) * (0.85 * k) + 0.5)) for i in range(3)]}
+
+
+def sunset_strip(rise, set, base=(30, 30, 30), width=40):
+    """The whole day as a strip of colored cells."""
+    return ''.join('\x1b[48;2;%d;%d;%dm ' % tuple(sunset_tint((i + 0.5) * 1440 / width, rise, set, base)['rgb']) for i in range(width)) + '\x1b[0m'
+
+
+def sunset_play(now, rise, set, steps=160):
+    """The minutes to show when the last 24 hours are played through in this many steps: it lingers around sunrise, and longer around sunset."""
+    start = now - 1440
+    near = lambda m, a, b: (m - a) % 1440 < b - a
+    w = [9 if near(start + k + 0.5, set - 75, set + 55) else 5 if near(start + k + 0.5, rise - 45, rise + 35) else 1 for k in range(1440)]
+    total = sum(w)
+    out, k, done = [], 0, 0
+    for i in range(steps + 1):
+        want = total * i / steps
+        while k < 1440 and done + w[k] <= want:
+            done += w[k]
+            k += 1
+        out.append(now if k >= 1440 else start + k + (want - done) / w[k])
+    return out
+
+
+def _sunset_clock(minute):
+    m = int(math.floor(minute + 0.5)) % 1440
+    h = m // 60
+    return '%d:%02d %s' % (h % 12 or 12, m % 60, 'AM' if h < 12 else 'PM')
+
+
+def _sunset_file():
+    return os.environ.get('CLI_KIT_SUNSET') or os.path.join(os.path.expanduser('~'), '.cli-kit-sunset')
+
+
+def _sunset_place():
+    try:
+        m = re.match(r'\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)', open(_sunset_file()).read())
+        if m:
+            return float(m.group(1)), float(m.group(2))
+    except (OSError, ValueError):
+        pass
+    zone = os.environ.get('TZ', '')
+    if not zone:
+        try:
+            zone = os.path.realpath('/etc/localtime').split('zoneinfo/')[-1]
+        except OSError:
+            zone = ''
+    for z in _SUNSET_ZONES.split(';'):
+        name, lat, lon = z.split('|')
+        if name == zone:
+            return float(lat), float(lon)
+    return 40.0, time.localtime().tm_gmtoff / 240
+
+
+def _sunset_base():
+    m = re.match(r'([0-9a-f]{2,4})/([0-9a-f]{2,4})/([0-9a-f]{2,4})', os.environ.get('CLI_KIT_SUNSET_BASE', ''), re.I)
+    return [int(m.group(i)[:2], 16) for i in (1, 2, 3)] if m else [30, 30, 30]
+
+
+def _sunset_ask():
+    """Asks the terminal for its own background, after putting it back, so a tint from an earlier run is not taken for yours."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return None
+    try:
+        import termios, tty, select
+        fd = sys.stdin.fileno()
+        saved = termios.tcgetattr(fd)
+    except Exception:
+        return None
+    try:
+        tty.setcbreak(fd)
+        sys.stdout.write('\x1b]111\x07\x1b]11;?\x07')
+        sys.stdout.flush()
+        got, end = '', time.time() + 0.2
+        while time.time() < end:
+            if select.select([fd], [], [], max(0, end - time.time()))[0]:
+                got += os.read(fd, 64).decode('latin-1')
+                m = re.search(r'rgb:([0-9a-f]{2,4})/([0-9a-f]{2,4})/([0-9a-f]{2,4})', got, re.I)
+                if m:
+                    return [int(m.group(i)[:2], 16) for i in (1, 2, 3)]
+        return None
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+
+
+def _sunset(args):
+    out = sys.stdout
+    if args[:1] in (['--help'], ['-h']):
+        print('Sunset terminal: the background warms through golden hour, turns to dusk, and cools at night, from your real sunrise and sunset.\n\n  eval "$(cli-kit sunset init)"     add to ~/.zshrc to keep the background in step\n  cli-kit sunset                    today\'s times, and the last 24 hours played through\n  cli-kit sunset --at 40.75,-74     say where you are, once\n  cli-kit sunset off                back to your own background')
+        return 0
+    if args[:1] == ['init']:
+        out.write(_SUNSET_ZSH)
+        return 0
+    if args[:1] == ['off']:
+        if out.isatty():
+            out.write('\x1b]111\x07')
+        return 0
+    if '--at' in args:
+        i = args.index('--at')
+        m = re.match(r'^(-?[\d.]+),(-?[\d.]+)$', args[i + 1] if i + 1 < len(args) else '')
+        if not m or abs(float(m.group(1))) > 90 or abs(float(m.group(2))) > 180:
+            sys.stderr.write('cli-kit sunset: --at takes latitude,longitude, like 40.75,-74\n')
+            return 1
+        open(_sunset_file(), 'w').write(m.group(1) + ',' + m.group(2) + '\n')
+    now = time.localtime()
+    lat, lon = _sunset_place()
+    off = now.tm_gmtoff / 60
+    t = sun_times(now.tm_year, now.tm_mon, now.tm_mday, lat, lon)
+    rise, sset, minute = t['rise'] + off, t['set'] + off, now.tm_hour * 60 + now.tm_min + now.tm_sec / 60
+    hooked = bool(os.environ.get('CLI_KIT_SUNSET_BASE'))
+    apply = '--apply' in args
+    base = _sunset_base() if hooked or apply else _sunset_ask() or _sunset_base()
+
+    def put(rgb):
+        out.write('\x1b]11;#%02x%02x%02x\x07' % tuple(rgb))
+
+    if apply:
+        if out.isatty():
+            put(sunset_tint(minute, rise, sset, base)['rgb'])
+        return 0
+    color = out.isatty() and not os.environ.get('NO_COLOR')
+    dim = (lambda s: '\x1b[2m%s\x1b[22m' % s) if color else (lambda s: s)
+    W = 40
+    out.write(' %s %s   %s %s\n' % (dim('sunrise'), _sunset_clock(rise), dim('sunset'), _sunset_clock(sset)))
+    line = lambda m: ' %s  %s' % (_sunset_clock(m), sunset_tint(m, rise, sset, base)['name'])
+    if not color:
+        out.write(line(minute) + '\n')
+        return 0
+    mark = lambda m: ' ' + ' ' * min(W - 1, int(math.floor((m % 1440) * W / 1440))) + '▲'
+    out.write(' ' + sunset_strip(rise, sset, base, W) + '\n\x1b[?25l')
+    N = 160
+    play = sunset_play(minute, rise, sset, N)
+    try:
+        for i in range(N + 1):
+            m = play[i]
+            put(sunset_tint(m, rise, sset, base)['rgb'])
+            out.write(('\x1b[2A\r' if i else '') + mark(m) + '\x1b[K\n' + line(m) + '\x1b[K\n')
+            out.flush()
+            if i < N:
+                time.sleep(0.05)
+        if not hooked:
+            out.write(dim(' cli-kit sunset off puts your own background back') + '\n')
+    except KeyboardInterrupt:
+        put(sunset_tint(minute, rise, sset, base)['rgb'])
+        out.write('\n\x1b[?25h')
+        return 130
+    out.write('\x1b[?25h')
+    out.flush()
+    return 0
+
+
 def _burn(args):
     import json
     out, yes, targets = sys.stdout, '--yes' in args or '-y' in args, [a for a in args if not a.startswith('-')]
@@ -8126,6 +8309,8 @@ def main():
         return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
+    if args[:1] == ['sunset']:
+        return _sunset(args[1:])
     if args[:1] == ['globe']:
         return _globe(args[1:])
     if args[:1] == ['snow']:

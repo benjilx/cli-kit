@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1022,6 +1022,21 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## Sunset terminal
+
+The window's background follows the sun where you are: warm through golden hour, purple at dusk, deep blue at night, and your own color by day.
+
+```bash
+eval "$(cli-kit sunset init)"
+```
+
+<p align="center"><img src="previews/sunset.gif" width="560" alt="A terminal where cli-kit sunset is run. It prints sunrise 7:19 AM and sunset 4:35 PM, with a strip of the day's colors. A marker moves along the strip while a clock runs through the day, and the whole window turns from deep blue to its usual dark gray, to warm amber at golden hour, to purple at dusk, and back to deep blue at night."></p>
+
+- **Add that line to `~/.zshrc`** and the background keeps in step, checked once a minute at the prompt. `sunset-off` gives you your own background back.
+- **`cli-kit sunset` shows today's times** and plays the last 24 hours through in eight seconds, slowing down around sunrise and sunset, and ending on the color for now.
+- **The times are worked out on your machine** from the date and the city of your time zone. Nothing is looked up online. For the exact place, say it once: `cli-kit sunset --at 40.75,-74`.
+- It works over a light background too, and in any terminal that lets a program set its background, Terminal on the Mac included.
 
 ## A globe for network requests
 

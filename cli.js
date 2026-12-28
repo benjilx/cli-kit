@@ -38,6 +38,7 @@
 // cli-kit board "npm test" "npm run lint"      runs every command at once on a split-flap departure board (with no commands: a sample)
 // cli-kit aquarium npm test              fish swim while a slow command runs, and scatter when it ends (cli-kit fish is the same)
 // cli-kit play npm run build             a small game while a slow command runs: every warning it prints is a word to jump over
+// cli-kit sunset                        the window's background follows the sun: warm at golden hour, dusk after sunset, cool at night
 // cli-kit globe example.com             a globe turns while the request is out, then stops on the city the reply came from
 // cli-kit snow cal                      it snows in the terminal, and the snow settles on top of what the command printed. Any key stops it
 // cli-kit cursor npm run build          the cursor is the loader: it rounds into a ring while the command runs, then lands as a check
@@ -74,6 +75,7 @@ if (name === 'breakout') return void require('./breakout.js').main(process.argv.
 if (name === 'snake') return void require('./snake.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'controls') return void require('./controls.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'loaders') return void require('./loaders.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'sunset') return void require('./sunset.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'globe') return void require('./globe.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'snow') return void require('./snow.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'cursor') return void require('./cursor.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

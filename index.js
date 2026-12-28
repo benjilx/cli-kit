@@ -32,6 +32,8 @@ const { typo } = require('./typo.js');
 const { heat } = require('./heat.js');
 const { trail, trailStops, trailRead } = require('./trail.js');
 const { cursor, cursorDone, cursorRun } = require('./cursor.js');
+const { snowStart, snowStep, snowText, snowDraw, snowRun } = require('./snow.js');
+const { globe, globeWhere, globeDone, globeRun } = require('./globe.js');
 const { LOADERS, loader } = require('./loaders.js');
 const { controls, controlsFrame } = require('./controls.js');
 const { snake, snakeStart, snakeStep, snakeRun } = require('./snake.js');
@@ -40,4 +42,4 @@ const { parallel, parallelDemo, parallelLive, parallelRun } = require('./paralle
 const { board, boardFlap, boardSettle, boardDemo, boardLive, boardRun, boardLine } = require('./board.js');
 const { waterfall, waterfallDemo, waterfallSettle, waterfallRun } = require('./waterfall.js');
 
-module.exports = { snake, snakeStart, snakeStep, snakeRun, breakout, breakoutStart, breakoutAdd, breakoutStep, breakoutRun, play, playRun, burn, burnCheck, typo, heat, trail, trailStops, trailRead, cursor, cursorDone, cursorRun, LOADERS, loader, controls, controlsFrame, BARS, TQDM, ZOO, BLOOD, make, makePress, makeRun, statusline, statuslineRead, agents, agentsDemo, agentsLive, receipt, think, thinkDemo, thinkLive, thinkSize, aquarium, aquariumRun, parallel, parallelDemo, parallelLive, parallelRun, board, boardFlap, boardSettle, boardDemo, boardLive, boardRun, boardLine, waterfall, waterfallDemo, waterfallSettle, waterfallRun, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };
+module.exports = { snake, snakeStart, snakeStep, snakeRun, breakout, breakoutStart, breakoutAdd, breakoutStep, breakoutRun, play, playRun, burn, burnCheck, typo, heat, trail, trailStops, trailRead, cursor, cursorDone, cursorRun, snowStart, snowStep, snowText, snowDraw, snowRun, globe, globeWhere, globeDone, globeRun, LOADERS, loader, controls, controlsFrame, BARS, TQDM, ZOO, BLOOD, make, makePress, makeRun, statusline, statuslineRead, agents, agentsDemo, agentsLive, receipt, think, thinkDemo, thinkLive, thinkSize, aquarium, aquariumRun, parallel, parallelDemo, parallelLive, parallelRun, board, boardFlap, boardSettle, boardDemo, boardLive, boardRun, boardLine, waterfall, waterfallDemo, waterfallSettle, waterfallRun, TOYS, bar, toy, track, spinners, frame, spin, subway, waves, EFFECTS, effect, reveal, POSES, cat, monitor, push, CHARTS, chart, weather, pet, pick, pickRun, steps, stepsRun, allow, allowRun, ask, askRun, xmas, xmasGrid, xmasList, xmasStart, XMAS, christmas, meter, meterStart, compact, compactRun, border, borderEach, title };

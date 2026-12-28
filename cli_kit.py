@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -6093,13 +6093,14 @@ def trail(stops, selected=-1, home='', color=True, width=44, clock=None, max_sto
     clock = clock or _trail_clock
     tone = (lambda t, c: '\x1b[%sm%s\x1b[0m' % (c, t)) if color else (lambda t, c: t)
     total = sum(s['count'] for s in stops)
-    W = max(30, width)
+    W = max(30, width) - (2 if color else 0)   # in color, one space each side, so the bar under the cursor has room
     first = max(0, min(len(stops) - max_stops, len(stops) - max_stops if selected < 0 else selected - (max_stops >> 1)))
     shown = stops[first:first + max_stops]
     right = '%d %s' % (total, 'command' if total == 1 else 'commands')
-    lines = [tone('today', 2) + ' ' * max(1, W - 5 - len(right)) + tone(right, 2)]
+    pad = ' ' if color else ''
+    lines = [pad + tone('today', 2) + ' ' * max(1, W - 5 - len(right)) + tone(right, 2)]
     if first > 0:
-        lines.append(tone(' ' * 7 + '┆  %d earlier' % first, 2))
+        lines.append(pad + tone(' ' * 7 + '┆  %d earlier' % first, 2))
     for k, s in enumerate(shown):
         i = first + k
         sel = i == selected
@@ -6111,11 +6112,11 @@ def trail(stops, selected=-1, home='', color=True, width=44, clock=None, max_sto
         if not color:
             lines.append('>' + row[1:] if sel else row)
         else:
-            lines.append(('\x1b[7m' if sel else '') + '\x1b[2m' + row[:7] + '\x1b[22m' + ('\x1b[97m' if sel else '\x1b[38;5;33m') + '●\x1b[39m  ' + ('\x1b[1m' if sel else '') + name + '\x1b[22m' + gap + '\x1b[2m' + n + '\x1b[22m\x1b[0m')
+            lines.append('\x1b[7m ' + row[:7] + '●  \x1b[1m' + name + '\x1b[22m' + gap + n + ' \x1b[0m' if sel else ' \x1b[2m' + row[:7] + '\x1b[22m\x1b[38;5;33m●\x1b[39m  ' + name + gap + '\x1b[2m' + n + '\x1b[22m\x1b[0m')
         if sel:
-            lines.append(tone(' ' * 7, 2) + tone('│' if i < len(stops) - 1 else ' ', '38;5;33') + tone('  ' + _trail_recent(s['cmds'], W - 10), 2))
+            lines.append(pad + tone(' ' * 7, 2) + tone('│' if i < len(stops) - 1 else ' ', '38;5;33') + tone('  ' + _trail_recent(s['cmds'], W - 10), 2))
         elif k < len(shown) - 1:
-            lines.append(' ' * 7 + tone('│', '38;5;33'))
+            lines.append(pad + ' ' * 7 + tone('│', '38;5;33'))
     return lines
 
 
@@ -6136,7 +6137,7 @@ def _trail_pick(stops, ui, home, color):
     fd = sys.stdin.fileno()
     saved = termios.tcgetattr(fd)
     sel, up = len(stops) - 1, 0
-    hint = '↑ ↓ pick a stop   enter go there   q close'
+    hint = '↑ ↓ pick   enter go there   q close'
     try:
         tty.setcbreak(fd)
         ui.write('\x1b[?25l')
@@ -6145,7 +6146,7 @@ def _trail_pick(stops, ui, home, color):
                 cols = os.get_terminal_size(ui.fileno()).columns
             except OSError:
                 cols = 80
-            lines = trail(stops, selected=sel, home=home, color=color, width=min(44, cols - 1)) + ['\x1b[2m' + hint + '\x1b[0m' if color else hint]
+            lines = trail(stops, selected=sel, home=home, color=color, width=min(44, cols - 1)) + ['\x1b[2m ' + hint + '\x1b[0m' if color else hint]
             ui.write(('\x1b[%dA\r' % up if up else '') + ''.join(l + '\x1b[K\n' for l in lines) + '\x1b[J')
             ui.flush()
             up = len(lines)
@@ -6323,6 +6324,400 @@ def _cursor(args):
         print(' '.join(_CURSOR_MORPH + _CURSOR_RING) + '\n' + cursor_done(0, 3, False))
         return 0
     return cursor_run(None, sample=3)['code']
+
+
+# ---- snow: it's snowing in the terminal. Snow falls around a command's output and settles on top of the letters ----
+_SNOW_CAP = ['▁', '▂', '▃']
+_SNOW_FLAKE = ['·', '•', '*']
+_SNOW_TICK = 0.1
+_SNOW_M = 2147483647
+_SNOW_STRIP = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[()][A-Za-z0-9]|\r')
+
+
+def _snow_untab(s):
+    o = ''
+    for ch in s:
+        o += ' ' * (8 - len(o) % 8) if ch == '\t' else ch
+    return o
+
+
+def _snow_rnd(st):
+    st['seed'] = st['seed'] * 48271 % _SNOW_M
+    return st['seed'] / _SNOW_M
+
+
+def _snow_grid(lines, width, height):
+    top = min(2, max(0, height - 1))
+    room = max(0, height - top)
+    text = lines[max(0, len(lines) - room):]
+    rows = []
+    for r in range(height):
+        row = list(_snow_untab(_SNOW_STRIP.sub('', str(text[r - top]))))[:width] if r >= top and r - top < len(text) else []
+        rows.append(row + [' '] * (width - len(row)))
+    return rows
+
+
+def snow_start(lines=(), width=80, height=24, seed=1):
+    """A screen of text with no snow yet."""
+    return {'w': width, 'h': height, 'rows': _snow_grid(list(lines), width, height), 'flakes': [], 'caps': {}, 'seed': seed % _SNOW_M or 1, 'tick': 0}
+
+
+def snow_text(st, lines):
+    """Swaps the text under the snow, for output that is still arriving."""
+    st['rows'] = _snow_grid(list(lines), st['w'], st['h'])
+    for k in list(st['caps']):
+        r, c = k // st['w'], k % st['w']
+        if st['rows'][r][c] != ' ' or (r + 1 < st['h'] and st['rows'][r + 1][c] == ' '):
+            del st['caps'][k]
+    st['flakes'] = [f for f in st['flakes'] if st['rows'][max(0, int(math.floor(f['y'])))][f['x']] == ' ']
+    return st
+
+
+def _snow_solid(st, r, c):
+    return r >= st['h'] or st['rows'][r][c] != ' '
+
+
+def snow_step(st):
+    """A tenth of a second later: new flakes, each one a little lower, some settled."""
+    st['tick'] += 1
+    born = st['tick'] * st['w'] // 28 - (st['tick'] - 1) * st['w'] // 28
+    for _ in range(born):
+        x = int(_snow_rnd(st) * st['w'])
+        v = 0.3 + 0.5 * _snow_rnd(st)
+        k = int(_snow_rnd(st) * 3)
+        if not _snow_solid(st, 0, x):
+            st['flakes'].append({'x': x, 'y': -1, 'v': v, 'k': k})
+    keep = []
+    for f in st['flakes']:
+        d = _snow_rnd(st)
+        row = int(math.floor(f['y']))
+        if d < 0.08 and row >= 0:
+            nx = f['x'] + (-1 if d < 0.04 else 1)
+            if 0 <= nx < st['w'] and not _snow_solid(st, row, nx):
+                f['x'] = nx
+        to = f['y'] + f['v']
+        landed = False
+        for r in range(max(0, row + 1), int(math.floor(to)) + 1):
+            if _snow_solid(st, r, f['x']):
+                if r >= 1:
+                    key = (r - 1) * st['w'] + f['x']
+                    st['caps'][key] = min(6, st['caps'].get(key, 0) + 1)
+                landed = True
+                break
+        if not landed:
+            f['y'] = to
+            keep.append(f)
+    st['flakes'] = keep
+    return st
+
+
+def snow_draw(st, color=False):
+    """The screen as lines of text."""
+    snow = [{} for _ in st['rows']]
+    for f in st['flakes']:
+        r = int(math.floor(f['y']))
+        if 0 <= r < st['h']:
+            snow[r][f['x']] = _SNOW_FLAKE[f['k']]
+    for k, n in st['caps'].items():
+        snow[k // st['w']][k % st['w']] = _SNOW_CAP[2 if n >= 6 else 1 if n >= 3 else 0]
+    lines = []
+    for r, row in enumerate(st['rows']):
+        s = ''
+        for c in range(st['w']):
+            ch = snow[r].get(c)
+            s += row[c] if not ch or row[c] != ' ' else ch if not color else '\x1b[2m·\x1b[22m' if ch == '·' else '\x1b[97m%s\x1b[39m' % ch
+        lines.append(s if color else s.rstrip(' '))
+    return lines
+
+
+def snow_run(cmd=None, seconds=0):
+    """Runs the command, or reads piped text, and lets it snow until a key is pressed. Gives back the command's exit code."""
+    out = sys.stdout
+    piped = not cmd and not sys.stdin.isatty()
+    if not out.isatty():   # nowhere to snow: pass the output through
+        if piped:
+            data = sys.stdin.buffer.read()
+            out.flush()
+            os.write(out.fileno(), data)
+            return 0
+        if not cmd:
+            return 0
+        try:
+            return subprocess.call(cmd)
+        except FileNotFoundError:
+            sys.stderr.write('cli-kit snow: command not found: %s\n' % cmd[0])
+            return 127
+    import select
+    color = not os.environ.get('NO_COLOR')
+
+    def size():
+        try:
+            z = os.get_terminal_size(out.fileno())
+            return z.columns, z.lines
+        except OSError:
+            return 80, 24
+
+    chunks, lock, state = [], threading.Lock(), {'ended': not cmd and not piped, 'dirty': False}
+    proc, code, failed, keys, saved = None, 0, '', None, None
+
+    def pump(fd, last):
+        while True:
+            try:
+                chunk = os.read(fd, 65536)
+            except OSError:
+                chunk = b''
+            if not chunk:
+                break
+            with lock:
+                chunks.append(chunk)
+                state['dirty'] = True
+        if last:
+            state['ended'] = True
+
+    if cmd:
+        try:
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, COLUMNS=str(size()[0])))
+        except FileNotFoundError:
+            sys.stderr.write('cli-kit snow: command not found: %s\n' % cmd[0])
+            return 127
+        threading.Thread(target=pump, args=(proc.stdout.fileno(), True), daemon=True).start()
+    elif piped:
+        threading.Thread(target=pump, args=(sys.stdin.fileno(), True), daemon=True).start()
+    try:
+        import termios, tty
+        keys = os.open('/dev/tty', os.O_RDONLY)
+        saved = termios.tcgetattr(keys)
+        tty.setcbreak(keys)
+    except Exception:
+        keys = None
+    lines, dims = [], size()
+    st = snow_start(lines, dims[0], dims[1], int(time.time() * 1000) % _SNOW_M or 1)
+    out.write('\x1b[?1049h\x1b[?25l\x1b[2J')
+    try:
+        while True:
+            if keys is not None:
+                if select.select([keys], [], [], _SNOW_TICK)[0]:
+                    os.read(keys, 64)
+                    break
+            else:
+                time.sleep(_SNOW_TICK)
+            if size() != dims:
+                dims = size()
+                st = snow_start(lines, dims[0], dims[1], st['seed'])
+                out.write('\x1b[2J')
+            with lock:
+                if state['dirty']:
+                    state['dirty'] = False
+                    lines = b''.join(chunks).decode('utf-8', 'replace').split('\n')
+                    if lines and lines[-1] == '':
+                        lines.pop()
+                    snow_text(st, lines)
+            snow_step(st)
+            out.write('\x1b[H' + '\r\n'.join(snow_draw(st, color)))
+            out.flush()
+            if seconds and st['tick'] * _SNOW_TICK >= seconds and state['ended']:
+                break
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if keys is not None:
+            termios.tcsetattr(keys, termios.TCSADRAIN, saved)
+            os.close(keys)
+        if proc and proc.poll() is None and not state['ended']:
+            proc.kill()
+        out.write('\x1b[?1049l\x1b[?25h')
+        out.flush()
+        with lock:
+            os.write(out.fileno(), b''.join(chunks))
+    if proc:
+        proc.wait()
+        code = proc.returncode if proc.returncode >= 0 else 128 - proc.returncode
+    return code
+
+
+def _snow(args):
+    seconds = 0
+    if args[:1] in (['--help'], ['-h']):
+        print("It's snowing in the terminal: snow falls around a command's output and settles on top of the letters.\n\n  cli-kit snow cal            run a command and let it snow on what it prints. Any key stops it\n  git log | cli-kit snow      or pipe text in. Ctrl-C stops it\n  cli-kit snow                only snow\n  cli-kit snow --seconds 10   stop by itself after ten seconds")
+        return 0
+    if args[:1] == ['--seconds']:
+        try:
+            seconds = max(0, float(args[1]))
+        except (IndexError, ValueError):
+            seconds = 0
+        args = args[2:]
+    if args[:1] == ['--']:
+        args = args[1:]
+    return snow_run(args or None, seconds)
+
+
+# ---- globe: a globe for network requests. It turns while the request is out, then stops on the city the reply came from ----
+# land, on a grid of 48 by 24 squares, 7.5 degrees each, from 180 west and 90 north: per row, the runs of squares that are land
+_GLOBE_LAND = [[], [[11, 13], [15, 21], [26, 26], [37, 37]], [[2, 5], [7, 13], [17, 21], [26, 27], [30, 47]], [[2, 10], [13, 15], [17, 18], [21, 21], [25, 47]], [[3, 3], [7, 11], [13, 15], [23, 23], [25, 42], [45, 45]], [[7, 15], [23, 43]], [[7, 14], [23, 29], [31, 42]], [[8, 13], [23, 40], [42, 42]], [[9, 10], [13, 13], [22, 40]], [[10, 12], [13, 14], [22, 31], [34, 35], [36, 38], [40, 40]], [[12, 12], [14, 15], [22, 30], [34, 34], [37, 38], [40, 40]], [[14, 17], [23, 30], [34, 34], [37, 39]], [[13, 19], [25, 29], [37, 40], [42, 43]], [[14, 19], [26, 29], [38, 39], [41, 43]], [[14, 18], [26, 30], [40, 43]], [[14, 17], [26, 28], [30, 30], [39, 44]], [[14, 16], [26, 27], [39, 40], [42, 44]], [[14, 15], [43, 43], [46, 47]], [[14, 15], [46, 46]], [[14, 14]], [[15, 16], [30, 43]], [[0, 47]], [[0, 47]], [[0, 47]]]
+_GLOBE_PLACES = 'IAD|Ashburn|USA|39|-77.5;EWR|Newark|USA|40.7|-74.2;JFK|New York|USA|40.6|-73.8;LGA|New York|USA|40.8|-73.9;BOS|Boston|USA|42.4|-71;PHL|Philadelphia|USA|39.9|-75.2;ATL|Atlanta|USA|33.6|-84.4;MIA|Miami|USA|25.8|-80.3;ORD|Chicago|USA|42|-87.9;MSP|Minneapolis|USA|44.9|-93.2;DEN|Denver|USA|39.9|-104.7;DFW|Dallas|USA|32.9|-97;IAH|Houston|USA|30|-95.3;PHX|Phoenix|USA|33.4|-112;LAX|Los Angeles|USA|33.9|-118.4;SJC|San Jose|USA|37.4|-121.9;SFO|San Francisco|USA|37.6|-122.4;SEA|Seattle|USA|47.4|-122.3;PDX|Portland|USA|45.6|-122.6;CLE|Cleveland|USA|41.4|-81.8;CMH|Columbus|USA|40|-82.9;SLC|Salt Lake City|USA|40.8|-112;LAS|Las Vegas|USA|36.1|-115.2;BNA|Nashville|USA|36.1|-86.7;DTW|Detroit|USA|42.2|-83.4;PIT|Pittsburgh|USA|40.5|-80.2;MCI|Kansas City|USA|39.3|-94.7;STL|St. Louis|USA|38.7|-90.4;CLT|Charlotte|USA|35.2|-80.9;TPA|Tampa|USA|28|-82.5;HNL|Honolulu|USA|21.3|-157.9;YYZ|Toronto|Canada|43.7|-79.6;YUL|Montreal|Canada|45.5|-73.7;YVR|Vancouver|Canada|49.2|-123.2;MEX|Mexico City|Mexico|19.4|-99.1;QRO|Querétaro|Mexico|20.6|-100.2;GRU|São Paulo|Brazil|-23.4|-46.5;GIG|Rio de Janeiro|Brazil|-22.8|-43.2;EZE|Buenos Aires|Argentina|-34.8|-58.5;SCL|Santiago|Chile|-33.4|-70.8;BOG|Bogotá|Colombia|4.7|-74.1;LIM|Lima|Peru|-12|-77.1;LHR|London|UK|51.5|-0.5;MAN|Manchester|UK|53.4|-2.3;DUB|Dublin|Ireland|53.4|-6.3;AMS|Amsterdam|Netherlands|52.3|4.8;FRA|Frankfurt|Germany|50|8.6;MUC|Munich|Germany|48.4|11.8;DUS|Düsseldorf|Germany|51.3|6.8;HAM|Hamburg|Germany|53.6|10;BER|Berlin|Germany|52.4|13.5;TXL|Berlin|Germany|52.6|13.3;CDG|Paris|France|49|2.5;MRS|Marseille|France|43.4|5.2;MAD|Madrid|Spain|40.5|-3.6;BCN|Barcelona|Spain|41.3|2.1;LIS|Lisbon|Portugal|38.8|-9.1;MXP|Milan|Italy|45.6|8.7;FCO|Rome|Italy|41.8|12.2;ZRH|Zurich|Switzerland|47.5|8.5;GVA|Geneva|Switzerland|46.2|6.1;VIE|Vienna|Austria|48.1|16.6;PRG|Prague|Czechia|50.1|14.3;WAW|Warsaw|Poland|52.2|21;BRU|Brussels|Belgium|50.9|4.5;CPH|Copenhagen|Denmark|55.6|12.6;ARN|Stockholm|Sweden|59.6|17.9;OSL|Oslo|Norway|60.2|11.1;HEL|Helsinki|Finland|60.3|24.9;ATH|Athens|Greece|37.9|23.9;IST|Istanbul|Türkiye|41.3|28.7;OTP|Bucharest|Romania|44.6|26.1;BUD|Budapest|Hungary|47.4|19.3;SOF|Sofia|Bulgaria|42.7|23.4;KBP|Kyiv|Ukraine|50.3|30.9;DXB|Dubai|UAE|25.3|55.4;TLV|Tel Aviv|Israel|32|34.9;DOH|Doha|Qatar|25.3|51.6;RUH|Riyadh|Saudi Arabia|25|46.7;BAH|Manama|Bahrain|26.3|50.6;JNB|Johannesburg|South Africa|-26.1|28.2;CPT|Cape Town|South Africa|-34|18.6;LOS|Lagos|Nigeria|6.6|3.3;NBO|Nairobi|Kenya|-1.3|36.9;CAI|Cairo|Egypt|30.1|31.4;BOM|Mumbai|India|19.1|72.9;DEL|Delhi|India|28.6|77.1;MAA|Chennai|India|13|80.2;BLR|Bengaluru|India|13.2|77.7;HYD|Hyderabad|India|17.2|78.4;SIN|Singapore|Singapore|1.4|104;KUL|Kuala Lumpur|Malaysia|2.7|101.7;BKK|Bangkok|Thailand|13.7|100.7;CGK|Jakarta|Indonesia|-6.1|106.7;MNL|Manila|Philippines|14.5|121;HKG|Hong Kong|China|22.3|113.9;TPE|Taipei|Taiwan|25.1|121.2;NRT|Tokyo|Japan|35.8|140.4;HND|Tokyo|Japan|35.5|139.8;KIX|Osaka|Japan|34.4|135.2;ICN|Seoul|South Korea|37.5|126.4;SGN|Ho Chi Minh City|Vietnam|10.8|106.7;HAN|Hanoi|Vietnam|21.2|105.8;SYD|Sydney|Australia|-33.9|151.2;MEL|Melbourne|Australia|-37.7|144.8;BNE|Brisbane|Australia|-27.4|153.1;PER|Perth|Australia|-31.9|116;AKL|Auckland|New Zealand|-37|174.8'
+_GLOBE_WHERE = {}
+for _p in _GLOBE_PLACES.split(';'):
+    _c = _p.split('|')
+    _GLOBE_WHERE[_c[0]] = {'code': _c[0], 'city': _c[1], 'country': _c[2], 'lat': float(_c[3]), 'lon': float(_c[4])}
+_GLOBE_STATUS = { 200: 'OK', 201: 'Created', 202: 'Accepted', 204: 'No Content', 301: 'Moved Permanently', 302: 'Found', 304: 'Not Modified', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 429: 'Too Many Requests', 500: 'Internal Server Error', 502: 'Bad Gateway', 503: 'Service Unavailable', 504: 'Gateway Timeout' }
+_GLOBE_RAD = math.pi / 180
+_GLOBE_BIT = [[1, 2, 4, 64], [8, 16, 32, 128]]
+_GLOBE_TICK = 0.08
+
+
+def _globe_land(lat, lon):
+    r = min(23, max(0, int(math.floor((90 - lat) / 7.5))))
+    c = int(math.floor((lon + 180) / 7.5)) % 48
+    return any(a <= c <= b for a, b in _GLOBE_LAND[r])
+
+
+def globe(lon=0, lat=0, size=16, mark=None, color=False):
+    """The globe as lines of braille dots, facing this longitude and latitude: size characters wide and half as many tall."""
+    W = max(4, size - size % 2)
+    H, D = W // 2, W * 2
+    R = D / 2
+    cells = [0] * (W * H)
+    sl, cl = math.sin(lat * _GLOBE_RAD), math.cos(lat * _GLOBE_RAD)
+    rim = (1 - 1.9 / R) * (1 - 1.9 / R)
+    for py in range(D):
+        for px in range(D):
+            x, y = (px + 0.5 - R) / R, (R - py - 0.5) / R
+            rr = x * x + y * y
+            if rr > 1:
+                continue
+            z = math.sqrt(1 - rr)
+            wy, wz = y * cl + z * sl, z * cl - y * sl
+            if rr > rim or _globe_land(math.asin(max(-1, min(1, wy))) / _GLOBE_RAD, lon + math.atan2(x, wz) / _GLOBE_RAD):
+                cells[(py >> 2) * W + (px >> 1)] |= _GLOBE_BIT[px & 1][py & 3]
+    at = -1
+    if mark:
+        p, d = mark['lat'] * _GLOBE_RAD, (mark['lon'] - lon) * _GLOBE_RAD
+        x, y0, z0 = math.cos(p) * math.sin(d), math.sin(p), math.cos(p) * math.cos(d)
+        y, z = y0 * cl - z0 * sl, y0 * sl + z0 * cl
+        if z > 0.05:
+            at = min(H - 1, max(0, int(math.floor((R - y * R) / 4)))) * W + min(W - 1, max(0, int(math.floor((x * R + R) / 2))))
+    dot = '\x1b[38;5;214m●\x1b[39m' if color else '●'
+    return [''.join(dot if r * W + c == at else chr(0x2800 + cells[r * W + c]) for c in range(W)) for r in range(H)]
+
+
+def globe_where(headers):
+    """Where the reply came from, read from its own headers: {'code', 'city', 'country', 'lat', 'lon', 'via'}, or None."""
+    h = dict((str(k).lower(), str(v)) for k, v in dict(headers or {}).items())
+    tries = [('x-vercel-id', r'^([a-z]{3})\d', 'Vercel'), ('fly-request-id', r'-([a-z]{3})$', 'Fly'), ('cf-ray', r'-([A-Z]{3})$', 'Cloudflare'), ('x-amz-cf-pop', r'^([A-Z]{3})', 'CloudFront'), ('x-served-by', r'-([A-Z]{3})$', 'Fastly')]
+    for name, pattern, via in tries:
+        if not h.get(name):
+            continue
+        m = re.search(pattern, h[name].split(',')[-1].strip())
+        w = m and _GLOBE_WHERE.get(m.group(1).upper())
+        if w:
+            return dict(w, via=via)
+    return None
+
+
+def _globe_took(s):
+    return '%dms' % max(1, int(math.floor(s * 1000 + 0.5))) if s < 0.9995 else _js_num_1(math.floor(s * 10 + 0.5) / 10) + 's'
+
+
+def _js_num_1(x):
+    return str(int(x)) if x == int(x) else str(x)
+
+
+def globe_done(status, seconds, color=True):
+    """The line it ends on: ✔ 200 OK in 300ms."""
+    ok = 200 <= status < 400
+    mark = '✔' if ok else '✘'
+    text = '%d%s in %s' % (status, ' ' + _GLOBE_STATUS[status] if status in _GLOBE_STATUS else '', _globe_took(seconds))
+    return '\x1b[%dm%s\x1b[0m %s' % (32 if ok else 31, mark, text) if color else mark + ' ' + text
+
+
+def globe_run(url, size=16):
+    """Asks the site with the globe turning. Gives back {'status', 'seconds', 'where'}."""
+    import urllib.request, urllib.error, urllib.parse, socket
+    if not re.match(r'^[a-z]+://', url, re.I):
+        url = 'https://' + url
+    host = urllib.parse.urlparse(url).netloc
+    if not host:
+        sys.stderr.write('cli-kit globe: not an address: %s\n' % url)
+        return {'status': 0, 'seconds': 0, 'where': None}
+    ui = sys.stdout
+    tty = ui.isatty()
+    color = tty and not os.environ.get('NO_COLOR')
+    H = size // 2
+    t0 = time.time()
+    r = {'status': 0, 'seconds': 0, 'where': None, 'failed': '', 'ready': False}
+    dim = (lambda s: '\x1b[2m%s\x1b[22m' % s) if color else (lambda s: s)
+
+    def ask():
+        try:
+            try:
+                res = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'cli-kit'}), timeout=15)
+            except urllib.error.HTTPError as e:
+                res = e
+            r['seconds'] = time.time() - t0
+            r['status'] = res.getcode()
+            r['where'] = globe_where(dict(res.headers.items()))
+            res.close()
+        except Exception as e:
+            r['seconds'] = time.time() - t0
+            reason = getattr(e, 'reason', e)
+            r['failed'] = 'no reply after 15s' if isinstance(reason, socket.timeout) else 'no such site: ' + host if isinstance(reason, socket.gaierror) else 'could not reach ' + host
+        r['ready'] = True
+
+    t = threading.Thread(target=ask, daemon=True)
+    t.start()
+    place = lambda: '%s, %s' % (r['where']['city'], r['where']['country'])
+    end = lambda c: (('\x1b[31m✘\x1b[0m ' if c else '✘ ') + r['failed']) if r['failed'] else globe_done(r['status'], r['seconds'], c)
+    if not tty:
+        t.join()
+        ui.write('GET ' + host + '\n' + (place() + '\n' if r['where'] else '') + end(False) + '\n')
+        return {'status': r['status'], 'seconds': r['seconds'], 'where': r['where']}
+    lon, lat, up, got, spin, move = -30.0, 15.0, 0, False, 0, None
+    ui.write('\x1b[?25l')
+    try:
+        while True:
+            where = r['where'] if got else None
+            text = [''] * H
+            m = H >> 1
+            text[m - 2] = dim('GET ') + host
+            text[m] = dim('connecting' + '.' * (1 + (spin >> 2) % 3)) if not got else ('\x1b[38;5;214m%s\x1b[39m' % place() if color else place()) if where else '' if r['failed'] else dim('the reply does not say where')
+            text[m + 1] = end(color) if got and not move else ''
+            g = globe(lon, lat, size, where if got and not move else None, color)
+            ui.write(('\x1b[%dA\r' % up if up else '') + ''.join(' ' + l + '   ' + text[i] + '\x1b[K\n' for i, l in enumerate(g)))
+            ui.flush()
+            up = H
+            if got and not move:
+                break
+            time.sleep(_GLOBE_TICK)
+            spin += 1
+            if r['ready'] and not got and spin >= 8:
+                got = True
+                if r['where']:
+                    to = r['where']['lon']
+                    while to > lon:
+                        to -= 360
+                    move = {'lon': lon, 'lat': lat, 'to': to, 'lat2': max(-50, min(50, r['where']['lat'])) * 0.7, 'n': 0}
+            if not got:
+                lon -= 6
+            elif move:
+                move['n'] += 1
+                p = move['n'] / 12
+                e = 1 - (1 - p) * (1 - p) * (1 - p)
+                lon = move['lon'] + (move['to'] - move['lon']) * e
+                lat = move['lat'] + (move['lat2'] - move['lat']) * e
+                if move['n'] >= 12:
+                    move = None
+    finally:
+        ui.write('\x1b[?25h')
+        ui.flush()
+    return {'status': r['status'], 'seconds': r['seconds'], 'where': r['where']}
+
+
+def _globe(args):
+    if args[:1] in (['--help'], ['-h']):
+        print("A globe for network requests: it turns while the request is out, then stops on the city the reply came from.\n\n  cli-kit globe example.com    ask a site: where the reply came from, the status, and how long it took\n  cli-kit globe                the same for the npm registry\n\nThe city is read from the reply's own headers. Nothing is sent anywhere else to look it up.")
+        return 0
+    r = globe_run(args[0] if args else 'registry.npmjs.org')
+    return 0 if 200 <= r['status'] < 400 else 1 if r['status'] else 2
 
 
 def _burn(args):
@@ -7731,6 +8126,10 @@ def main():
         return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
+    if args[:1] == ['globe']:
+        return _globe(args[1:])
+    if args[:1] == ['snow']:
+        return _snow(args[1:])
     if args[:1] == ['cursor']:
         return _cursor(args[1:])
     if args[:1] == ['trail']:

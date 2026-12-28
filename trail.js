@@ -49,15 +49,15 @@
     const s = seen.join(' · '); return s.length <= n ? s : s.slice(0, Math.max(0, n - 1)) + '…'; };
 
   function trail(stops, { selected = -1, home = '', color = true, width = 44, clock = clockOf, max = 9 } = {}) {
-    const tone = (t, c) => (color ? `\x1b[${c}m${t}\x1b[0m` : t), total = stops.reduce((a, s) => a + s.count, 0), W = Math.max(30, width);
+    const tone = (t, c) => (color ? `\x1b[${c}m${t}\x1b[0m` : t), total = stops.reduce((a, s) => a + s.count, 0), W = Math.max(30, width) - (color ? 2 : 0), pad = color ? ' ' : '';   // in color, one space each side, so the bar under the cursor has room
     const first = Math.max(0, Math.min(stops.length - max, selected < 0 ? stops.length - max : selected - (max >> 1))), shown = stops.slice(first, first + max);
-    const right = total + (total === 1 ? ' command' : ' commands'), lines = [tone('today', 2) + ' '.repeat(Math.max(1, W - 5 - right.length)) + tone(right, 2)];
-    if (first > 0) lines.push(tone(' '.repeat(7) + '┆  ' + first + ' earlier', 2));
+    const right = total + (total === 1 ? ' command' : ' commands'), lines = [pad + tone('today', 2) + ' '.repeat(Math.max(1, W - 5 - right.length)) + tone(right, 2)];
+    if (first > 0) lines.push(pad + tone(' '.repeat(7) + '┆  ' + first + ' earlier', 2));
     shown.forEach((s, k) => { const i = first + k, sel = i === selected, time = clock(s.t), n = String(s.count), name = fit(short(s.dir, home), W - 11 - n.length - 1);
       const row = ' '.repeat(5 - time.length) + time + '  ' + '●' + '  ' + name + ' '.repeat(Math.max(1, W - 10 - name.length - n.length)) + n;
-      lines.push(!color ? (sel ? '>' + row.slice(1) : row) : (sel ? '\x1b[7m' : '') + `\x1b[2m${row.slice(0, 7)}\x1b[22m` + (sel ? '\x1b[97m' : '\x1b[38;5;33m') + '●' + '\x1b[39m' + `  ${sel ? '\x1b[1m' : ''}${name}\x1b[22m` + ' '.repeat(Math.max(1, W - 10 - name.length - n.length)) + `\x1b[2m${n}\x1b[22m` + '\x1b[0m');
-      if (sel) lines.push(tone(' '.repeat(7), 2) + tone(i < stops.length - 1 ? '│' : ' ', '38;5;33') + tone('  ' + recent(s.cmds, W - 10), 2));
-      else if (k < shown.length - 1) lines.push(' '.repeat(7) + tone('│', '38;5;33')); });
+      lines.push(!color ? (sel ? '>' + row.slice(1) : row) : sel ? `\x1b[7m ${row.slice(0, 7)}●  \x1b[1m${name}\x1b[22m` + ' '.repeat(Math.max(1, W - 10 - name.length - n.length)) + n + ' \x1b[0m' : ` \x1b[2m${row.slice(0, 7)}\x1b[22m\x1b[38;5;33m●\x1b[39m  ${name}` + ' '.repeat(Math.max(1, W - 10 - name.length - n.length)) + `\x1b[2m${n}\x1b[22m\x1b[0m`);
+      if (sel) lines.push(pad + tone(' '.repeat(7), 2) + tone(i < stops.length - 1 ? '│' : ' ', '38;5;33') + tone('  ' + recent(s.cmds, W - 10), 2));
+      else if (k < shown.length - 1) lines.push(pad + ' '.repeat(7) + tone('│', '38;5;33')); });
     return lines;
   }
 
@@ -71,7 +71,7 @@
   function pick(stops, { out, input, home, color }) {
     return new Promise(done => {
       let sel = stops.length - 1, up = 0;
-      const draw = () => { const lines = trail(stops, { selected: sel, home, color, width: Math.min(44, (out.columns || 80) - 1) }).concat(color ? '\x1b[2m↑ ↓ pick a stop   enter go there   q close\x1b[0m' : '↑ ↓ pick a stop   enter go there   q close'); out.write((up ? `\x1b[${up}A\r` : '') + lines.map(l => l + '\x1b[K\n').join('') + '\x1b[J'); up = lines.length; };
+      const draw = () => { const lines = trail(stops, { selected: sel, home, color, width: Math.min(44, (out.columns || 80) - 1) }).concat(color ? '\x1b[2m ↑ ↓ pick   enter go there   q close\x1b[0m' : '↑ ↓ pick   enter go there   q close'); out.write((up ? `\x1b[${up}A\r` : '') + lines.map(l => l + '\x1b[K\n').join('') + '\x1b[J'); up = lines.length; };
       const close = dir => { input.off('data', onKey); input.setRawMode(false); input.pause(); out.write(`\x1b[${up}A\r\x1b[J\x1b[?25h`); done(dir); };
       const onKey = d => { const k = String(d); if (k === '\x03' || k === 'q' || k === '\x1b') return close(''); if (k === '\r' || k === '\n') return close(stops[sel].dir); if (k === '\x1b[A' || k === '\x1bOA' || k === 'k') sel = Math.max(0, sel - 1); else if (k === '\x1b[B' || k === '\x1bOB' || k === 'j') sel = Math.min(stops.length - 1, sel + 1); else return; draw(); };
       out.write('\x1b[?25l'); input.setRawMode(true); input.resume(); input.on('data', onKey); draw();

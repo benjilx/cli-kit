@@ -169,6 +169,28 @@ export function controlsFrame(t?: number, color?: boolean | 256): string[];
 /** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
 export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;
+/** A place a reply came from, read from its headers. */
+export interface GlobePlace { code: string; city: string; country: string; lat: number; lon: number; via?: string }
+/** The globe as lines of braille dots, facing this longitude and latitude: size characters wide and half as many tall. mark puts a dot on a place. */
+export function globe(lon?: number, lat?: number, opts?: { size?: number; mark?: { lat: number; lon: number } | null; color?: boolean }): string[];
+/** Where a reply came from, read from its own headers (Cloudflare, CloudFront, Fastly, Vercel, Fly), or null when it does not say. */
+export function globeWhere(headers: Record<string, string>): GlobePlace | null;
+/** The line the globe ends on: "✔ 200 OK in 300ms". */
+export function globeDone(status: number, seconds: number, opts?: { color?: boolean }): string;
+/** Asks a site with the globe turning, then stops on the city the reply came from. */
+export function globeRun(url: string, opts?: { ui?: NodeJS.WriteStream; size?: number }): Promise<{ status: number; seconds: number; where: GlobePlace | null }>;
+/** A screen of text with snow on it. Make one with snowStart, move it on a tenth of a second with snowStep, and print snowDraw. */
+export interface SnowState { w: number; h: number; rows: string[][]; flakes: { x: number; y: number; v: number; k: number }[]; caps: Record<number, number>; seed: number; tick: number }
+/** A screen of text, this wide and tall, with no snow yet. */
+export function snowStart(lines?: string[], width?: number, height?: number, seed?: number): SnowState;
+/** A tenth of a second later: new flakes, each one a little lower, some settled on top of the letters. */
+export function snowStep(state: SnowState): SnowState;
+/** Swaps the text under the snow, for output that is still arriving. */
+export function snowText(state: SnowState, lines: string[]): SnowState;
+/** The screen as lines of text. */
+export function snowDraw(state: SnowState, opts?: { color?: boolean }): string[];
+/** Runs a command, or reads piped text, and lets it snow on the output until a key is pressed. Gives back the command's exit code. */
+export function snowRun(cmd?: string[] | null, opts?: { seconds?: number; out?: NodeJS.WriteStream }): Promise<number>;
 /** The cursor as a loader: the one character to show, this many seconds after Enter. A block, shrinking to a dot, then a ring that turns. */
 export function cursor(seconds: number): string;
 /** The line the cursor lands on: "✔ done in 3s", or "✘ failed after 3s, exit 1". */

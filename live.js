@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// Six spinners that show what the job is doing. Each one reacts to something real instead of looping through frames:
+// Eight spinners that show what the job is doing. Each one reacts to something real instead of looping through frames:
 //   radar       a line sweeps round a small scope, and every find leaves a dot that fades away
 //   breath      one dot grows and shrinks at a calm breathing pace, for when all there is to do is wait
 //   morse       one light blinks the name of the current step in real Morse code
 //   orbit       a planet with one moon for every job running at once
 //   metronome   an arm that swings faster the busier the job is
-//   dice        a die tumbles while the job works, and lands on how many things it did
+//   dice        dice tumble while the job works, and land on how many things it did
+//   pulse       a heartbeat line that is flat while nothing answers, and beats each time something does
+//   lock        a combination lock: one dial per step, spinning until that step is done
 // Watch them:  node live.js          one of them:  node live.js radar
 // Use one:     const { liveSpin } = require('./live.js'); const s = liveSpin('radar', 'src/'); s.found(); s.stop('3 found');
 //
@@ -15,7 +17,9 @@
 //   morse       { text }          the words to send, such as the name of the step
 //   orbit       { jobs }          1 to 4. A number in between, such as 2.5, draws the moons part way through spreading out
 //   metronome   { rate, phase }   rate is 0 to 1, how busy. phase is where the arm is: keep it with beat(phase, rate, dt), so a change of rate never makes the arm jump
-//   dice        { value, done }   done is the time the job finished: the die slows for 0.6 seconds from then, and stops on value, 1 to 6
+//   dice        { value, done, count }   done is the time the job finished: the die slows for 0.6 seconds from then, and stops on value, 1 to 6. For several dice give count, and value as a list: they stop one after another
+//   pulse       { beats }         the times, in seconds, at which something answered
+//   lock        { steps, done, code }   steps is how many dials, done is how many have clicked into place, code is the digits they stop on
 //   every one   { color }         true for full color, 256 for older terminals, false for none
 // liveLines('radar', t, opts) is the radar two lines tall, with a rim. For the others it is the same one line.
 // morseUnits('build') is what the light does, one number per unit of time: 1 is on, 0 is off.
@@ -92,12 +96,23 @@
       for (let i = 0; i <= 26; i++) s.put(rnd(6.5 + 6.5 * tip * i / 26), rnd(3 - 3 * i / 26));
       return s.rows(() => c)[0]; },
     // the tumbles left before it stops shrink with the square of the time left, so it slows evenly to a stop
-    dice(t, o) { const value = clamp(Math.floor(given(o.value) ? o.value : 1), 1, 6); let face = tumble(1 + Math.floor(Math.max(0, t) / FLIP)), still = false;
-      if (given(o.done)) { const left = o.done + SLOW - t, k = left <= 0 ? 0 : left < SLOW ? left * left / (2 * SLOW * FLIP) : SLOW / (2 * FLIP) + (left - SLOW) / FLIP, j = Math.ceil(k - 1e-9);
-        face = (value - 1 + tumble(j)) % 6; still = j === 0; }
-      return [[FACES[face], still ? WHITE : [176, 176, 182], null]]; },
+    dice(t, o) { const vals = (Array.isArray(o.value) ? o.value : [given(o.value) ? o.value : 1]).map(v => clamp(Math.floor(v), 1, 6)), count = clamp(Math.floor(given(o.count) ? o.count : vals.length), 1, 6), cells = [];
+      for (let d = 0; d < count; d++) { const value = vals[d % vals.length]; let face = tumble(1 + Math.floor(Math.max(0, t) / FLIP) + 7 * d), still = false;
+        if (given(o.done)) { const left = o.done + .15 * d + SLOW - t, k = left <= 0 ? 0 : left < SLOW ? left * left / (2 * SLOW * FLIP) : SLOW / (2 * FLIP) + (left - SLOW) / FLIP, j = Math.ceil(k - 1e-9);
+          face = (value - 1 + tumble(j)) % 6; still = j === 0; }
+        if (d) cells.push([' ', null, null]); cells.push([FACES[face], still ? WHITE : [176, 176, 182], null]); }
+      return cells; },
+    // the line moves left twelve dots a second. Each answer is a small rise, a tall spike, and a dip, and the line is green for two seconds after one
+    pulse(t, o) { const s = sheet(7), beats = (o.beats || o.found || []).filter(b => b <= t), col = Array.from({ length: 14 }, () => [2, 2]); let age = 9;
+      for (const b of beats) { const x = rnd(13 - (t - b) * 12); age = Math.min(age, t - b); for (const [dx, y0, y1] of [[-1, 1, 2], [0, 0, 2], [1, 2, 3]]) if (x + dx >= 0 && x + dx < 14) col[x + dx] = [y0, y1]; }
+      for (let x = 0; x < 14; x++) for (let y = col[x][0]; y <= col[x][1]; y++) s.put(x, y);
+      const c = mixc([120, 124, 132], GREEN, clamp(1 - age / 2)); return s.rows(() => c)[0]; },
+    // a dial still spinning shows a new digit every 80 milliseconds, in grey. One that has clicked shows its digit in white, and all of them go green together at the end
+    lock(t, o) { const n = clamp(Math.floor(given(o.steps) ? o.steps : 3), 1, 6), done = clamp(Math.floor(given(o.done) ? o.done : 0), 0, n), code = [...String(given(o.code) ? o.code : '')].filter(ch => ch >= '0' && ch <= '9'), tick = Math.floor(Math.max(0, t) / .08), cells = [];
+      for (let i = 0; i < n; i++) { if (i) cells.push([' ', null, null]); cells.push(i < done ? [code[i] || String([4, 7, 2, 9, 1, 6][i]), done === n ? GREEN : WHITE, null] : [String((tick * 7 + i * 3 + 1) % 10), GREY, null]); }
+      return cells; },
   };
-  const LIVE = Object.keys(DRAW), VERB = { radar: 'Scanning', breath: 'Waiting', morse: 'Running', orbit: 'Running', metronome: 'Working', dice: 'Working' };
+  const LIVE = Object.keys(DRAW), VERB = { radar: 'Scanning', breath: 'Waiting', morse: 'Running', orbit: 'Running', metronome: 'Working', dice: 'Working', pulse: 'Waiting', lock: 'Running' };
   // the radar two lines tall: a rim, a hand from the middle, and each find at its own distance along the hand
   const scope = (t, o) => { const ang = s => TAU * turn(s / SWEEP), s = sheet(4, 2), a = ang(t);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const d = (2 * x - 7) * (2 * x - 7) + (2 * y - 7) * (2 * y - 7); if (d === 50 || d === 58) s.put(x, y, .25); }
@@ -163,6 +178,8 @@
     orbit: [4.8, '3 jobs finished', u => { const jobs = 1 + 2 * (io((u - .8) / .8) - io((u - 3.2) / .8)); return { jobs, detail: rnd(jobs) === 1 ? '1 job' : `${rnd(jobs)} jobs at once` }; }],
     metronome: [4.8, 'Load test passed', u => { const rate = .5 - .5 * Math.cos(TAU * u / 4.8); return { rate, verb: 'Sending', detail: `${rnd(40 + 560 * rate)} requests a second` }; }],
     dice: [4.8, '4 files formatted', (u, run) => ({ value: 1 + (3 + run * 5) % 6, done: u >= 2.6 ? 2.6 + run * 4.8 : undefined, verb: 'Formatting', detail: 'src/' })],
+    pulse: [4.8, 'Server is up', (u, run) => ({ beats: [...HITS.map(h => h + (run - 1) * 4.8), ...HITS.map(h => h + run * 4.8)].filter(f => f >= 0 && f <= u + run * 4.8), detail: 'for the server' })],
+    lock: [4.8, '3 steps done', u => { const done = u < 1.4 ? 0 : u < 2.8 ? 1 : u < 4.2 ? 2 : 3; return { steps: 3, done, detail: `step ${Math.min(3, done + 1)} of 3` }; }],
   };
   const feed = (name, T) => { const [secs, , at] = SHOW[name], run = Math.floor(T / secs); return at(T - run * secs, run); };
 
@@ -174,7 +191,7 @@
     const color = mode(); let i = 0, t0 = Date.now(), last = 0, phase = 0, id = null;
     return new Promise(done => {
       const end = () => { clearInterval(id); out.write('\x1b[?25h'); done(0); };
-      // all six: each one runs once and ends on its own line. One by name: it runs until ctrl-C
+      // all of them: each one runs once and ends on its own line. One by name: it runs until ctrl-C
       const show = () => { const n = names[i], T = (Date.now() - t0) / 1000;
         if (!pick && T >= SHOW[n][0]) { out.write(`\r\x1b[2K✔  ${SHOW[n][1]}\n`); i++; t0 = Date.now(); last = phase = 0; if (i === names.length) end(); return; }
         const o = feed(n, T); phase = beat(phase, o.rate || 0, T - last); last = T; out.write('\r\x1b[2K' + line(n, T, { ...o, phase }, color)); };

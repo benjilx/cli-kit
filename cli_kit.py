@@ -9981,7 +9981,7 @@ MORSE = {'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
          '.': '.-.-.-', ',': '--..--', '?': '..--..', '/': '-..-.', '-': '-....-', '=': '-...-', '+': '.-.-.', ':': '---...', '@': '.--.-.'}
 _LV_UNIT = .09
 _LV_FACES, _LV_FLIP, _LV_SLOW = '⚀⚁⚂⚃⚄⚅', .09, .6
-_LV_VERB = {'radar': 'Scanning', 'breath': 'Waiting', 'morse': 'Running', 'orbit': 'Running', 'metronome': 'Working', 'dice': 'Working'}
+_LV_VERB = {'radar': 'Scanning', 'breath': 'Waiting', 'morse': 'Running', 'orbit': 'Running', 'metronome': 'Working', 'dice': 'Working', 'pulse': 'Waiting', 'lock': 'Running'}
 _LV_DRAW = {}
 
 
@@ -10144,14 +10144,53 @@ def _lv_metronome(t, o):
 @_lv
 def _lv_dice(t, o):
     """The tumbles left before it stops shrink with the square of the time left, so it slows evenly to a stop."""
-    value = max(1, min(6, math.floor(1 if o.get('value') is None else o['value'])))
-    face, still = _lv_tumble(1 + math.floor(max(0, t) / _LV_FLIP)), False
-    if o.get('done') is not None:
-        left = o['done'] + _LV_SLOW - t
-        k = 0 if left <= 0 else left * left / (2 * _LV_SLOW * _LV_FLIP) if left < _LV_SLOW else _LV_SLOW / (2 * _LV_FLIP) + (left - _LV_SLOW) / _LV_FLIP
-        j = math.ceil(k - 1e-9)
-        face, still = (value - 1 + _lv_tumble(j)) % 6, j == 0
-    return [(_LV_FACES[face], _LV_WHITE if still else (176, 176, 182))]
+    v = o.get('value')
+    vals = [max(1, min(6, math.floor(x))) for x in (v if isinstance(v, (list, tuple)) else [1 if v is None else v])]
+    count, cells = max(1, min(6, math.floor(len(vals) if o.get('count') is None else o['count']))), []
+    for d in range(count):
+        value = vals[d % len(vals)]
+        face, still = _lv_tumble(1 + math.floor(max(0, t) / _LV_FLIP) + 7 * d), False
+        if o.get('done') is not None:
+            left = o['done'] + .15 * d + _LV_SLOW - t
+            k = 0 if left <= 0 else left * left / (2 * _LV_SLOW * _LV_FLIP) if left < _LV_SLOW else _LV_SLOW / (2 * _LV_FLIP) + (left - _LV_SLOW) / _LV_FLIP
+            j = math.ceil(k - 1e-9)
+            face, still = (value - 1 + _lv_tumble(j)) % 6, j == 0
+        if d:
+            cells.append((' ', None))
+        cells.append((_LV_FACES[face], _LV_WHITE if still else (176, 176, 182)))
+    return cells
+
+
+@_lv
+def _lv_pulse(t, o):
+    """The line moves left twelve dots a second. Each answer is a small rise, a tall spike, and a dip, and the line is green for two seconds after one."""
+    s, col, age = _LvSheet(7), [[2, 2] for _ in range(14)], 9
+    for b in (o.get('beats') or o.get('found') or ()):
+        if b > t:
+            continue
+        x, age = _lv_rnd(13 - (t - b) * 12), min(age, t - b)
+        for dx, y0, y1 in ((-1, 1, 2), (0, 0, 2), (1, 2, 3)):
+            if 0 <= x + dx < 14:
+                col[x + dx] = [y0, y1]
+    for x in range(14):
+        for y in range(col[x][0], col[x][1] + 1):
+            s.put(x, y)
+    c = _lv_mixc((120, 124, 132), _LV_GREEN, max(0, min(1, 1 - age / 2)))
+    return s.rows(lambda v, i: c)[0]
+
+
+@_lv
+def _lv_lock(t, o):
+    """A dial still spinning shows a new digit every 80 milliseconds, in grey. One that has clicked shows its digit in white, and all of them go green together at the end."""
+    n = max(1, min(6, math.floor(3 if o.get('steps') is None else o['steps'])))
+    done = max(0, min(n, math.floor(0 if o.get('done') is None else o['done'])))
+    code = [ch for ch in str('' if o.get('code') is None else o['code']) if '0' <= ch <= '9']
+    tick, cells = math.floor(max(0, t) / .08), []
+    for i in range(n):
+        if i:
+            cells.append((' ', None))
+        cells.append(((code[i] if i < len(code) else str((4, 7, 2, 9, 1, 6)[i])), _LV_GREEN if done == n else _LV_WHITE) if i < done else (str((tick * 7 + i * 3 + 1) % 10), _LV_GREY))
+    return cells
 
 
 LIVE = list(_LV_DRAW)
@@ -10193,17 +10232,18 @@ def _lv_need(name):
         raise ValueError('No live spinner called "{}". Try one of these: {}'.format(name, ', '.join(LIVE)))
 
 
-def live(name, t=None, found=None, text=None, jobs=None, rate=0, phase=None, value=None, done=None, color=True):
-    """One spinner that shows what the job is doing, as a line of text: radar, breath, morse, orbit, metronome, or dice.
+def live(name, t=None, found=None, text=None, jobs=None, rate=0, phase=None, value=None, done=None, color=True, count=None, beats=None, steps=None, code=None):
+    """One spinner that shows what the job is doing, as a line of text: radar, breath, morse, orbit, metronome, dice, pulse, or lock.
 
     t is seconds. Leave it out and it is the clock.
     radar: found is the times, in seconds, at which something was found. morse: text is the words to send, such as the name of the step.
     orbit: jobs is 1 to 4. A number in between, such as 2.5, draws the moons part way through spreading out.
     metronome: rate is 0 to 1, how busy. phase is where the arm is: keep it with beat(phase, rate, dt), so a change of rate never makes the arm jump.
-    dice: done is the time the job finished: the die slows for 0.6 seconds from then, and stops on value, 1 to 6.
+    dice: done is the time the job finished: the die slows for 0.6 seconds from then, and stops on value, 1 to 6. For several dice give count, and value as a list.
+    pulse: beats is the times at which something answered. lock: steps is how many dials, and for lock done is how many have clicked, code the digits they stop on.
     color is True for full color, 256 for older terminals, False for none."""
     _lv_need(name)
-    return _lv_paint(_LV_DRAW[name](time.time() % 3600 if t is None else t, dict(found=found, text=text, jobs=jobs, rate=rate, phase=phase, value=value, done=done)), color)
+    return _lv_paint(_LV_DRAW[name](time.time() % 3600 if t is None else t, dict(found=found, text=text, jobs=jobs, rate=rate, phase=phase, value=value, done=done, count=count, beats=beats, steps=steps, code=code)), color)
 
 
 def live_lines(name, t=None, color=True, **opts):
@@ -10322,6 +10362,8 @@ _LV_SHOW = {
     'orbit': (4.8, '3 jobs finished', _lv_show_orbit),
     'metronome': (4.8, 'Load test passed', _lv_show_metronome),
     'dice': (4.8, '4 files formatted', lambda u, run: dict(value=1 + (3 + run * 5) % 6, done=2.6 + run * 4.8 if u >= 2.6 else None, verb='Formatting', detail='src/')),
+    'pulse': (4.8, 'Server is up', lambda u, run: dict(beats=[f for f in [h + (run - 1) * 4.8 for h in _LV_HITS] + [h + run * 4.8 for h in _LV_HITS] if 0 <= f <= u + run * 4.8], detail='for the server')),
+    'lock': (4.8, '3 steps done', lambda u, run: dict(steps=3, done=0 if u < 1.4 else 1 if u < 2.8 else 2 if u < 4.2 else 3, detail='step {} of 3'.format(min(3, (0 if u < 1.4 else 1 if u < 2.8 else 2 if u < 4.2 else 3) + 1)))),
 }
 
 

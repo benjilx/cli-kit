@@ -18,7 +18,7 @@
 // cli-kit monitor [host]                 ping, but it's a heart monitor
 // cli-kit blood                          six loading states in blood red
 // cli-kit loaders                        eighteen loaders made of blocks, dots, lines, and color: shine, comet, liquid, dominoes, cells, roller, typewriter, tide, thread, and more
-// cli-kit live                           six spinners that show what the job is doing: radar, breath, morse, orbit, metronome, dice
+// cli-kit live                           eight spinners that show what the job is doing: radar, breath, morse, orbit, metronome, dice, pulse, lock
 // cli-kit push                           git push, but it's a rocket launch
 // cli-kit charts                         six live charts
 // seq 1 20 | cli-kit charts line          a chart of your own numbers: line, columns, candles, heat, bars, ring

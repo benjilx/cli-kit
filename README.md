@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a paper ball to shoot your files into the bin, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1022,6 +1022,25 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## Multiplayer terminal
+
+Someone on your Wi-Fi joins your command line. They get their own colored caret and a name tag, and can type and fix the line with you. Only you can run it.
+
+```bash
+cli-kit pair
+```
+
+<p align="center"><img src="previews/pair.gif" width="560" alt="A terminal where cli-kit pair is run. It prints invite copied and a join command, then Alex joined with a purple dot. Ben types npm run biuld. A purple tag reading Alex appears above the line, a purple caret moves into the typo and fixes it to build, and Ben presses Enter. The build runs and a new prompt appears."></p>
+
+- **`cli-kit pair` prints a join command and copies it.** Send it to the other person. They paste it into their own terminal, and their caret shows up in your line.
+- **Everyone types in the same line.** Each person has a color, and a name tag sits above their caret while they type. `--as Alex` sets the name.
+- **Only the host's Enter runs the line**, on the host's machine. A guest's keys can only edit the text, and the guest sees the output of what you run.
+- **It needs the same network and a code.** It only listens while it runs, a joiner needs the four-letter code, and five wrong codes close the invite. Nothing leaves your network and nothing is encrypted, so use it on a network you trust.
+
+Good to know: the command you run prints through a pipe, so some programs leave out their colors. `cd` works and is kept. Ctrl-C stops a running command, and Ctrl-D on an empty line ends the session. Node and Python can join each other.
+
+In code, the shared line is plain functions that only make text: `pairKey(state, id, key)` gives the line after one key from one person, and `pairView(state, me, { prompt, names })` gives the tag row, the line, and where your cursor goes. In Python they are `pair_key` and `pair_view`.
 
 ## Toss it in the bin
 

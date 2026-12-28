@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.47.0",
+  "version": "1.48.0",
   "private": true,
   "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more",
   "type": "commonjs",
@@ -54,6 +54,7 @@
     "globe.js",
     "sunset.js",
     "toss.js",
+    "pair.js",
     "trail.js",
     "heat.js",
     "heat.zsh",
@@ -114,6 +115,7 @@
     "./globe": "./globe.js",
     "./sunset": "./sunset.js",
     "./toss": "./toss.js",
+    "./pair": "./pair.js",
     "./trail": "./trail.js",
     "./heat": "./heat.js",
     "./typo": "./typo.js",

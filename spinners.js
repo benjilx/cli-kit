@@ -33,7 +33,7 @@ if (require.main === module) {
   const names = pick ? [pick] : all;
   const row = (n, ms) => { const s = spinners[n]; return frame(n, ms) + ' '.repeat(6 - s.frames[0].length) + s.verb.padEnd(18) + dim(n); };
   // everything in one column if it fits, otherwise twelve at a time
-  const page = ms => { if (names.length < (out.rows || 24) - 2) return names.map(n => row(n, ms)); const from = Math.floor(ms / 8000) % 2 * 12; return names.slice(from, from + 12).map(n => row(n, ms)); };
+  const page = ms => { if (names.length < (out.rows || 24) - 2) return names.map(n => row(n, ms)); const from = Math.floor(ms / 8000) % Math.ceil(names.length / 12) * 12; return names.slice(from, from + 12).map(n => row(n, ms)); };
   if (!out.isTTY) { console.log(names.map(n => row(n, 0)).join('\n')); process.exit(0); }
   const t0 = Date.now(); let up = 0;
   const show = () => { const lines = page(Date.now() - t0); out.write((up ? `\x1b[${up}A\r` : '\n') + lines.map(l => l + '\x1b[K\n').join('') + '\x1b[J'); up = lines.length; };

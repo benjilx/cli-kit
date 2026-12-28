@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, six spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1022,6 +1022,76 @@ with parallel_live() as bars:
 ```
 
 A bar that is done turns green and shows how long it took. One that fails turns red where it stopped. For the lines alone, `parallel({ tasks, seconds })` gives them back in Node, and `parallel(tasks, seconds)` in Python. To run commands from code, it is `await parallelRun(['npm test', 'npm run lint'])` in Node and `parallel_run(['pytest', 'ruff check .'])` in Python.
+
+## Six more loaders
+
+Dominoes, battery cells, a paint roller, a typewriter, a tide, and a thread.
+
+```bash
+cli-kit loaders
+```
+
+<p align="center"><img src="previews/loaders-new.gif" width="560" alt="Six loaders running together in one terminal window. A row of dominoes falls as 12 tests pass. Five battery cells charge one at a time. A paint roller sweeps back and forth and leaves a wider purple strip each pass. A typewriter carriage crosses and returns as Type check, Compile, Bundle, and Minify get check marks. Water rises in dots with the percent floating on top. An orange thread weaves through Run tests, Build, Tag, and Publish."></p>
+
+- **`dominoes`**: one per task. Each tips into the next. Pass `failed` and that one stays standing, in red, with the rest untouched.
+- **`cells`**: chunky cells that charge one at a time, with a flash as each tops off.
+- **`roller`**: a roller sweeps back and forth and each pass leaves the painted strip wider.
+- **`typewriter`**: the carriage crosses once per step, returns, and leaves a finished line above.
+- **`tide`**: water fills a block from the bottom, and the percent floats on the surface.
+- **`thread`**: one line weaves through each step's name as it finishes, and ties the whole list together at the end.
+
+```js
+const { loader, loaderLines } = require('cli-kit');
+loader('dominoes', 0.5, { tasks: 12 });                                   // one line
+loaderLines('thread', 0.5, { steps: ['Run tests', 'Build', 'Publish'] }); // a list of lines, always the same count
+```
+
+The first three are one line, through `loader`. The last three are a few lines tall, through `loaderLines`. In Python they are `loader` and `loader_lines`.
+
+## Six spinners that show what the job is doing
+
+Each one reacts to something real: what was found, how busy it is, how many jobs are running, or which step it's on.
+
+```bash
+cli-kit live
+```
+
+<p align="center"><img src="previews/live.gif" width="560" alt="Six spinners in one terminal window, each on its own job. A green radar sweeps and leaves a dot for each TODO it finds. A blue dot grows and shrinks like a breath while waiting for a server. A light blinks the step name in Morse code. Moons circle a planet, one per package being built. A metronome arm swings faster as requests per second rise. A die tumbles while files are formatted and lands on four. Each line ends in a green check mark."></p>
+
+- **`radar`**: a sweep that leaves a fading dot for each thing found. Call `found()` when your code finds one.
+- **`breath`**: one dot that grows and shrinks at a calm breath's pace.
+- **`morse`**: blinks the name of the current step in real Morse code.
+- **`orbit`**: one moon per job running at once.
+- **`metronome`**: swings faster the busier the job is.
+- **`dice`**: tumbles while it works and lands on the number of things done.
+
+```js
+const { liveSpin } = require('cli-kit');
+const radar = liveSpin('radar', 'src/');
+radar.found();                     // each time your code finds something
+radar.stop('7 TODOs in 4 files');
+```
+
+`live(name, t, options)` gives one frame as text, if you draw it yourself. In Python: `with live_spin('radar', 'src/') as s:`.
+
+## Four more controls, and two that got better
+
+A picker wheel, a switch, a search box that narrows as you type, and a dial. The stepper's digits now roll, and the range has an active knob that Tab switches.
+
+```bash
+cli-kit controls wheel
+```
+
+<p align="center"><img src="previews/controls-new.gif" width="560" alt="Six controls in one terminal window. A picker wheel scrolls through server regions with the middle row bright. A dial labeled Volume turns up to 80 and back to 60. A Wi-Fi switch flips on, off, and on. A stepper counts guests from 8 up to 11 and back to 9 with rolling digits. A price range moves one knob, then the other. A search box narrows a list of branches as fix/t is typed, until one is left."></p>
+
+- **`controls.wheel`**: a list that scrolls like a drum. The middle row is the pick, and the rows around it dim.
+- **`controls.toggle`**: a switch whose knob slides across with a small overshoot.
+- **`controls.search`**: rows that no longer match fade and close up, so the list never jumps.
+- **`controls.dial`**: a round knob with a tick for each step.
+- **`controls.stepper`** with `rows: 3`: digits that change roll like an odometer.
+- **`controls.range`** with `active`: one knob is the live one, and Tab switches it.
+
+`cli-kit controls wheel` (or `toggle`, `search`, `dial`, `stepper`, `range`) lets you try one with real keys. The controls still only draw. The motion lives in small functions that take a state and give back the next one, like `wheelStep(state, key, dt)`, so you can test it without a terminal.
 
 ## Multiplayer terminal
 

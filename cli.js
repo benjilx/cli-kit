@@ -9,14 +9,16 @@
 // cli-kit bar hearts 40                   one bar at 40%, for shell scripts
 // cli-kit breakout npm test             play breakout while it runs: every test file it names is a brick, and the arrow keys move the paddle
 // cli-kit snake npm install             play snake while it runs: every package it installs is food, and the arrow keys steer
-// cli-kit controls                       six controls drawn as text: color slider, range, button, stepper, chips, dropdown
+// cli-kit controls                       ten controls drawn as text: color slider, range, button, stepper, chips, dropdown, picker wheel, switch, search, dial
+// cli-kit controls wheel                 try one with real keys: wheel, toggle, search, dial, stepper, or range
 // cli-kit subway                         the git history of this project as a subway map
 // cli-kit print                          twelve ways to print one line
 // cli-kit print decode "shipping it"      one of them, with your own words
 // cli-kit waves                          a download that fills the window with water
 // cli-kit monitor [host]                 ping, but it's a heart monitor
 // cli-kit blood                          six loading states in blood red
-// cli-kit loaders                        twelve loaders made of blocks, dots, lines, and color: shine, comet, liquid, sand, wave, ring, aurora, helix, and more
+// cli-kit loaders                        eighteen loaders made of blocks, dots, lines, and color: shine, comet, liquid, dominoes, cells, roller, typewriter, tide, thread, and more
+// cli-kit live                           six spinners that show what the job is doing: radar, breath, morse, orbit, metronome, dice
 // cli-kit push                           git push, but it's a rocket launch
 // cli-kit charts                         six live charts
 // seq 1 20 | cli-kit charts line          a chart of your own numbers: line, columns, candles, heat, bars, ring
@@ -77,7 +79,8 @@ if (name === 'breakout') return void require('./breakout.js').main(process.argv.
 if (name === 'snake') return void require('./snake.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'controls') return void require('./controls.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'loaders') return void require('./loaders.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
-if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+if (name === 'live') return void require('./live.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'toss') return void require('./toss.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'sunset') return void require('./sunset.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'globe') return void require('./globe.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

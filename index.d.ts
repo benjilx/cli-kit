@@ -150,8 +150,16 @@ export function breakoutStep(state: BreakoutState, move?: number): number;
 export function breakout(state: BreakoutState, opts?: { label?: string; right?: string; hint?: string; color?: boolean }): string[];
 /** Runs a command with breakout on the screen until it ends. Every test file the command names is a brick, and the arrow keys move the paddle. auto makes the paddle play itself. */
 export function breakoutRun(cmd: string | string[], opts?: { out?: NodeJS.WriteStream; show?: NodeJS.WriteStream; input?: NodeJS.ReadStream; auto?: boolean }): Promise<{ code: number; seconds: number; output: string; broke: number; seen: number }>;
-/** Six controls drawn as text. Each takes what it should show and gives back text; your code decides what the keys do. color is true for full color, 256 for older terminals, false for none. */
+/** Ten controls drawn as text. Each takes what it should show and gives back text; your code decides what the keys do. color is true for full color, 256 for older terminals, false for none. */
 export const controls: {
+  /** A picker wheel as lines. pos may sit between two items (2.4), so it can be animated. */
+  wheel(options: string[], pos?: number, opts?: { rows?: number; width?: number; wrap?: boolean; color?: boolean | 256 }): string[];
+  /** A switch as one line. k is where the knob is, 0 to 1. */
+  toggle(on: boolean, opts?: { label?: string; k?: number; color?: boolean | 256 }): string;
+  /** A search box and its list as lines. fade says how far each row that no longer matches has faded, 0 to 1. */
+  search(query: string, items: string[], opts?: { fade?: Record<string, number>; rows?: number; width?: number; caret?: boolean; mark?: string; color?: boolean | 256 }): string[];
+  /** A round knob as lines, with a tick for each step. value may be a fraction. */
+  dial(value: number, opts?: { min?: number; max?: number; step?: number; label?: string; color?: boolean | 256 }): string[];
   /** A rainbow strip, a knob, a swatch, and the hex code. v is 0 to 1. */
   color(v?: number, options?: { width?: number; color?: boolean | 256 }): string;
   /** Two knobs, and the part between them lit. */
@@ -166,8 +174,32 @@ export const controls: {
 };
 /** All six controls at one moment of the 8-second sample loop, as lines of text. */
 export function controlsFrame(t?: number, color?: boolean | 256): string[];
-/** Twelve loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
-export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
+/** The moving parts of the controls, as plain functions: give the state and a key or a slice of time, get the next state. */
+export function wheelStep(state: { pos: number; to: number; v: number; n?: number; wrap?: boolean }, key?: string | null, dt?: number): { pos: number; to: number; v: number };
+export function toggleStep(state: { on: boolean; k: number; v: number }, dt?: number): { on: boolean; k: number; v: number };
+export function searchKey(state: { query: string; items: string[]; fade: Record<string, number> }, key: string): { query: string; items: string[]; fade: Record<string, number> };
+export function searchStep(state: { query: string; items: string[]; fade: Record<string, number> }, dt?: number): { query: string; items: string[]; fade: Record<string, number> };
+export function dialStep(state: Record<string, number>, key?: string | null, dt?: number): Record<string, number>;
+export function stepperStep(state: Record<string, number>, key?: string | null, dt?: number): Record<string, number>;
+export function rangeKey(state: { lo: number; hi: number; active: 'lo' | 'hi'; min?: number; max?: number; step?: number }, key: string): { lo: number; hi: number; active: 'lo' | 'hi' };
+export function rangeStep(state: Record<string, unknown>, dt?: number): Record<string, unknown>;
+/** Eighteen loaders built from blocks, dots, lines, and color. One line of text. t is seconds, for the parts that move by themselves; h is 0 to 1, how long it has been finished; text is the words for comet, shimmer, dots, and ring. */
+export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer' | 'dominoes' | 'cells' | 'roller', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; tasks?: number; failed?: number; cells?: number; color?: boolean | 256 }): string;
+/** The tall loaders, as lines: typewriter and thread take steps (a list of names), tide takes rows. The number of lines stays the same from start to finish. */
+export function loaderLines(name: 'typewriter' | 'tide' | 'thread', progress?: number, options?: { steps?: string[]; width?: number; rows?: number; t?: number; color?: boolean | 256 }): string[];
+export const LINE_LOADERS: Record<string, unknown>;
+/** Six spinners that show what the job is doing. One line of text for time t, in seconds. radar takes found (the times it found something), morse takes text, orbit takes jobs, metronome takes rate (0 to 1) or phase, dice takes value and done. */
+export function live(name: 'radar' | 'breath' | 'morse' | 'orbit' | 'metronome' | 'dice', t?: number, options?: { found?: number[]; text?: string; jobs?: number; rate?: number; phase?: number; value?: number; done?: number; color?: boolean | 256 }): string;
+/** The same, as lines: the radar is two rows tall here. */
+export function liveLines(name: string, t?: number, options?: Record<string, unknown>): string[];
+/** Starts one on the terminal. set() feeds it while it runs, found() marks a find on the radar, stop() ends it with a last line. */
+export function liveSpin(name: string, detail?: string, options?: Record<string, unknown>): { set(options: Record<string, unknown>): void; found(): void; stop(said?: string, mark?: string): void };
+/** The on and off units of a text in Morse code. */
+export function morseUnits(text: string): number[];
+/** Moves the metronome's phase on by dt seconds at a rate, so its speed can change without a jump. */
+export function beat(phase: number, rate: number, dt: number): number;
+export const LIVE: string[];
+export const MORSE: Record<string, string>;
 export const LOADERS: Record<string, unknown>;
 /** Sunrise and sunset for a date and a place, in minutes after midnight UTC. */
 export function sunTimes(year: number, month: number, day: number, lat: number, lon: number): { rise: number; set: number };

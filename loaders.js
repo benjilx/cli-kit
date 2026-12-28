@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// Twelve loaders built from blocks, dots, lines, and color instead of letters:
-// shine, comet, shimmer, liquid, sand, scanner, wave, dots, ring, aurora, helix, equalizer.
+// Eighteen loaders built from blocks, dots, lines, and color instead of letters.
+// Fifteen are one line: shine, comet, shimmer, liquid, sand, scanner, wave, dots, ring, aurora, helix, equalizer, dominoes, cells, roller.
+// Three are a few lines tall: typewriter, tide, thread.
 // Watch them:  node loaders.js          one of them:  node loaders.js liquid
 // Use one:     const { loader } = require('./loaders.js'); process.stdout.write('\r' + loader('shine', done / total));
 //
@@ -10,6 +11,11 @@
 //   h      0 to 1, how long it has been finished, for the ones that settle at the end
 //   text   the words for comet, shimmer, dots, and ring
 //   color  true for full color, 256 for older terminals, false for none
+//   tasks  how many dominoes stand in the row (12), and failed, the number of the task that failed, counting from 0
+//   cells  how many battery cells (5)
+// loaderLines(name, progress, { width, rows, steps, t, color }) gives the tall ones as a list of lines. The list is always the same length.
+//   steps  the names of the steps, for typewriter and thread
+//   rows   how many lines of water, for tide
 // Blocks move in eighths of a character, and dots sit where braille dots sit, so everything here is plain text.
 (function () {
   'use strict';
@@ -26,6 +32,9 @@
     return cells; };
 
   const SHINE = [[10, 132, 255], [191, 90, 242], [255, 55, 95]];
+  // a domino standing, two shapes on the way over, nearly down, and lying flat: each is two characters
+  const TILT = ['▌ ', '▞ ', '▄▀', '▂▄', '▂▂'], STAND = [170, 170, 172], CHARGE = [126, 226, 156], PAINT = [94, 92, 230];
+  const INK = [174, 174, 178], BACK = 1 / 12, SEA = [10, 132, 255], DEEP = [0, 84, 204], SURF = [140, 200, 255], THREAD = [255, 159, 10], STEPS = ['Fetch packages', 'Compile', 'Bundle', 'Upload'];
   // the comet's path: the twelve dots round the edge of two braille characters, clockwise from the top left
   const RING = [[0, 0], [1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [0, 3], [0, 2], [0, 1]];
   const LOADERS = {
@@ -74,6 +83,49 @@
       for (let k = 0; k < n; k++) { const q = clamp(p * n - k), b = Math.abs(Math.sin(t * (3.1 + (k * 7 % 5) * .45) + k * 1.9)) * (.55 + .45 * Math.sin(t * 1.3 + k)), lvl = q >= 1 ? 3 : clamp(rnd(1 + 7 * b), 1, 8);
         cells.push(['▁▂▃▄▅▆▇█'[lvl - 1], q >= 1 ? GREEN : [200, 200, 202], null], [' ', null, null]); }
       return pad(cells, w); },
+    // one domino per task: each tips into the next and ends lying down. One takes 1.6 tasks to fall, so the next is hit while it is still on its way.
+    // A task that failed stays standing, in red with a cross beside it, and the ones after it are never touched.
+    dominoes(p, w, t, h, text, o) { const n = clamp(Math.floor(o.tasks), 1, w >> 1), bad = Number.isInteger(o.failed) && o.failed >= 0 && o.failed < n, m = bad ? o.failed : n;
+      const u = m ? Math.min(1, p * n / m) * (m + .6) : 0, lean = k => { const q = (u - k) / 1.6 + 1e-9; return q >= 1 ? 4 : q >= .68 ? 3 : q >= .38 ? 2 : q >= .1 ? 1 : 0; }, cells = [];
+      for (let k = 0; k < n; k++) { const s = k < m ? lean(k) : 0, hit = bad && k === m && (!m || lean(m - 1) >= 2), c = hit ? RED : s === 4 ? GREEN : s ? WHITE : STAND;
+        cells.push([TILT[s][0], c, null], [hit ? '×' : TILT[s][1], c, null]); }
+      return pad(cells, w); },
+    // battery cells that charge one at a time: a light crosses the one that has just filled, and the last one glows when all are full
+    cells(p, w, t, h, text, o) { const n = clamp(Math.floor(o.cells), 1, w >> 1), cw = Math.max(1, Math.floor((w - n) / n)), v = p * n, out = [];
+      for (let k = 0; k < n; k++) { const q = clamp(v - k), flash = clamp(1 - (v - k - 1) / .2), g = -1 + ((t / .25) % 1) * (cw + 2), glow = mixc(GREEN, WHITE, .4 * (.5 + .5 * Math.sin(t * 5)) * (1 - io(h)));
+        out.push(...(q < 1 ? fill(cw, q * cw, () => CHARGE, [206, 246, 218]) : fill(cw, cw, k === n - 1 ? () => glow : i => mixc(GREEN, WHITE, flash * (.3 + .5 * Math.exp(-((i + .5 - g) ** 2) / 1.5))))), k < n - 1 ? [' ', null, null] : ['▍', p >= 1 ? GREEN : GREY, null]); }
+      return pad(out, w); },
+    // a paint roller goes back and forth over what is painted, the paint behind it is still wet, and it parks at the far end
+    roller(p, w, t) { const full = Math.floor(p * w + 1e-9), cells = fill(w, p * w, () => PAINT, [170, 168, 255]), ph = (t / 1.4) % 1, dir = ph < .5 ? 1 : -1, park = io((p - .9) / .1);
+      const x = rnd(Math.min(w - 2, full) * mix(io(ph < .5 ? ph * 2 : 2 - ph * 2), 1, park));
+      for (let d = 1; d <= 3; d++) { const i = dir > 0 ? x - d : x + 1 + d; if (i >= 0 && i < full) cells[i] = ['█', mixc(PAINT, WHITE, .36 * (1 - park) * (4 - d) / 3), TRACK]; }
+      for (let j = 0; j < 2; j++) cells[x + j] = ['▐▌'[j], WHITE, x + j < full ? PAINT : TRACK];
+      return cells; },
+  };
+
+  // the tall ones: each gives a list of rows of cells, and the list is the same length from start to finish
+  const LINES = {
+    // a typewriter: the carriage types a line for the step, a tick and the step's name take its place, and the carriage goes back to the left one line down.
+    // Going back takes the first twelfth of the next step.
+    typewriter(p, o) { const w = Math.max(8, Math.floor(o.width)), n = o.steps.length, v = p * n, k = Math.min(n, Math.floor(v + 1e-9)), q = clamp(v - k), back = k > 0 && q < BACK;
+      const x = back ? rnd((w - 2) * (1 - io(q / BACK))) : Math.min(w - 2, Math.floor((k ? (q - BACK) / (1 - BACK) : q) * (w - 1) + 1e-9));
+      return o.steps.map((s, i) => (i < k ? pad([['✔', GREEN, null], [' ', null, null], ...words(s, null)], w) : i > k ? pad([], w)
+        : Array.from({ length: w }, (_, c) => (c === x || c === x + 1 ? ['█', WHITE, TRACK] : !back && c < x ? ['▄', INK, TRACK] : [' ', null, TRACK])))); },
+    // water rises in dots with a wave on top, and the percent floats on it like a buoy
+    tide(p, o) { const w = Math.max(6, Math.floor(o.width)), R = Math.max(1, Math.floor(o.rows)), H = R * 4, level = p * H, amp = Math.min(1, level, H - level);
+      const top = Array.from({ length: w * 2 }, (_, x) => clamp(rnd(level + amp * Math.sin(x * .33 - o.t * 2.6)), 0, H));
+      const label = ' ' + (Math.floor(p * 100 + 1e-9) + '%').padStart(4) + ' ', from = (w - 6) >> 1, float = R - 1 - Math.min(R - 1, Math.floor(Math.max(0, level - 1e-9) / 4));
+      return Array.from({ length: R }, (_, r) => Array.from({ length: w }, (_, c) => { if (r === float && c >= from && c < from + 6) return [label[c - from], null, null];
+        const base = (R - 1 - r) * 4; let bits = 0; for (let s = 0; s < 2; s++) for (let y = 0; y < 4; y++) if (base + 3 - y < top[c * 2 + s]) bits |= BIT[s][y];
+        return !bits ? [' ', null, null] : [braille(bits), Math.max(top[c * 2], top[c * 2 + 1]) <= base + 4 ? SURF : mixc(DEEP, SEA, R > 1 ? (R - 1 - r) / (R - 1) : 1), null]; })); },
+    // one thread ties the list: it runs through each finished step, turns at the end of the line, and comes back through the next
+    thread(p, o) { const names = o.steps.map(s => [...s].slice(0, 36)), n = names.length, w = Math.max(...names.map(s => s.length)) + 7, v = p * n, k = Math.min(n, Math.floor(v + 1e-9)), f = Math.floor(clamp(v - k) * w + 1e-9);
+      const tip = mixc(THREAD, WHITE, .5 + .5 * Math.sin(o.t * 6));
+      return names.map((s, i) => { const right = i % 2 === 0, last = i === n - 1;
+        return Array.from({ length: w }, (_, c) => { const j = right ? c : w - 1 - c, end = c === 0 || c === w - 1, g = !end ? '─' : right ? (c ? (last ? '╴' : '╮') : i ? '╰' : '╶') : c ? '╯' : last ? '╶' : '╭';
+          if (c >= 3 && c < 3 + s.length) return [s[c - 3], i < k || (i === k && j <= f) ? null : i === k ? [160, 160, 162] : GREY, null];
+          if (c === 2 || c === 3 + s.length || i > k || (i === k && j > f)) return [' ', null, null];
+          return i === k && j === f ? [end ? g : right ? '╼' : '╾', tip, null] : [g, THREAD, null]; }); }); },
   };
 
   const c256 = c => 16 + 36 * Math.floor((c[0] * 5 + 127) / 255) + 6 * Math.floor((c[1] * 5 + 127) / 255) + Math.floor((c[2] * 5 + 127) / 255);
@@ -89,28 +141,39 @@
   const mode = () => (process.env.NO_COLOR ? false : /truecolor|24bit/i.test(process.env.COLORTERM || '') ? true : 256);
 
   // one loader as a line of text, ready to print
-  function loader(name, progress = 0, { width = 26, t, h = 0, text = '', color = true } = {}) {
+  function loader(name, progress = 0, { width = 26, t, h = 0, text = '', color = true, tasks = 12, failed = null, cells = 5 } = {}) {
     if (!LOADERS[name]) throw new Error(`No loader called "${name}". Try one of these: ${Object.keys(LOADERS).join(', ')}`);
-    return paint(LOADERS[name](clamp(progress), Math.max(4, Math.floor(width)), t === undefined ? Date.now() / 1000 % 3600 : t, clamp(h), text), color);
+    return paint(LOADERS[name](clamp(progress), Math.max(4, Math.floor(width)), t === undefined ? Date.now() / 1000 % 3600 : t, clamp(h), text, { tasks, failed, cells }), color);
+  }
+
+  // one of the tall loaders as a list of lines, ready to print one under the other
+  function loaderLines(name, progress = 0, { width = 30, rows = 5, steps, t, color = true } = {}) {
+    if (!LINES[name]) throw new Error(`No tall loader called "${name}". Try one of these: ${Object.keys(LINES).join(', ')}`);
+    return LINES[name](clamp(progress), { width, rows, steps: steps && steps.length ? steps.map(String) : STEPS, t: t === undefined ? Date.now() / 1000 % 3600 : t }).map(cells => paint(cells, color));
   }
 
   // the timing used in the video: seconds for one run, and how far along it is at the start
-  const RUN = { shine: [6, .10], comet: [12, .45], shimmer: [4, .70], liquid: [6, .55], sand: [12, .20], scanner: [6, .85], wave: [6, .10], dots: [4, .70], ring: [6, .50], aurora: [12, .20], helix: [6, .85], equalizer: [12, .45] };
+  const RUN = { shine: [6, .10], comet: [12, .45], shimmer: [4, .70], liquid: [6, .55], sand: [12, .20], scanner: [6, .85], wave: [6, .10], dots: [4, .70], ring: [6, .50], aurora: [12, .20], helix: [6, .85], equalizer: [12, .45],
+    dominoes: [6, .30], cells: [6, .60], roller: [12, .05], typewriter: [12, .30], tide: [12, .55], thread: [12, .15] };
   const at = (name, t) => { const [secs, off] = RUN[name], u = (t / secs + off) % 1; return { p: Math.min(1, u / .86), h: Math.max(0, (u - .86) / .14), tl: u * secs }; };
-  const row = (n, t, color) => { const { p, h, tl } = at(n, t); return `${n.padEnd(10)}${loader(n, p, { t: tl, h, color })}  ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`; };
+  // a loader with its name in front: one line with the percent after it, or a few lines for the tall ones
+  const row = (n, t, color) => { const { p, h, tl } = at(n, t);
+    return LINES[n] ? loaderLines(n, p, { t: tl, color }).map((l, i) => (i ? ' '.repeat(12) : n.padEnd(12)) + l) : [`${n.padEnd(12)}${loader(n, p, { t: tl, h, color })}  ${(Math.floor(p * 100 + 1e-9) + '%').padStart(4)}`]; };
 
   async function main(args) {
     args = args || [];
-    const pick = args.find(a => a[0] !== '-'), out = process.stdout, names = pick ? [pick] : Object.keys(LOADERS);
-    if (pick && !LOADERS[pick]) { console.log(`No loader called "${pick}". Try one of these: ${Object.keys(LOADERS).join(', ')}`); return 1; }
-    if (!out.isTTY) { console.log(names.map(n => row(n, 3, false)).join('\n')); return 0; }
+    const pick = args.find(a => a[0] !== '-'), out = process.stdout, all = Object.keys(RUN), tall = n => row(n, 0, false).length, room = out.rows || 24;
+    if (pick && !RUN[pick]) { console.log(`No loader called "${pick}". Try one of these: ${all.join(', ')}`); return 1; }
+    if (!out.isTTY) { console.log((pick ? [pick] : all).flatMap(n => row(n, 3, false)).join('\n')); return 0; }
+    // the tall ones join the page only when the window has room for them: a page longer than the window cannot be drawn over
+    const names = pick ? [pick] : all.reduce((s, n) => s + tall(n), 0) < room ? all : Object.keys(LOADERS), high = names.reduce((s, n) => s + tall(n), 0);
     const color = mode(), t0 = Date.now(); let up = 0;
-    const show = () => { const t = (Date.now() - t0) / 1000, lines = [], roomy = (out.rows || 24) > names.length * 2; names.forEach((n, i) => { if (i && roomy) lines.push(''); lines.push(row(n, t, color)); });
+    const show = () => { const t = (Date.now() - t0) / 1000, lines = [], roomy = room > high + names.length; names.forEach((n, i) => { if (i && roomy) lines.push(''); lines.push(...row(n, t, color)); });
       out.write((up ? `\x1b[${up}A\r` : '\n') + lines.map(l => l + '\x1b[K\n').join('') + '\x1b[J'); up = lines.length; };
     out.write('\x1b[?25l'); show(); const id = setInterval(show, 1000 / 30);
     return new Promise(done => { const stop = () => { clearInterval(id); show(); out.write('\x1b[?25h'); done(0); }; process.on('SIGINT', stop); process.on('SIGTERM', stop); });
   }
 
-  module.exports = { LOADERS, loader, loaderAt: at, main };
+  module.exports = { LOADERS, LINE_LOADERS: LINES, loader, loaderLines, loaderAt: at, main };
   if (require.main === module) main(process.argv.slice(2)).then(code => process.exit(code || 0));
 })();

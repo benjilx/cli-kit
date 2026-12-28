@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -4624,15 +4624,17 @@ def _burn_fuse(rows, name, out):
 
 
 # ---------------------------------------------------------------------------
-# cli-kit loaders: twelve loaders built from blocks, dots, lines, and color instead of letters.
-# loader(name, progress, width, t, h, text, color) gives one line of text. The same as loaders.js.
+# cli-kit loaders: eighteen loaders built from blocks, dots, lines, and color instead of letters.
+# loader(name, progress, width, t, h, text, color) gives one line of text. loader_lines(name, progress, width, rows, steps, t, color)
+# gives the tall ones as a list of lines. The same as loaders.js.
 _LD_EIGHT, _LD_TRACK, _LD_WHITE, _LD_GREY, _LD_RED = ' ▏▎▍▌▋▊▉█', (58, 58, 60), (255, 255, 255), (110, 110, 112), (255, 69, 58)
 _LD_GREEN = (48, 209, 88)
 _LD_BIT = ((1, 2, 4, 64), (8, 16, 32, 128))
 _LD_SHINE = ((10, 132, 255), (191, 90, 242), (255, 55, 95))
 _LD_RING = ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1))
 _LD_RUN = {'shine': (6, .10), 'comet': (12, .45), 'shimmer': (4, .70), 'liquid': (6, .55), 'sand': (12, .20), 'scanner': (6, .85),
-           'wave': (6, .10), 'dots': (4, .70), 'ring': (6, .50), 'aurora': (12, .20), 'helix': (6, .85), 'equalizer': (12, .45)}
+           'wave': (6, .10), 'dots': (4, .70), 'ring': (6, .50), 'aurora': (12, .20), 'helix': (6, .85), 'equalizer': (12, .45),
+           'dominoes': (6, .30), 'cells': (6, .60), 'roller': (12, .05), 'typewriter': (12, .30), 'tide': (12, .55), 'thread': (12, .15)}
 LOADERS = {}
 
 
@@ -4837,33 +4839,207 @@ def _ld_paint(cells, color):
     return out + ('\x1b[39m' if f else '') + ('\x1b[49m' if b else '')
 
 
-def loader(name, progress=0, width=26, t=None, h=0, text='', color=True):
-    """One loader as a line of text: shine, comet, shimmer, liquid, sand, scanner, wave, dots, ring, aurora, helix, or equalizer.
+def loader(name, progress=0, width=26, t=None, h=0, text='', color=True, tasks=12, failed=None, cells=5):
+    """One loader as a line of text: shine, comet, shimmer, liquid, sand, scanner, wave, dots, ring, aurora, helix, equalizer,
+    dominoes, cells, or roller.
 
     t is seconds, for the parts that move by themselves. h is 0 to 1, how long it has been finished.
-    color is True for full color, 256 for older terminals, False for none."""
+    color is True for full color, 256 for older terminals, False for none.
+    tasks is how many dominoes stand in the row, and failed is the number of the task that failed, counting from 0.
+    cells is how many battery cells."""
     if name not in LOADERS:
         raise ValueError('No loader called "{}". Try one of these: {}'.format(name, ', '.join(LOADERS)))
-    return _ld_paint(LOADERS[name](max(0, min(1, progress)), max(4, int(width)), time.time() % 3600 if t is None else t, max(0, min(1, h)), text), color)
+    more = ({'tasks': tasks, 'failed': failed, 'cells': cells},) if name in _LD_MORE else ()
+    return _ld_paint(LOADERS[name](max(0, min(1, progress)), max(4, int(width)), time.time() % 3600 if t is None else t, max(0, min(1, h)), text, *more), color)
+
+
+# a domino standing, two shapes on the way over, nearly down, and lying flat: each is two characters
+_LD_TILT = ('▌ ', '▞ ', '▄▀', '▂▄', '▂▂')
+_LD_STAND, _LD_CHARGE, _LD_PAINT, _LD_INK, _LD_BACK = (170, 170, 172), (126, 226, 156), (94, 92, 230), (174, 174, 178), 1 / 12
+_LD_SEA, _LD_DEEP, _LD_SURF, _LD_THREAD = (10, 132, 255), (0, 84, 204), (140, 200, 255), (255, 159, 10)
+_LD_STEPS = ('Fetch packages', 'Compile', 'Bundle', 'Upload')
+_LD_MORE = ('dominoes', 'cells', 'roller')
+LINE_LOADERS = {}
+
+
+def _ll(fn):
+    LINE_LOADERS[fn.__name__[4:]] = fn
+    return fn
+
+
+@_ld
+def _ld_dominoes(p, w, t, h, text, o):
+    """One domino per task: each tips into the next and ends lying down. One takes 1.6 tasks to fall, so the next is hit while it is still on its way.
+
+    A task that failed stays standing, in red with a cross beside it, and the ones after it are never touched."""
+    n, failed = max(1, min(w >> 1, int(o['tasks']))), o['failed']
+    bad = isinstance(failed, (int, float)) and not isinstance(failed, bool) and failed == math.floor(failed) and 0 <= failed < n
+    m = int(failed) if bad else n
+    u = min(1, p * n / m) * (m + .6) if m else 0
+
+    def lean(k):
+        q = (u - k) / 1.6 + 1e-9
+        return 4 if q >= 1 else 3 if q >= .68 else 2 if q >= .38 else 1 if q >= .1 else 0
+    cells = []
+    for k in range(n):
+        s = lean(k) if k < m else 0
+        hit = bad and k == m and (not m or lean(m - 1) >= 2)
+        c = _LD_RED if hit else _LD_GREEN if s == 4 else _LD_WHITE if s else _LD_STAND
+        cells += [(_LD_TILT[s][0], c, None), ('×' if hit else _LD_TILT[s][1], c, None)]
+    return _ld_pad(cells, w)
+
+
+@_ld
+def _ld_cells(p, w, t, h, text, o):
+    """Battery cells that charge one at a time: a light crosses the one that has just filled, and the last one glows when all are full."""
+    n = max(1, min(w >> 1, int(o['cells'])))
+    cw, v, out = max(1, (w - n) // n), p * n, []
+    for k in range(n):
+        q, flash, g = max(0, min(1, v - k)), max(0, min(1, 1 - (v - k - 1) / .2)), -1 + ((t / .25) % 1) * (cw + 2)
+        glow = _ld_mixc(_LD_GREEN, _LD_WHITE, .4 * (.5 + .5 * math.sin(t * 5)) * (1 - _ld_io(h)))
+        if q < 1:
+            out += _ld_fill(cw, q * cw, lambda i: _LD_CHARGE, (206, 246, 218))
+        elif k == n - 1:
+            out += _ld_fill(cw, cw, lambda i: glow)
+        else:
+            out += _ld_fill(cw, cw, lambda i: _ld_mixc(_LD_GREEN, _LD_WHITE, flash * (.3 + .5 * math.exp(-((i + .5 - g) ** 2) / 1.5))))
+        out.append((' ', None, None) if k < n - 1 else ('▍', _LD_GREEN if p >= 1 else _LD_GREY, None))
+    return _ld_pad(out, w)
+
+
+@_ld
+def _ld_roller(p, w, t, h, text, o):
+    """A paint roller goes back and forth over what is painted, the paint behind it is still wet, and it parks at the far end."""
+    full, cells = math.floor(p * w + 1e-9), _ld_fill(w, p * w, lambda i: _LD_PAINT, (170, 168, 255))
+    ph, park = (t / 1.4) % 1, _ld_io((p - .9) / .1)
+    sweep = _ld_io(ph * 2 if ph < .5 else 2 - ph * 2)
+    x = _ld_rnd(min(w - 2, full) * (sweep + (1 - sweep) * park))
+    for d in (1, 2, 3):
+        i = x - d if ph < .5 else x + 1 + d
+        if 0 <= i < full:
+            cells[i] = ('█', _ld_mixc(_LD_PAINT, _LD_WHITE, .36 * (1 - park) * (4 - d) / 3), _LD_TRACK)
+    for j in (0, 1):
+        cells[x + j] = ('▐▌'[j], _LD_WHITE, _LD_PAINT if x + j < full else _LD_TRACK)
+    return cells
+
+
+@_ll
+def _ll_typewriter(p, w, rows, steps, t):
+    """A typewriter: the carriage types a line for the step, a tick and the step's name take its place, and the carriage goes back to the left one line down.
+
+    Going back takes the first twelfth of the next step."""
+    w, n = max(8, int(w)), len(steps)
+    v = p * n
+    k = min(n, math.floor(v + 1e-9))
+    q = max(0, min(1, v - k))
+    back = k > 0 and q < _LD_BACK
+    x = _ld_rnd((w - 2) * (1 - _ld_io(q / _LD_BACK))) if back else min(w - 2, math.floor(((q - _LD_BACK) / (1 - _LD_BACK) if k else q) * (w - 1) + 1e-9))
+    lines = []
+    for i, s in enumerate(steps):
+        if i < k:
+            lines.append(_ld_pad([('✔', _LD_GREEN, None), (' ', None, None)] + [(ch, None, None) for ch in s], w))
+        elif i > k:
+            lines.append(_ld_pad([], w))
+        else:
+            lines.append([('█', _LD_WHITE, _LD_TRACK) if c in (x, x + 1) else ('▄', _LD_INK, _LD_TRACK) if not back and c < x else (' ', None, _LD_TRACK) for c in range(w)])
+    return lines
+
+
+@_ll
+def _ll_tide(p, w, rows, steps, t):
+    """Water rises in dots with a wave on top, and the percent floats on it like a buoy."""
+    w, rows = max(6, int(w)), max(1, int(rows))
+    high, level = rows * 4, p * rows * 4
+    amp = min(1, level, high - level)
+    top = [max(0, min(high, _ld_rnd(level + amp * math.sin(x * .33 - t * 2.6)))) for x in range(w * 2)]
+    label, start = ' ' + (str(math.floor(p * 100 + 1e-9)) + '%').rjust(4) + ' ', (w - 6) >> 1
+    afloat = rows - 1 - min(rows - 1, math.floor(max(0, level - 1e-9) / 4))
+    lines = []
+    for r in range(rows):
+        base, line = (rows - 1 - r) * 4, []
+        for c in range(w):
+            if r == afloat and start <= c < start + 6:
+                line.append((label[c - start], None, None))
+                continue
+            bits = 0
+            for s in (0, 1):
+                for y in range(4):
+                    if base + 3 - y < top[c * 2 + s]:
+                        bits |= _LD_BIT[s][y]
+            if not bits:
+                line.append((' ', None, None))
+            else:
+                line.append((chr(0x2800 + bits), _LD_SURF if max(top[c * 2], top[c * 2 + 1]) <= base + 4 else _ld_mixc(_LD_DEEP, _LD_SEA, (rows - 1 - r) / (rows - 1) if rows > 1 else 1), None))
+        lines.append(line)
+    return lines
+
+
+@_ll
+def _ll_thread(p, w, rows, steps, t):
+    """One thread ties the list: it runs through each finished step, turns at the end of the line, and comes back through the next."""
+    names = [list(s)[:36] for s in steps]
+    n, w = len(names), max(len(s) for s in names) + 7
+    v = p * n
+    k = min(n, math.floor(v + 1e-9))
+    f = math.floor(max(0, min(1, v - k)) * w + 1e-9)
+    tip = _ld_mixc(_LD_THREAD, _LD_WHITE, .5 + .5 * math.sin(t * 6))
+    lines = []
+    for i, s in enumerate(names):
+        right, last, line = i % 2 == 0, i == n - 1, []
+        for c in range(w):
+            j, end = c if right else w - 1 - c, c in (0, w - 1)
+            if not end:
+                g = '─'
+            elif right:
+                g = ('╴' if last else '╮') if c else '╰' if i else '╶'
+            else:
+                g = '╯' if c else '╶' if last else '╭'
+            if 3 <= c < 3 + len(s):
+                line.append((s[c - 3], None if i < k or (i == k and j <= f) else (160, 160, 162) if i == k else _LD_GREY, None))
+            elif c == 2 or c == 3 + len(s) or i > k or (i == k and j > f):
+                line.append((' ', None, None))
+            elif i == k and j == f:
+                line.append((g if end else '╼' if right else '╾', tip, None))
+            else:
+                line.append((g, _LD_THREAD, None))
+        lines.append(line)
+    return lines
+
+
+def loader_lines(name, progress=0, width=30, rows=5, steps=None, t=None, color=True):
+    """One of the tall loaders as a list of lines, ready to print one under the other: typewriter, tide, or thread.
+
+    The list is always the same length. steps is the names of the steps, for typewriter and thread. rows is how many lines of water, for tide.
+    t is seconds, for the parts that move by themselves. color is True for full color, 256 for older terminals, False for none."""
+    if name not in LINE_LOADERS:
+        raise ValueError('No tall loader called "{}". Try one of these: {}'.format(name, ', '.join(LINE_LOADERS)))
+    steps = [str(s) for s in steps] if steps else list(_LD_STEPS)
+    return [_ld_paint(cells, color) for cells in LINE_LOADERS[name](max(0, min(1, progress)), width, rows, steps, time.time() % 3600 if t is None else t)]
 
 
 def _ld_row(n, t, color):
+    """A loader with its name in front: one line with the percent after it, or a few lines for the tall ones."""
     secs, off = _LD_RUN[n]
     u = (t / secs + off) % 1
     p, h = min(1, u / .86), max(0, (u - .86) / .14)
-    return '{}{}  {}'.format(n.ljust(10), loader(n, p, t=u * secs, h=h, color=color), (str(math.floor(p * 100 + 1e-9)) + '%').rjust(4))
+    if n in LINE_LOADERS:
+        return [(' ' * 12 if i else n.ljust(12)) + s for i, s in enumerate(loader_lines(n, p, t=u * secs, color=color))]
+    return ['{}{}  {}'.format(n.ljust(12), loader(n, p, t=u * secs, h=h, color=color), (str(math.floor(p * 100 + 1e-9)) + '%').rjust(4))]
 
 
 def _loaders(args):
     out = sys.stdout
     pick = next((a for a in args if not a.startswith('-')), None)
-    names = [pick] if pick else list(LOADERS)
-    if pick and pick not in LOADERS:
-        print('No loader called "{}". Try one of these: {}'.format(pick, ', '.join(LOADERS)))
+    if pick and pick not in _LD_RUN:
+        print('No loader called "{}". Try one of these: {}'.format(pick, ', '.join(_LD_RUN)))
         return 1
     if not out.isatty():
-        print('\n'.join(_ld_row(n, 3, False) for n in names))
+        print('\n'.join(s for n in ([pick] if pick else _LD_RUN) for s in _ld_row(n, 3, False)))
         return 0
+    # the tall ones join the page only when the window has room for them: a page longer than the window cannot be drawn over
+    room = os.get_terminal_size().lines
+    names = [pick] if pick else list(_LD_RUN) if sum(len(_ld_row(n, 0, False)) for n in _LD_RUN) < room else list(LOADERS)
+    high = sum(len(_ld_row(n, 0, False)) for n in names)
     color = False if os.environ.get('NO_COLOR') else True if re.search('truecolor|24bit', os.environ.get('COLORTERM', ''), re.I) else 256
     t0, up, stop = time.time(), 0, []
     before = signal.signal(signal.SIGINT, lambda *_: stop.append(1))
@@ -4871,11 +5047,11 @@ def _loaders(args):
     try:
         while True:
             last, t, lines = bool(stop), time.time() - t0, []
-            roomy = os.get_terminal_size().lines > len(names) * 2
+            roomy = room > high + len(names)
             for i, n in enumerate(names):
                 if i and roomy:
                     lines.append('')
-                lines.append(_ld_row(n, t, color))
+                lines += _ld_row(n, t, color)
             out.write(('\x1b[{}A\r'.format(up) if up else '') + ''.join(s + '\x1b[K\n' for s in lines) + '\x1b[J')
             out.flush()
             up = len(lines)
@@ -4890,7 +5066,7 @@ def _loaders(args):
 
 
 # ---------------------------------------------------------------------------
-# cli-kit controls: six controls drawn as text. The same as controls.js.
+# cli-kit controls: ten controls drawn as text. The same as controls.js.
 # Each one takes what it should show and gives back text. They draw; your code decides what the keys do.
 _CT_WHITE, _CT_GREY, _CT_TRACK, _CT_KEY, _CT_BLUE, _CT_GREEN = (255, 255, 255), (110, 110, 112), (58, 58, 60), (72, 72, 74), (10, 132, 255), (48, 209, 88)
 _CT_TONE = {'blue': (_CT_BLUE, (8, 88, 176)), 'green': (_CT_GREEN, (30, 142, 62)), 'grey': ((90, 90, 94), (58, 58, 61))}
@@ -4910,6 +5086,149 @@ def _ct_hex(c):
     return '#' + ''.join('{:02X}'.format(v) for v in c)
 
 
+_CT_SOFT, _CT_DARK, _CT_BAND, _CT_DULL, _CT_OFF, _CT_QUIET = (170, 170, 172), (40, 40, 42), (44, 44, 46), (150, 150, 154), (84, 84, 88), (142, 142, 147)
+_CT_SHADE = (_CT_WHITE, (152, 152, 157), (99, 99, 102), (68, 68, 70))
+_CT_RING, _CT_DIAL = ('⡴⠋⠙⢦', '⠳⣄⣠⠞'), (None, (84, 84, 88), (128, 128, 132), _CT_BLUE, _CT_WHITE)
+_CT_GAP = .13   # how far a search row's fade trails the row above it, so rows close up one at a time
+
+
+def _ct_clamp(x, a=0, b=1):
+    return max(a, min(b, x))
+
+
+def _ct_paint(cells, color):
+    """Cells are (text, its color, the color behind it, bold); bold may be left off."""
+    out, f, b, w = '', '', '', False
+    for cell in cells:
+        ch, fg, bg, bold = cell[0], cell[1], cell[2], len(cell) > 3 and bool(cell[3])
+        nf, nb = _ld_code(fg, 0, color) if fg else '', _ld_code(bg, 1, color) if bg else ''
+        if nf != f:
+            out += nf or '\x1b[39m'
+            f = nf
+        if nb != b:
+            out += nb or '\x1b[49m'
+            b = nb
+        if bold != w:
+            w = bold
+            out += '\x1b[1m' if w else '\x1b[22m'
+        out += ch
+    return out + ('\x1b[39m' if f else '') + ('\x1b[49m' if b else '') + ('\x1b[22m' if w else '')
+
+
+def _ct_num(x):
+    """A number as JavaScript writes it: 20.0 reads 20."""
+    if isinstance(x, float) and x == math.floor(x) and abs(x) < 1e15:
+        return str(int(x))
+    return str(x)
+
+
+def _ct_cut(s, n):
+    n = max(1, n)
+    return s[:n - 1] + '…' if len(s) > n else s
+
+
+def _ct_mixc(a, b, k):
+    k = _ct_clamp(k)
+    return tuple(_ld_rnd(v + (b[i] - v) * k) for i, v in enumerate(a))
+
+
+def _ct_shade(d):
+    """How bright a wheel row is, by how many rows it sits from the middle."""
+    i = min(3, math.floor(d))
+    return _ct_mixc(_CT_SHADE[i], _CT_SHADE[min(3, i + 1)], d - i)
+
+
+def _ct_spring(x, v, to, dt, w, z):
+    """A spring toward `to`, worked out in small slices so any dt gives the same motion. Gives (where, speed)."""
+    dt = _ct_clamp(dt, 0, .25)
+    n = max(1, math.ceil(dt * 240))
+    h = dt / n
+    for _ in range(n):
+        v += (-w * w * (x - to) - 2 * z * w * v) * h
+        x += v * h
+    return (to, 0) if abs(x - to) < .002 and abs(v) < .05 else (x, v)
+
+
+def _ct_places(s):
+    d = 0
+    while d < 6 and abs(s * 10 ** d - _ld_rnd(s * 10 ** d)) > 1e-9:
+        d += 1
+    return d
+
+
+def _ct_step_text(value, lowest, unit):
+    """A value as text in whole steps, without the stray digits that fractions leave behind."""
+    d = max(_ct_places(unit), _ct_places(lowest))
+    p = 10 ** d
+    n = _ld_rnd(lowest * p) + _ld_rnd((value - lowest) / unit) * _ld_rnd(unit * p)
+    a = abs(n)
+    whole = a // p
+    return ('-' if n < 0 else '') + str(whole) + ('.' + str(a - whole * p).rjust(d, '0') if d else '')
+
+
+def _ct_range_new(lo, hi, lowest, highest, w, prefix, color, active, smooth, where):
+    span = (highest - lowest) or 1
+    fa, fb = _ct_clamp(((where[0] if where else lo) - lowest) / span), _ct_clamp(((where[1] if where else hi) - lowest) / span)
+    cells = [(prefix + _ct_num(lo) + ' ', _CT_WHITE if active == 'lo' else _CT_SOFT if active else None, None, active == 'lo')]
+    if not smooth or not color:
+        a, b = _ld_rnd(fa * (w - 1)), _ld_rnd(fb * (w - 1))
+        low, high = min(a, b), max(a, b)
+        for i in range(w):
+            on = (i == a and active == 'lo') or (i == b and active == 'hi')
+            cells.append(('◉' if on else '●', _CT_WHITE if on else None, None) if i in (a, b) else ('━', _CT_BLUE, None) if low < i < high else ('─', _CT_GREY, None))
+    else:
+        # everything in eighths of a character: (where a knob starts, where it ends, its middle)
+        total = 8 * w
+
+        def ends(f, wide):
+            c = _ld_rnd(4 + f * (total - 8))
+            s = _ct_clamp(c - wide // 2, 0, total - wide)
+            return (s, s + wide, c)
+        A, B = ends(fa, 12 if active == 'lo' else 8), ends(fb, 12 if active == 'hi' else 8)
+        low, high = min(A[2], B[2]), max(A[2], B[2])
+        ca, cb = _CT_DULL if active == 'hi' else _CT_WHITE, _CT_DULL if active == 'lo' else _CT_WHITE
+
+        def at(p):
+            in_a, in_b = A[0] <= p < A[1], B[0] <= p < B[1]
+            return (cb if active == 'hi' else ca) if in_a and in_b else ca if in_a else cb if in_b else _CT_BLUE if low <= p < high else _CT_KEY
+        # one character shows two colors at most: the left part as a block, the rest as what is behind it
+        for i in range(w):
+            first, e = at(8 * i), 1
+            while e < 8 and at(8 * i + e) == first:
+                e += 1
+            cells.append((' ', None, first) if e == 8 else (_LD_EIGHT[e], first, at(8 * i + 7)))
+    cells.append((' ' + prefix + _ct_num(hi), _CT_WHITE if active == 'hi' else _CT_SOFT if active else None, None, active == 'hi'))
+    return _ct_paint(cells, color) if color else ''.join(c[0] for c in cells)
+
+
+def _ct_stepper_new(n, minus, plus, color, roll, was, rows, digits):
+    r = _ct_clamp(roll or 0, -1, 1)
+    m, s, to = abs(r), -1 if r < 0 else 1, _ct_num(n)
+    was = _ct_num(was) if m and was is not None else to
+    wide = max(len(to), len(was), math.floor(digits or 0))
+    A, B, tall = was.rjust(wide), to.rjust(wide), math.floor(rows or 1) >= 3
+    near, far = (s if m > .5 else 0), (0 if m > .5 else -s)
+
+    def cell(j, a, b):
+        if a == b:
+            return (' ', 0) if j else (b, 1)
+        if not tall:
+            return (' ', 0) if j else (a, 2 * m - 1) if m > .5 else (b, 1 - 2 * m)
+        return (b, 1 - m) if j == near else (a, m) if j == far else (' ', 0)
+
+    def line(j):
+        row, band = [cell(j, a, B[i]) for i, a in enumerate(A)], _CT_BAND if tall else None
+        if not color:
+            return ('    ' + ''.join(ch if k >= .3 else ' ' for ch, k in row)).rstrip(' ') if j else '[-] ' + ''.join(c[0] for c in row) + ' [+]'
+        cells = [(' ', None, None if j else band) if k < .06 else (ch, _CT_WHITE if k >= 1 else _ct_mixc(_CT_DARK, _CT_WHITE, k), None if j else band) for ch, k in row]
+        if j:
+            while cells and cells[-1][0] == ' ':
+                cells.pop()
+            return _ct_paint([('    ', None, None)] + cells, color) if cells else ''
+        return _ct_paint([(' − ', _CT_WHITE, _CT_GREY if minus else _CT_KEY), (' ', None, band)] + cells + [(' ', None, band), (' + ', _CT_WHITE, _CT_GREY if plus else _CT_KEY)], color)
+    return [line(-1), line(0), line(1)] if tall else line(0)
+
+
 def control_color(v=0, width=16, color=True):
     """A rainbow strip, a knob, a swatch, and the hex code. v is 0 to 1."""
     w = max(4, int(width))
@@ -4920,15 +5239,19 @@ def control_color(v=0, width=16, color=True):
     return _ld_paint(cells + [('  ', None, None), ('██', c, None), (' ' + _ct_hex(c), None, None)], color)
 
 
-def control_range(lo=0, hi=100, min=0, max=100, width=18, prefix='', color=True):
-    """Two knobs, and the part between them lit."""
+def control_range(lo=0, hi=100, min=0, max=100, width=18, prefix='', color=True, active=None, smooth=False, at=None):
+    """Two knobs, and the part between them lit. active ('lo' or 'hi') rings the knob the keys move and
+    brightens its number. smooth draws a solid bar whose knobs move in eighths of a character, and
+    at=(lo, hi) says where to draw the knobs when that is not where the numbers are, as while they glide."""
     lowest, highest = min, max
     import builtins
     w = builtins.max(4, int(width))
+    if active is not None or smooth or at is not None:
+        return _ct_range_new(lo, hi, lowest, highest, w, prefix, color, active, smooth, at)
 
-    def at(x):
+    def place(x):
         return _ld_rnd(builtins.max(0, builtins.min(1, (x - lowest) / ((highest - lowest) or 1))) * (w - 1))
-    a, b = builtins.min(at(lo), at(hi)), builtins.max(at(lo), at(hi))
+    a, b = builtins.min(place(lo), place(hi)), builtins.max(place(lo), place(hi))
     cells = [('{}{} '.format(prefix, lo), None, None)]
     cells += [('●', None, None) if i in (a, b) else ('━', _CT_BLUE, None) if a < i < b else ('─', _CT_GREY, None) for i in range(w)]
     cells.append((' {}{}'.format(prefix, hi), None, None))
@@ -4943,8 +5266,13 @@ def control_button(text='OK', tone='blue', pressed=False, color=True):
     return _ld_paint([('  ' + text + '  ', _CT_WHITE, t[1] if pressed else t[0])], color)
 
 
-def control_stepper(n=0, minus=False, plus=False, color=True):
-    """A number between a minus and a plus key. minus or plus lights that key."""
+def control_stepper(n=0, minus=False, plus=False, color=True, roll=None, from_=None, rows=None, digits=None):
+    """A number between a minus and a plus key. minus or plus lights that key.
+    roll and from_ roll the digits that change like an odometer: roll runs from 1 (from_, just pressed) down
+    to 0 (n, at rest), and below zero the digits come down from above. rows=3 gives three lines, so the old
+    digit can leave through the line above as the new one arrives from below. digits keeps the number that wide."""
+    if roll is not None or rows is not None or digits is not None:
+        return _ct_stepper_new(n, minus, plus, color, roll, from_, rows, digits)
     if not color:
         return '[-] {} [+]'.format(n)
     return _ld_paint([(' − ', _CT_WHITE, _CT_GREY if minus else _CT_KEY), (' {} '.format(n), None, None), (' + ', _CT_WHITE, _CT_GREY if plus else _CT_KEY)], color)
@@ -4975,6 +5303,268 @@ def control_dropdown(options=(), value=0, open=False, highlight=None, width=0, c
         for i, o in enumerate(options):
             lines.append(_ld_paint([(fit(o) + '  ', _CT_WHITE if i == highlight else (200, 200, 202), _CT_BLUE if i == highlight else _CT_TRACK)], color) if color else ('>' if i == highlight else ' ') + fit(o))
     return lines
+
+
+def control_wheel(options=(), pos=0, rows=5, width=None, wrap=False, color=True):
+    """A picker wheel, as lines. The middle line is the picked one. pos may sit between two items while it
+    turns: text cannot move by part of a line, so the lines trade brightness instead."""
+    items = [str(o) for o in options]
+    n, R = len(items), max(1, math.floor(rows))
+    mid, W = R // 2, _ct_clamp(math.floor(width or max([1] + [len(s) for s in items]) + 6), 8, 43)
+    c = _ld_rnd(pos)
+    f, lines = pos - c, []
+    for r in range(R):
+        j = r - mid
+        d, i, inset = abs(j - f), (c + j - math.floor((c + j) / n) * n if wrap and n else c + j), min(2, abs(j))
+        s = _ct_cut(items[i], W - 4 - inset) if 0 <= i < n else ''
+        if not color:
+            lines.append((' ' * (2 + inset) if j else '› ') + s if s else '' if j else '›')
+        elif not j:
+            lines.append(_ct_paint([(('  ' + s).ljust(W), _ct_shade(d), _CT_BAND, d < .25)], color))
+        else:
+            lines.append(_ct_paint([(' ' * (2 + inset) + s, _ct_shade(d), None)], color) if s else '')
+    return lines
+
+
+def control_toggle(on=False, label='', k=None, color=True):
+    """A switch. k is where the knob is, 0 for off to 1 for on, and may run a little past either end."""
+    k = (1 if on else 0) if k is None else k
+    if not color:
+        p = _ld_rnd(_ct_clamp(k) * 3)
+        return '(' + ' ' * p + ('●' if k > .5 else '○') + ' ' * (3 - p) + ') ' + (label + ' ' if label else '') + ('on' if on else 'off')
+    # the track is 48 eighths wide and the knob 16, resting 2 in from either end
+    g = _ld_io((k - .2) / .6)
+    track, x, cells = _ct_mixc(_CT_OFF, _CT_GREEN, g), _ct_clamp(_ld_rnd(2 + k * 28), 0, 32), []
+    for i in range(6):
+        a = x - 8 * i
+        b = a + 16
+        cells.append((' ', None, track) if a >= 8 or b <= 0 else (' ', None, _CT_WHITE) if a <= 0 and b >= 8 else (_LD_EIGHT[a], track, _CT_WHITE) if a > 0 else (_LD_EIGHT[b], _CT_WHITE, track))
+    if label:
+        cells.append((' ' + label, _ct_mixc(_CT_QUIET, _CT_WHITE, g), None))
+    return _ct_paint(cells, color)
+
+
+def control_search(query='', items=(), fade=None, rows=None, width=30, caret=True, mark=None, color=True):
+    """A search box and its list, as lines. fade says how far each row that stopped matching has gone,
+    {text: 0 to 1}: up to 0.6 it dims where it is, then its line goes and the rows below close up."""
+    fade = fade or {}
+    q, items = str(query), [str(s) for s in items]
+    ql, n = q.lower(), len(items)
+    R, W = n if rows is None else max(0, math.floor(rows)), _ct_clamp(math.floor(width), 12, 43)
+    m = ('⌕' if color else '>') if mark is None else str(mark)
+    room = max(1, W - 6 - len(m))
+    shown = q[-room:]
+    gap, bar = ' ' * (room - len(shown)), '▏' if caret else ' '
+    if not color:
+        lines = ['╭' + '─' * (W - 2) + '╮', '│ ' + m + ' ' + shown + bar + gap + ' │', '╰' + '─' * (W - 2) + '╯']
+    else:
+        lines = [_ct_paint([('╭' + '─' * (W - 2) + '╮', _CT_GREY, None)], color), _ct_paint([('│ ' + m + ' ', _CT_GREY, None), (shown, _CT_WHITE, None), (bar, _CT_BLUE, None), (gap + ' │', _CT_GREY, None)], color), _ct_paint([('╰' + '─' * (W - 2) + '╯', _CT_GREY, None)], color)]
+    found = False
+    for i, item in enumerate(items):
+        if len(lines) >= 3 + R:
+            break
+        f = fade.get(item)
+        f = _ct_clamp(f) if isinstance(f, (int, float)) and not isinstance(f, bool) else 0
+        s, hit = _ct_cut(item, W - 2), item.lower().find(ql)
+        if hit >= 0:
+            found = True
+        if f >= .6 + .4 * i / n:
+            continue
+        if not color:
+            lines.append('  ' + s if f < .3 else '')
+            continue
+        if f >= .6:
+            lines.append('')
+            continue
+        a, b = (0, 0) if hit < 0 or not q else (min(hit, len(s)), min(hit + len(q), len(s)))
+        base = _ct_mixc(_CT_SOFT, _CT_DARK, f / .6)
+        lines.append(_ct_paint([c for c in (('  ' + s[:a], base, None), (s[a:b], _ct_mixc(_CT_WHITE, _CT_DARK, f / .6), None, f < .3), (s[b:], base, None)) if c[0]], color))
+    if len(lines) == 3 and R and not found:
+        lines.append(_ct_paint([('  No matches', _CT_GREY, None)], color) if color else '  No matches')
+    return lines + [''] * (3 + R - len(lines))
+
+
+def control_dial(value=0, min=0, max=100, step=None, label='', color=True):
+    """A round knob, as four lines. It sweeps three quarters of a turn, from lower left round the top to
+    lower right. Each tick is one dot until the pointer reaches it, then two."""
+    lowest, highest = min, max
+    import builtins
+    span = (highest - lowest) or 1
+    v = _ct_clamp(value, builtins.min(lowest, highest), builtins.max(lowest, highest))
+    u = _ct_clamp((v - lowest) / span)
+    stepped = step is not None and step > 0
+    nt = _ld_rnd(abs(span) / step) if stepped else 10
+    if not 1 <= nt <= 12:
+        nt = 10
+
+    def turn(k):
+        return (225 - 270 * k) * math.pi / 180
+    # 16 dots by 16, as 4 lines of 8 braille characters; kind picks the color and the brightest in a character wins
+    g, kind = [[0] * 8 for _ in range(4)], [[0] * 8 for _ in range(4)]
+
+    def dot(x, y, k):
+        if x < 0 or y < 0 or x > 15 or y > 15:
+            return
+        g[y >> 2][x >> 1] |= _LD_BIT[x & 1][y & 3]
+        kind[y >> 2][x >> 1] = builtins.max(kind[y >> 2][x >> 1], k)
+
+    def put(r, a, k):
+        # a dot r dots out from the middle at angle a; one that lands dead centre takes both middle columns
+        dx, y = r * math.cos(a), _ld_rnd(7.5 - r * math.sin(a) + 1e-9)
+        if abs(dx) < 1e-6:
+            dot(7, y, k)
+            dot(8, y, k)
+        else:
+            dot(_ld_rnd(7.5 + dx + 1e-9), y, k)
+    for r in range(2):
+        for c in range(4):
+            g[1 + r][2 + c], kind[1 + r][2 + c] = ord(_CT_RING[r][c]) - 0x2800, 2
+    for i in range(nt + 1):
+        lit = (v - lowest) / span >= i / nt - 1e-9
+        put(7.5, turn(i / nt), 3 if lit else 1)
+        if lit:
+            put(6.4, turn(i / nt), 3)
+    for r in (.9, 1.8, 2.7):
+        put(r, turn(u), 4)
+    text = _ct_step_text(v, lowest, step if stepped else 1)
+    under, lines = len(text) <= 4, []
+    for r in range(4):
+        cells = [(chr(0x2800 + g[r][c]), _CT_DIAL[kind[r][c]], None) if g[r][c] else (' ', None, None) for c in range(8)]
+        if r == 3 and under:
+            cells[2:6] = [((' ' * ((4 - len(text)) // 2) + text).ljust(4), _CT_WHITE, None)]
+        side = _ct_cut(str(label), 33) if r == 1 else text if r == 2 and not under else ''
+        if side:
+            cells.append(('  ' + side, _CT_SOFT if r == 1 else _CT_WHITE, None))
+        while cells and not cells[-1][0].strip(' '):
+            cells.pop()
+        if cells:
+            cells[-1] = (cells[-1][0].rstrip(' '), cells[-1][1], cells[-1][2])
+        lines.append(_ct_paint(cells, color) if color else ''.join(c[0] for c in cells))
+    return lines
+
+
+# The motion. Each takes the state (a dict) and gives back a new one; nothing here touches the terminal.
+def wheel_step(state=None, key='', dt=1 / 30):
+    """State {pos, to, v}, and n (how many items) to stop at the ends, or n with wrap to go round.
+    'up' and 'down' move the target one place; pos eases after it."""
+    state = state or {}
+    pos = state.get('pos', 0)
+    to, v, n, wrap = state.get('to', pos), state.get('v', 0), state.get('n', 0), state.get('wrap', False)
+    to += -1 if key == 'up' else 1 if key == 'down' else 0
+    if n and not wrap:
+        to = _ct_clamp(to, 0, n - 1)
+    pos, v = _ct_spring(pos, v, to, dt, 26, 1)
+    if n and wrap and pos == to and (to < 0 or to >= n):
+        pos = to = to - math.floor(to / n) * n
+    return dict(state, pos=pos, to=to, v=v)
+
+
+def toggle_step(state=None, dt=1 / 30):
+    """State {on, k, v}: the knob springs to the side `on` says, a little past it, and back."""
+    state = state or {}
+    on = state.get('on', False)
+    x, s = _ct_spring(state.get('k', 1 if on else 0), state.get('v', 0), 1 if on else 0, dt, 14, .67)
+    return dict(state, on=on, k=_ct_clamp(x, -.12, 1.12), v=s)
+
+
+def search_step(state=None, dt=1 / 30):
+    """State {query, items, fade}: every row that does not match fades toward 1, every row that does fades
+    back to 0. A row still fading waits for the one above it, so lines close up one at a time, and they come back from the bottom up."""
+    state = state or {}
+    fade = state.get('fade') or {}
+    items = [str(s) for s in (state['items'] if state.get('items') is not None else fade)]
+    q, by, out = str(state.get('query') or '').lower(), _ct_clamp(dt, 0, .25) / .35, {}
+
+    def was(s):
+        f = fade.get(s)
+        return _ct_clamp(f) if isinstance(f, (int, float)) and not isinstance(f, bool) else 0
+    above, below = 1, 0
+    for s in items:
+        if q not in s.lower():
+            f = was(s)
+            if f >= 1:
+                out[s] = 1
+            else:
+                out[s] = above = min(1 if above >= 1 else max(f, above - _CT_GAP), f + by)
+    for s in reversed(items):
+        if q in s.lower():
+            f = was(s)
+            if f <= 0:
+                out[s] = 0
+            else:
+                out[s] = below = max(0 if below <= 0 else min(f, below + _CT_GAP), f - by)
+    return dict(state, items=items, fade=out)
+
+
+def search_key(state=None, key=''):
+    """Typing in the search box: a character adds to the query, 'back' takes the last one away."""
+    state = state or {}
+    q = str(state.get('query') or '')
+    return dict(state, query=q[:-1] if key == 'back' else q + ' ' if key == 'space' else q + key if len(key) == 1 and key >= ' ' and key != '\x7f' else q)
+
+
+def dial_step(state=None, key='', dt=1 / 30):
+    """State {value, to, min, max, step}: 'left' and 'right' move `to` one step, and value eases after it,
+    slowing as it crosses each tick so the turn has a click to it. pos and v are kept in the state for the easing."""
+    state = state or {}
+    lowest, highest = state.get('min', 0), state.get('max', 100)
+    step = state['step'] if (state.get('step') or 0) > 0 else ((highest - lowest) / 10 or 1)
+    value = state.get('value', lowest)
+    to, pos, v = state.get('to', value), state.get('pos', value), state.get('v', 0)
+    to += -step if key == 'left' else step if key == 'right' else 0
+    to = _ct_clamp(to, min(lowest, highest), max(lowest, highest))
+    p, s = _ct_spring((pos - lowest) / step, v, (to - lowest) / step, dt, 20, 1)
+    whole = math.floor(p)
+    part, still = p - whole, p == (to - lowest) / step
+    eased = part + (part * part * (3 - 2 * part) - part) * .7
+    return dict(state, value=to if still else lowest + (whole + eased) * step, to=to, pos=to if still else lowest + p * step, v=s)
+
+
+def stepper_step(state=None, key='', dt=1 / 30):
+    """State {n, from, roll}, and min and max if it has ends: 'up' and 'down' change n and start the roll,
+    and lit names the key to light ('plus' or 'minus') for a moment after a press."""
+    state = state or {}
+    n = state.get('n', 0)
+    was, roll, v, lit, hold = state.get('from', n), state.get('roll', 0), state.get('v', 0), state.get('lit', ''), state.get('hold', 0)
+    d = 1 if key in ('up', 'right', '+') else -1 if key in ('down', 'left', '-') else 0
+    if d:
+        m = max(state.get('min', -math.inf), min(state.get('max', math.inf), n + d))
+        lit, hold = 'plus' if d > 0 else 'minus', .18
+        if m != n:
+            was, n, roll, v = n, m, d, 0
+    roll, v = _ct_spring(roll, v, 0, dt, 22, 1)
+    hold = max(0, hold - _ct_clamp(dt, 0, .25))
+    if not hold:
+        lit = ''
+    out = dict(state, n=n, roll=roll, v=v, lit=lit, hold=hold)
+    out['from'] = was
+    return out
+
+
+def range_key(state=None, key=''):
+    """State {lo, hi, active, min, max, step}: 'tab' swaps the knob the keys move, 'left' and 'right' move it
+    a step. The knobs can meet but never cross; set gap to keep them further apart."""
+    state = state or {}
+    lo, hi, active = state.get('lo', 0), state.get('hi', 100), state.get('active', 'lo')
+    lowest, highest, step, gap = state.get('min', 0), state.get('max', 100), state.get('step', 1), state.get('gap', 0)
+    d = -step if key == 'left' else step if key == 'right' else 0
+    if key == 'tab':
+        active = 'hi' if active == 'lo' else 'lo'
+    elif d and active == 'lo':
+        lo = max(lowest, min(hi - gap, lo + d))
+    elif d:
+        hi = min(highest, max(lo + gap, hi + d))
+    return dict(state, lo=lo, hi=hi, active=active)
+
+
+def range_step(state=None, dt=1 / 30):
+    """Eases state['at'], the two places the knobs are drawn, toward lo and hi."""
+    state = state or {}
+    lo, hi, lowest, highest = state.get('lo', 0), state.get('hi', 100), state.get('min', 0), state.get('max', 100)
+    unit = ((highest - lowest) or 1) / 20
+    at, v = state.get('at') or [lo, hi], state.get('v') or [0, 0]
+    a, b = _ct_spring((at[0] - lowest) / unit, v[0], (lo - lowest) / unit, dt, 24, 1), _ct_spring((at[1] - lowest) / unit, v[1], (hi - lowest) / unit, dt, 24, 1)
+    return dict(state, at=[lo if a[1] == 0 and a[0] == (lo - lowest) / unit else lowest + a[0] * unit, hi if b[1] == 0 and b[0] == (hi - lowest) / unit else lowest + b[0] * unit], v=[a[1], b[1]])
 
 
 def _ct_cyc(T, seq, d=.3):
@@ -9368,6 +9958,419 @@ def _charts(args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# cli-kit live: six spinners that show what the job is doing. The same as live.js.
+# Each one reacts to something real instead of looping through frames:
+#   radar       a line sweeps round a small scope, and every find leaves a dot that fades away
+#   breath      one dot grows and shrinks at a calm breathing pace, for when all there is to do is wait
+#   morse       one light blinks the name of the current step in real Morse code
+#   orbit       a planet with one moon for every job running at once
+#   metronome   an arm that swings faster the busier the job is
+#   dice        a die tumbles while the job works, and lands on how many things it did
+_LV_WHITE, _LV_GREY, _LV_GREEN, _LV_PALE, _LV_DEEP = (255, 255, 255), (110, 110, 112), (48, 209, 88), (214, 255, 224), (20, 70, 36)
+_LV_BIT = ((1, 2, 4, 64), (8, 16, 32, 128))
+# radar: the twelve dots round the edge of two braille characters, clockwise from the top left
+_LV_RING = ((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1))
+_LV_SWEEP, _LV_FADE = 1.6, 3
+# breath: the order the dots come on, from the middle out
+_LV_SWELL = ((1, 1), (2, 2), (2, 1), (1, 2), (1, 0), (2, 3), (3, 1), (0, 2), (2, 0), (1, 3), (3, 2), (0, 1), (0, 0), (3, 3), (3, 0), (0, 3))
+# morse: International Morse code. A dot is one unit on, a dash three, with one off between them, three between letters, seven between words
+MORSE = {'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.', 'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..', 'M': '--',
+         'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.', 'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-', 'Y': '-.--', 'Z': '--..',
+         '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
+         '.': '.-.-.-', ',': '--..--', '?': '..--..', '/': '-..-.', '-': '-....-', '=': '-...-', '+': '.-.-.', ':': '---...', '@': '.--.-.'}
+_LV_UNIT = .09
+_LV_FACES, _LV_FLIP, _LV_SLOW = '⚀⚁⚂⚃⚄⚅', .09, .6
+_LV_VERB = {'radar': 'Scanning', 'breath': 'Waiting', 'morse': 'Running', 'orbit': 'Running', 'metronome': 'Working', 'dice': 'Working'}
+_LV_DRAW = {}
+
+
+def _lv(fn):
+    _LV_DRAW[fn.__name__[4:]] = fn
+    return fn
+
+
+def _lv_rnd(x):
+    # the nearest whole number. A millionth of slack settles the exact halves, so every language rounds them the same way
+    return math.floor(math.floor(x * 1e6 + .5) / 1e6 + .5)
+
+
+def _lv_turn(x):
+    return x - math.floor(x)
+
+
+def _lv_mixc(a, b, k):
+    return tuple(_lv_rnd(v + (b[i] - v) * k) for i, v in enumerate(a))
+
+
+class _LvSheet:
+    """A sheet of braille dots, w characters wide and h lines tall."""
+
+    def __init__(self, w, h=1):
+        self.w, self.h, self.bits, self.lit = w, h, [0] * (w * h), [0] * (w * h)
+
+    def put(self, x, y, v=1):
+        # lights a dot. v is how bright its character should be
+        if x < 0 or y < 0 or x >= self.w * 2 or y >= self.h * 4:
+            return
+        i = (y >> 2) * self.w + (x >> 1)
+        self.bits[i] |= _LV_BIT[x & 1][y & 3]
+        self.lit[i] = max(self.lit[i], v)
+
+    def rows(self, color_of):
+        # the lines, as cells: a cell is (character, its color), and a color is (r, g, b)
+        return [[(chr(0x2800 + self.bits[r * self.w + c]), color_of(self.lit[r * self.w + c], c)) for c in range(self.w)] for r in range(self.h)]
+
+
+def _lv_glow(v, c=0):
+    return _lv_mixc(_LV_GREEN, _LV_PALE, (v - .6) / .4) if v >= .6 else _lv_mixc(_LV_DEEP, _LV_GREEN, v / .6)
+
+
+def _lv_fresh(found, t):
+    return [f for f in found or () if 0 <= t - f < _LV_FADE]
+
+
+def _lv_plan(text):
+    # for every unit of time: is the light on, which letter is being sent, and how many of its dots and dashes have started
+    units, code, sent = [], [], []
+    words = [w for w in ([ch for ch in word if ch in MORSE] for word in str(text).upper().split()) if w]
+    for w in words:
+        for at, ch in enumerate(w):
+            m = MORSE[ch]
+            for i, mark in enumerate(m):
+                for on, n in ((1, 3 if mark == '-' else 1), (0, 1 if i < len(m) - 1 else 3 if at < len(w) - 1 else 7)):
+                    units += [on] * n
+                    code += [m] * n
+                    sent += [i + 1] * n
+    return units, code, sent
+
+
+def morse_units(text):
+    """What the Morse light does for these words, one number per unit of time: 1 is on, 0 is off."""
+    return _lv_plan(text)[0]
+
+
+def beat(phase, rate, dt):
+    """Moves the metronome's arm on by dt seconds, and gives back where it is. rate is 0 to 1, how busy.
+
+    phase counts swings: 0 is the middle, 0.5 is hard right, 1 the middle again, 1.5 hard left, and 2 is 0.
+    One swing takes 1.6 seconds when idle and half a second when flat out."""
+    p = phase + dt / (1.6 - 1.1 * max(0, min(1, rate)))
+    return p - 2 * math.floor(p / 2)
+
+
+def _lv_mash(k, a, b):
+    x = ((k % 65521) * a + b) % 65521
+    return x * x % 65521 >> 3
+
+
+def _lv_tumble(k):
+    # a face for every tumble, 0 to 5, never the same twice in a row. The even ones are picked freely, and each odd one keeps clear of both its neighbours
+    # counted back from the stop, the first is the face it lands on and the third is never that face, so the number is new when it lands
+    def even(m):
+        return _lv_mash(m, 3571, 1237) % 6 if m > 1 else m * 3
+    if k % 2 == 0:
+        return even(k // 2)
+    a, b = even((k - 1) // 2), even((k + 1) // 2)
+    rest = [f for f in range(6) if f != a and f != b]
+    return rest[_lv_mash(k, 2749, 811) % len(rest)]
+
+
+@_lv
+def _lv_radar(t, o):
+    """A hand turns round a scope two characters wide, and each find stays on the rim where the hand was, fading out."""
+    def at(s):
+        return (1 + math.floor(_lv_turn(s / _LV_SWEEP) * 12)) % 12
+    s = _LvSheet(2)
+    x, y = _LV_RING[at(t)]
+    s.put(x, y, .6)
+    s.put(max(1, min(2, x)), max(1, min(2, y)), .6)
+    for f in _lv_fresh(o.get('found'), t):
+        s.put(_LV_RING[at(f)][0], _LV_RING[at(f)][1], 1 - (t - f) / _LV_FADE)
+    return s.rows(_lv_glow)[0]
+
+
+@_lv
+def _lv_breath(t, o):
+    """Four seconds in, four seconds out, through sixteen sizes."""
+    e = .5 - .5 * math.cos(math.pi * 2 * _lv_turn(t / 8))
+    n, s, c = 1 + _lv_rnd(15 * e), _LvSheet(2), _lv_mixc((64, 120, 200), (140, 196, 255), e)
+    for i in range(n):
+        s.put(_LV_SWELL[i][0], _LV_SWELL[i][1])
+    return s.rows(lambda v, i: c)[0]
+
+
+@_lv
+def _lv_morse(t, o):
+    """The light, then the dots and dashes of the letter it is sending, so anyone can check it."""
+    units, code, sent = _lv_plan('wait' if o.get('text') is None else o['text'])
+    n = len(units)
+    i = math.floor(max(0, t) / _LV_UNIT) % n if n else 0
+    on = n > 0 and units[i] == 1
+    # there is room for four, the most a letter has, and for more when the text has digits or signs
+    wide = max([4] + [len(m) for m in code])
+    cells = [('●', (255, 214, 102)) if on else ('·', _LV_GREY), (' ', None)]
+    for k in range(wide):
+        cells.append(('–' if code[i][k] == '-' else '·', _LV_WHITE if on and k == sent[i] - 1 else (150, 150, 152)) if n and k < sent[i] else (' ', None))
+    return cells
+
+
+@_lv
+def _lv_orbit(t, o):
+    """The orbit is seen a little from above: a moon crosses low in front of the planet and comes back behind it, out of sight."""
+    jobs = max(1, min(4, 1 if o.get('jobs') is None else o['jobs']))
+    s = _LvSheet(4)
+    for x, y in ((3, 1), (4, 1), (3, 2), (4, 2)):
+        s.put(x, y)
+    for k in range(math.ceil(jobs - 1e-9)):
+        a = math.pi * 2 * _lv_turn(t / 2 + k / jobs)
+        s.put(_lv_rnd(3.5 + 3.5 * math.cos(a)), _lv_rnd(1.75 + 1.25 * math.sin(a)))
+    return s.rows(lambda v, c: (255, 159, 10) if c in (1, 2) else (200, 204, 214))[0]
+
+
+@_lv
+def _lv_metronome(t, o):
+    """The arm is a line of dots from the pivot at the bottom of the middle character to a tip that swings fourteen dots wide."""
+    rate = max(0, min(1, o.get('rate') or 0))
+    tip = math.sin(math.pi * (beat(0, rate, max(0, t)) if o.get('phase') is None else o['phase']))
+    s, c = _LvSheet(7), _lv_mixc((196, 196, 202), (255, 159, 10), rate)
+    s.put(6, 3)
+    s.put(7, 3)
+    for i in range(27):
+        s.put(_lv_rnd(6.5 + 6.5 * tip * i / 26), _lv_rnd(3 - 3 * i / 26))
+    return s.rows(lambda v, i: c)[0]
+
+
+@_lv
+def _lv_dice(t, o):
+    """The tumbles left before it stops shrink with the square of the time left, so it slows evenly to a stop."""
+    value = max(1, min(6, math.floor(1 if o.get('value') is None else o['value'])))
+    face, still = _lv_tumble(1 + math.floor(max(0, t) / _LV_FLIP)), False
+    if o.get('done') is not None:
+        left = o['done'] + _LV_SLOW - t
+        k = 0 if left <= 0 else left * left / (2 * _LV_SLOW * _LV_FLIP) if left < _LV_SLOW else _LV_SLOW / (2 * _LV_FLIP) + (left - _LV_SLOW) / _LV_FLIP
+        j = math.ceil(k - 1e-9)
+        face, still = (value - 1 + _lv_tumble(j)) % 6, j == 0
+    return [(_LV_FACES[face], _LV_WHITE if still else (176, 176, 182))]
+
+
+LIVE = list(_LV_DRAW)
+
+
+def _lv_scope(t, o):
+    # the radar two lines tall: a rim, a hand from the middle, and each find at its own distance along the hand
+    def ang(s):
+        return math.pi * 2 * _lv_turn(s / _LV_SWEEP)
+    s, a = _LvSheet(4, 2), ang(t)
+    for y in range(8):
+        for x in range(8):
+            if (2 * x - 7) * (2 * x - 7) + (2 * y - 7) * (2 * y - 7) in (50, 58):
+                s.put(x, y, .25)
+    for i in range(1, 7):
+        s.put(_lv_rnd(3.5 + i * .5 * math.sin(a)), _lv_rnd(3.5 - i * .5 * math.cos(a)), .6)
+    for f in _lv_fresh(o.get('found'), t):
+        r = (2.5, 1.5, 2, 3)[math.floor(_lv_turn(f * 7.3) * 4) % 4]
+        s.put(_lv_rnd(3.5 + r * math.sin(ang(f))), _lv_rnd(3.5 - r * math.cos(ang(f))), 1 - (t - f) / _LV_FADE)
+    return s.rows(_lv_glow)
+
+
+def _lv_paint(cells, color):
+    # cells to one line of text
+    if not color:
+        return ''.join(ch for ch, fg in cells)
+    out, f = '', ''
+    for ch, fg in cells:
+        nf = f if ch == ' ' else '' if not fg else '\x1b[38;5;{}m'.format(16 + 36 * ((fg[0] * 5 + 127) // 255) + 6 * ((fg[1] * 5 + 127) // 255) + (fg[2] * 5 + 127) // 255) if color == 256 else '\x1b[38;2;{};{};{}m'.format(*fg)
+        if nf != f:
+            out += nf or '\x1b[39m'
+            f = nf
+        out += ch
+    return out + ('\x1b[39m' if f else '')
+
+
+def _lv_need(name):
+    if name not in _LV_DRAW:
+        raise ValueError('No live spinner called "{}". Try one of these: {}'.format(name, ', '.join(LIVE)))
+
+
+def live(name, t=None, found=None, text=None, jobs=None, rate=0, phase=None, value=None, done=None, color=True):
+    """One spinner that shows what the job is doing, as a line of text: radar, breath, morse, orbit, metronome, or dice.
+
+    t is seconds. Leave it out and it is the clock.
+    radar: found is the times, in seconds, at which something was found. morse: text is the words to send, such as the name of the step.
+    orbit: jobs is 1 to 4. A number in between, such as 2.5, draws the moons part way through spreading out.
+    metronome: rate is 0 to 1, how busy. phase is where the arm is: keep it with beat(phase, rate, dt), so a change of rate never makes the arm jump.
+    dice: done is the time the job finished: the die slows for 0.6 seconds from then, and stops on value, 1 to 6.
+    color is True for full color, 256 for older terminals, False for none."""
+    _lv_need(name)
+    return _lv_paint(_LV_DRAW[name](time.time() % 3600 if t is None else t, dict(found=found, text=text, jobs=jobs, rate=rate, phase=phase, value=value, done=done)), color)
+
+
+def live_lines(name, t=None, color=True, **opts):
+    """The same as lines: the radar two lines tall, with a rim, and one line for the rest."""
+    _lv_need(name)
+    if name != 'radar':
+        return [live(name, t, color=color, **opts)]
+    return [_lv_paint(row, color) for row in _lv_scope(time.time() % 3600 if t is None else t, opts)]
+
+
+def _lv_lines(name, t, o, color):
+    # the spinner, its verb, and the detail in grey, cut short so the whole line fits in `width` characters. With tall set, the radar's second line follows
+    rows = _lv_scope(t, o) if o.get('tall') and name == 'radar' else [_LV_DRAW[name](t, o)]
+    verb, d = str(_LV_VERB[name] if o.get('verb') is None else o['verb']), str('' if o.get('detail') is None else o['detail'])
+    room = max(0, (o.get('width') or 43) - len(rows[0]) - 3 - len(verb))
+    if len(d) > room:
+        d = d[:max(0, room - 1)] + '…'
+    return ['{}  {} {}'.format(_lv_paint(rows[0], color), verb, '\x1b[2m' + d + '\x1b[22m' if color and d else d)] + [_lv_paint(row, color) for row in rows[1:]]
+
+
+class live_spin:
+    """A spinner that shows what the job is doing, and that you feed while it runs:
+
+        with live_spin('radar', 'src/') as s: ... s.found() ... s.set(detail='src/  3 found')
+        s.set(rate=0.8)   s.set(jobs=3)   s.set(text='test', detail='step 2 of 4')
+        s.set(value=4, done=True), then, a little over half a second later, s.stop('4 files formatted')
+
+    Besides what live() takes: verb, width (43, the most characters the line may take), and tall=True for the two-line radar."""
+
+    def __init__(self, name, detail='', said='Done', out=None, **opts):
+        _lv_need(name)
+        self.name, self.said, self.out = name, said, out or sys.stderr
+        self.o = dict(opts, detail=detail)
+        self._finds, self._t0 = list(opts.get('found') or ()), time.time()
+        self._stop, self._thread, self._up = threading.Event(), None, 0
+
+    def _clock(self):
+        return time.time() - self._t0
+
+    def set(self, **more):
+        """Changes what it shows: rate, jobs, text, value, verb, detail. done=True means the job finished just now."""
+        if more.get('done') is True:
+            more['done'] = self._clock()
+        self.o.update(more)
+        return self
+
+    def found(self):
+        """The job found something just now."""
+        t = self._clock()
+        self._finds = [f for f in self._finds if t - f < _LV_FADE] + [t]
+        return self
+
+    def start(self):
+        self._t0 = time.time()
+        if not _live(self.out):
+            self.out.write(((_LV_VERB[self.name] if self.o.get('verb') is None else self.o['verb']) + ' ' + str(self.o['detail'])).strip() + '\n')
+            return self
+        color = False if os.environ.get('NO_COLOR') else True if re.search('truecolor|24bit', os.environ.get('COLORTERM', ''), re.I) else 256
+
+        def loop():
+            # the arm and the moons keep their own place between frames, so a new rate or a new number of jobs is eased in, never jumped to
+            last, phase, jobs = 0, 0, max(1, min(4, self.o.get('jobs') or 1))
+            while not self._stop.is_set():
+                t = self._clock()
+                dt, last = t - last, t
+                phase = beat(phase, self.o.get('rate') or 0, dt)
+                jobs += max(-2.5 * dt, min(2.5 * dt, max(1, min(4, self.o.get('jobs') or 1)) - jobs))
+                rows = _lv_lines(self.name, t, dict(self.o, found=list(self._finds), phase=phase, jobs=jobs), color)
+                self.out.write(('\x1b[{}A'.format(self._up) if self._up else '') + '\r' + '\n'.join('\x1b[2K' + row for row in rows))
+                self.out.flush()
+                self._up = len(rows) - 1
+                self._stop.wait(.045)
+        self.out.write('\x1b[?25l')
+        self._thread = threading.Thread(target=loop, daemon=True)
+        self._thread.start()
+        return self
+
+    def stop(self, said=None, mark='✔'):
+        said = self.said if said is None else said
+        self._stop.set()
+        if self._thread:
+            self._thread.join()
+            self._thread = None
+            self.out.write(('\x1b[{}A'.format(self._up) if self._up else '') + '\r\x1b[J{}  {}\n\x1b[?25h'.format(mark, said))
+        else:
+            self.out.write(said + '\n')
+        self.out.flush()
+
+    __enter__ = start
+
+    def __exit__(self, kind, *_):
+        self.stop('Stopped', '✘') if kind else self.stop()
+
+
+def _lv_io(x):
+    x = max(0, min(1, x))
+    return x * x * (3 - 2 * x)
+
+
+def _lv_show_orbit(u, run):
+    jobs = 1 + 2 * (_lv_io((u - .8) / .8) - _lv_io((u - 3.2) / .8))
+    return dict(jobs=jobs, detail='1 job' if _lv_rnd(jobs) == 1 else '{} jobs at once'.format(_lv_rnd(jobs)))
+
+
+def _lv_show_metronome(u, run):
+    rate = .5 - .5 * math.cos(math.pi * 2 * u / 4.8)
+    return dict(rate=rate, verb='Sending', detail='{} requests a second'.format(_lv_rnd(40 + 560 * rate)))
+
+
+# what the demo feeds each one, so there is something real to react to: how long a run is, the line it ends on, and what the job is doing at second u of run number `run`
+_LV_HITS = (.5, 1.3, 2.4, 2.9, 4.1)
+_LV_SHOW = {
+    'radar': (4.8, '5 found', lambda u, run: dict(found=[f for f in [h + (run - 1) * 4.8 for h in _LV_HITS] + [h + run * 4.8 for h in _LV_HITS] if 0 <= f <= u + run * 4.8], detail='src/  {} found'.format(len([h for h in _LV_HITS if h <= u])))),
+    'breath': (8, 'Server is up', lambda u, run: dict(detail='for the server')),
+    'morse': (len(morse_units('build')) * _LV_UNIT, 'Built', lambda u, run: dict(text='build', detail='build')),
+    'orbit': (4.8, '3 jobs finished', _lv_show_orbit),
+    'metronome': (4.8, 'Load test passed', _lv_show_metronome),
+    'dice': (4.8, '4 files formatted', lambda u, run: dict(value=1 + (3 + run * 5) % 6, done=2.6 + run * 4.8 if u >= 2.6 else None, verb='Formatting', detail='src/')),
+}
+
+
+def _lv_feed(name, T):
+    secs, _, at = _LV_SHOW[name]
+    run = math.floor(T / secs)
+    return at(T - run * secs, run)
+
+
+def _live_watch(args):
+    out = sys.stdout
+    pick = next((a for a in args if not a.startswith('-')), None)
+    names = [pick] if pick else LIVE
+    if pick and pick not in _LV_DRAW:
+        print('No live spinner called "{}". Try one of these: {}'.format(pick, ', '.join(LIVE)))
+        return 1
+    if not out.isatty():
+        for n in names:
+            o = _lv_feed(n, 3)
+            print(n.ljust(11) + _lv_lines(n, 3, dict(o, phase=beat(0, o.get('rate') or 0, 3)), False)[0])
+        return 0
+    color = False if os.environ.get('NO_COLOR') else True if re.search('truecolor|24bit', os.environ.get('COLORTERM', ''), re.I) else 256
+    stop = []
+    before = signal.signal(signal.SIGINT, lambda *_: stop.append(1))
+    out.write('\x1b[?25l')
+    try:
+        # all six: each one runs once and ends on its own line. One by name: it runs until ctrl-C
+        for n in names:
+            t0, last, phase = time.time(), 0, 0
+            while not stop:
+                T = time.time() - t0
+                if not pick and T >= _LV_SHOW[n][0]:
+                    out.write('\r\x1b[2K✔  {}\n'.format(_LV_SHOW[n][1]))
+                    break
+                o = _lv_feed(n, T)
+                phase, last = beat(phase, o.get('rate') or 0, T - last), T
+                out.write('\r\x1b[2K' + _lv_lines(n, T, dict(o, phase=phase), color)[0])
+                out.flush()
+                time.sleep(.045)
+            if stop:
+                out.write('\n')
+                break
+    finally:
+        signal.signal(signal.SIGINT, before)
+        out.write('\x1b[?25h')
+        out.flush()
+    return 0
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -9429,6 +10432,8 @@ def main():
         return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
+    if args[:1] == ['live']:
+        return _live_watch(args[1:])
     if args[:1] == ['pair']:
         return _pair(args[1:])
     if args[:1] == ['toss']:

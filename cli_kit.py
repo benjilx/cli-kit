@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -10741,6 +10741,325 @@ def _lamp_main(args):
     return 0
 
 
+# ---- small pictures ----
+
+def _tc_mode():
+    return False if os.environ.get('NO_COLOR') else True if re.search('truecolor|24bit', os.environ.get('COLORTERM', ''), re.I) else 256
+
+
+class _Pix:
+    """A picture with two pixels in every character, one above the other."""
+
+    def __init__(self, cols, rows):
+        self.w, self.h = cols, rows * 2
+        self.d = [None] * (self.w * self.h)
+
+    def paint(self, x0, y0, x1, y1, fn):
+        w, d = self.w, self.d
+        for y in range(max(0, math.floor(y0)), min(self.h, math.ceil(y1))):
+            for x in range(max(0, math.floor(x0)), min(w, math.ceil(x1))):
+                p = fn(x + .5, y + .5)
+                if not p or p[3] <= 0:
+                    continue
+                a, q = min(1, p[3]), d[y * w + x]
+                if not q or a >= 1:
+                    d[y * w + x] = (p[0], p[1], p[2], a)
+                    continue
+                o = q[3] * (1 - a)
+                s = a + o
+                d[y * w + x] = ((p[0] * a + q[0] * o) / s, (p[1] * a + q[1] * o) / s, (p[2] * a + q[2] * o) / s, s)
+
+    def lines(self, color=True, bg=(40, 40, 40), text=(), over=None):
+        w, d, out = self.w, self.d, []
+
+        def at(x, y):
+            p = d[y * w + x]
+            return None if not p or p[3] < .06 else tuple(_tc_near(v) for v in _px_mix(bg, p, p[3]))
+
+        def much(x, y):
+            p = d[y * w + x]
+            return p[3] if p else 0
+        for r in range(self.h // 2):
+            s, f, words = '', '', text[r] if r < len(text) else ''
+            for x in range(w):
+                t = words[x] if x < len(words) else ' '
+                cover = much(x, r * 2) + much(x, r * 2 + 1)
+                o = over(x, r, cover) if over else None
+                if o:
+                    ch, want = o
+                elif t != ' ' and cover < 1:
+                    ch, want = t, ''
+                else:
+                    a, b = at(x, r * 2), at(x, r * 2 + 1)
+                    if not color:
+                        a, b = [bool(c and c[0] * .3 + c[1] * .59 + c[2] * .11 > 100) for c in (a, b)]
+                        ch, want = ('█' if b else '▀') if a else '▄' if b else ' ', ''
+                    elif not a and not b:
+                        ch, want = ' ', ''
+                    elif not b:
+                        ch, want = '▀', _px_code(a, 38, color)
+                    else:
+                        ch, want = '▄', _px_code(b, 38, color) + (';' + _px_code(a, 48, color) if a else '')
+                if want != f:
+                    s += ('\x1b[0m' if f else '') + ('\x1b[' + want + 'm' if want else '')
+                    f = want
+                s += ch
+            out.append(s + '\x1b[0m' if f else s.rstrip(' '))
+        return out
+
+
+def _px_box(x, y, cx, cy, hw, hh, r):
+    dx, dy = abs(x - cx) - hw + r, abs(y - cy) - hh + r
+    ox, oy = max(dx, 0), max(dy, 0)
+    return max(0, min(1, .5 - (math.sqrt(ox * ox + oy * oy) + min(max(dx, dy), 0) - r)))
+
+
+def _px_mix(a, b, p):
+    return (a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p)
+
+
+def _px_code(c, k, color):
+    if color == 256 and color is not True:
+        return '{};5;{}'.format(k, 16 + 36 * _tc_near(c[0] / 51) + 6 * _tc_near(c[1] / 51) + _tc_near(c[2] / 51))
+    return '{};2;{};{};{}'.format(k, *c)
+
+
+def _px_one(v):
+    return max(0, min(1, v))
+
+
+def _px_ease(p):
+    return p * p * (3 - 2 * p)
+
+
+def _px_window():
+    """The window's own background. Dark gray when the terminal does not say."""
+    if not sys.stdin.isatty() or not sys.stdout.isatty() or os.name == 'nt':
+        return 40, 40, 40
+    import select
+    import termios
+    import tty
+    fd = sys.stdin.fileno()
+    saved, got, end = termios.tcgetattr(fd), '', time.time() + .25
+    try:
+        tty.setraw(fd)
+        sys.stdout.write('\x1b]11;?\x07')
+        sys.stdout.flush()
+        while time.time() < end:
+            if select.select([fd], [], [], max(0, end - time.time()))[0]:
+                got += os.read(fd, 1024).decode('utf-8', 'ignore')
+                m = re.search(r'\x1b\]11;rgb:([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})[0-9a-f]*(\x07|\x1b\\)', got, re.I)
+                if m:
+                    return tuple(int(m.group(i), 16) for i in (1, 2, 3))
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+    return 40, 40, 40
+
+
+class _Strip:
+    """A strip of the window that is drawn over and over, without the mouse."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def __enter__(self):
+        sys.stdout.write('\x1b[?25l' + '\n' * (self.rows - 1) + '\x1b[{}A\r'.format(self.rows - 1))
+        sys.stdout.flush()
+        return self
+
+    def draw(self, lines):
+        sys.stdout.write('\x1b[?2026h' + '\n'.join('\r{}\x1b[0m\x1b[K'.format(lines[i] if i < len(lines) else '') for i in range(self.rows)) + '\x1b[{}A\r\x1b[?2026l'.format(self.rows - 1))
+        sys.stdout.flush()
+
+    def __exit__(self, *_):
+        sys.stdout.write('\x1b[{}B\n\x1b[?25h'.format(self.rows - 1))
+        sys.stdout.flush()
+
+
+def _px_cut(s, n):
+    return s[:n - 1] + '…' if len(s) > n else s
+
+
+# toast: a toaster for slow commands
+
+_TO_ROWS = 18
+
+
+def _to_lift(t, end):
+    if end is None or t < end:
+        p = _px_one(t / .42)
+        return 26 * (1 - p * p) + (math.sin((t - .42) / .2 * math.pi) * 1.2 if .42 < t < .62 else 0)
+    u = t - end
+    if u < .27:
+        q = 1 - u / .27
+        return 18 * (1 - q * q)
+    if u < .5:
+        q = (u - .27) / .23
+        return 18 - 9 * q * q
+    if u < .7:
+        return 9 + math.sin((u - .5) / .2 * math.pi) * 1.8
+    return 9 + math.sin((u - .7) / .14 * math.pi) * .6 if u < .84 else 9
+
+
+def toast_lines(t, end=None, ok=True, out=0, cols=43, bg=(40, 40, 40), color=True):
+    """The toaster t seconds in. end is when the command ended, and out is how long ago the toast was taken out."""
+    g, c, done, mix, box, one = _Pix(cols, _TO_ROWS), cols / 2, end is not None and t >= end, _px_mix, _px_box, _px_one
+    u, up = t - end if done else 0, _to_lift(t, end) + (out * out * 190 if out > 0 else 0)
+    heat = one(1 - u / .5) if done else one((t - .3) / .5)
+    brown = (.72 + .28 * one(u / .2) if ok else .72 + 1.28 * one(u / .22)) if done else .72 * (1 - math.exp(-max(0, t - .4) / 1.6))
+    y0 = math.sin(u / .16 * math.pi) * 1.1 if done and u < .16 else math.sin((t - .4) / .16 * math.pi) * .9 if .4 < t < .56 else 0
+    top = 20.5 - up
+
+    def three(a, b, d, p):
+        return mix(a, b, p) if p < 1 else mix(b, d, p - 1)
+
+    def bread(x, y):
+        def whole(i):
+            return max(box(x, y, c, top + 4, 9.2 - i, 4 - i, 3.6 - i), box(x, y, c, top + 8.5, 7.8 - i, 6.5 - i, 1.4))
+        a = whole(0)
+        if a <= 0:
+            return None
+        inner, mid = whole(1.35), 1 - one(math.sqrt((x - c) * (x - c) + (y - top - 7.5) * (y - top - 7.5)) / 9)
+        b = one(brown) * (.8 + .3 * mid) + max(0, brown - 1)
+        spot = one(1 - u / 1.5) * {0: .9, 7: .7}.get((math.floor(x) * 7 + math.floor(y - top) * 11) % 13, 0) * mid if not ok and done else 0
+        k = mix(three((206, 146, 76), (150, 84, 32), (64, 44, 36), b), three((252, 233, 190), (222, 146, 62), (30, 22, 20), b), inner)
+        return mix(k, (255, 106, 28), spot) + (a,)
+    if done and out <= 0:
+        # steam, or smoke
+        for i in range(5 if ok else 8):
+            a = u - .3 - i * (.13 if ok else .11)
+            q = a / .85
+            if a <= 0 or q >= 1 or u > (1.5 if ok else 1.7):
+                continue
+            px, py, r, k = c + ((i * 5) % 13 - 6) * 1.15 + math.sin(a * 5 + i * 2) * 1.2, 11 - q * 12, 1.2 + q * (1.6 if ok else 2.6), math.sin(math.pi * q) * (.42 if ok else .75)
+
+            def puff(x, y):
+                d = math.sqrt((x - px) * (x - px) + (y - py) * (y - py)) / r
+                return None if d > 1.6 else ((235, 235, 240) if ok else (112, 108, 110)) + (k * _px_ease(one(1.6 - d)),)
+            g.paint(px - 5, py - 5, px + 5, py + 5, puff)
+    g.paint(c - 11, top - 1, c + 11, 21, bread)
+    if heat > 0:
+        g.paint(c - 12, 13, c + 12, 21, lambda x, y: (255, 132, 34, .42 * heat * one((y - 13) / 7) * one((y - 13) / 7) * one((11.5 - abs(x - c)) / 3)))
+    g.paint(c - 14, 34, c + 14, 36, lambda x, y: (44, 45, 49, max(box(x, y, c - 10, 34.6, 2.4, 1.1, .6), box(x, y, c + 10, 34.6, 2.4, 1.1, .6))))
+    down = one(1 - u / .09) if done else _px_ease(one((t - .1) / .32))
+    ly = 23.5 + 7 * down + y0
+    g.paint(c + 14, 21, c + 20, 35, lambda x, y: (150, 154, 163, box(x, y, c + 16.6, ly, 2.2, 1.3, 1)))
+
+    def body(x, y):
+        a = box(x, y, c, 27 + y0, 15.5, 7.5 - y0 * .15, 4.2)
+        if a <= 0:
+            return None
+        p = one((y - 19.5 - y0) / 15)
+        k = mix((255, 255, 255), (214, 219, 226), p / .16) if p < .16 else mix((214, 219, 226), (158, 165, 176), (p - .16) / .54) if p < .7 else mix((158, 165, 176), (104, 110, 121), (p - .7) / .3)
+        if heat > 0 and p < .12:
+            k = mix(k, (255, 176, 92), heat * .7 * one((12 - abs(x - c)) / 3))
+        return k + (a,)
+    g.paint(c - 17, 18, c + 17, 36, body)
+    g.paint(c - 11, 19, c + 11, 22, lambda x, y: mix((34, 30, 30), (255, 138, 38), heat) + (box(x, y, c, 20.4 + y0, 9.8, .7, .6),))
+    wy = 28 + y0
+    g.paint(c - 12, 22, c + 12, 34, lambda x, y: (66, 70, 78, box(x, y, c, wy, 11.5, 5.6, 2.6)))
+
+    def window(x, y):
+        a = box(x, y, c, wy, 10.5, 4.6, 1.8)
+        if a <= 0:
+            return None
+        k, s = mix((27, 22, 22), (96, 34, 12), heat), bread(x, y)
+        if s:
+            k = mix(k, mix(s, (255, 120, 30), .16 * heat), s[3])
+        e, hum = min(abs(y - wy + 3.5), abs(y - wy - 3.5)), .9 + .1 * math.sin(t * 5 + x * .5)
+        return mix(k, mix((88, 82, 82), (255, 150, 44), heat), one(1.15 - e) * (.55 + .45 * heat) * (hum if heat > 0 else 1)) + (a,)
+    g.paint(c - 12, 22, c + 12, 34, window)
+    return g.lines(color, bg)
+
+
+def _to_status(name, t, end, ok, last, wide):
+    def s(v):
+        return '{}.{}s'.format(_tc_near(v * 10) // 10, _tc_near(v * 10) % 10) if v < 60 else '{}m {}s'.format(int(v // 60), int(v % 60))
+    under = ' \x1b[2m{}\x1b[22m'.format(_px_cut(last, wide - 2)) if last else ''
+    if end is None or t < end:
+        return [' {}  \x1b[2m{}\x1b[22m'.format(_px_cut(name, wide - 12), s(t)), under]
+    if ok:
+        return [' \x1b[32m✔\x1b[39m {}  \x1b[2m{}\x1b[22m'.format(_px_cut(name, wide - 16), s(end)), under]
+    return [' \x1b[31m✘\x1b[39m {} failed  \x1b[2m{}\x1b[22m'.format(_px_cut(name, wide - 24), s(end)), under]
+
+
+def toast_sample(s, cols=43, bg=(40, 40, 40), color=True):
+    """The sample s seconds in: one slice that burns, and one that does not. None when it is over."""
+    at = 0
+    for i, (end, ok, last) in enumerate(((1.9, False, 'login.test.js: expected 200, got 500'), (2.1, True, '42 passed'))):
+        stay, t = end + (2.9 if i else 1.95), s - at
+        if t < stay:
+            return toast_lines(t, end, ok, 0 if i else max(0, t - end - 1.6), cols, bg, color) + [''] + _to_status('npm test', t, end, ok, last if t >= end else '', cols)
+        at += stay
+    return None
+
+
+def _toast_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('A toaster for slow commands. It pops when they are done: golden if it worked, burnt if it failed.\n\n  cli-kit toast npm test      runs it, and shows what it printed if it failed\n  cli-kit toast               a sample')
+        return 0
+    size = _tc_size()
+    if not sys.stdout.isatty() or size[0] < 38 or size[1] < _TO_ROWS + 4:
+        if not args:
+            print('cli-kit toast needs a terminal, at least 38 columns wide and 22 lines tall.', file=sys.stderr)
+            return 1
+        try:
+            code = subprocess.call(args)
+        except OSError as e:
+            print('cli-kit toast could not run it: {}'.format(e), file=sys.stderr)
+            return 127
+        return 1 if code < 0 else code
+    cols, color, bg, kid, state = min(43, size[0]), _tc_mode(), _px_window(), None, dict(text='', last='', end=None, code=0)
+    t0 = time.time()
+    if args:
+        try:
+            kid = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, FORCE_COLOR=os.environ.get('FORCE_COLOR') or '1'))
+        except OSError as e:
+            print('cli-kit toast could not run it: {}'.format(e), file=sys.stderr)
+            return 127
+
+        def read():
+            import codecs
+            dec = codecs.getincrementaldecoder('utf-8')('replace')
+            while True:
+                d = os.read(kid.stdout.fileno(), 65536)
+                if not d:
+                    break
+                state['text'] = (state['text'] + dec.decode(d))[-200000:]
+                rows = [re.sub(r'[\x00-\x1f\x7f]', ' ', v).strip() for v in re.split(r'[\r\n]+', re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', state['text'][-4000:]))]
+                state['last'] = ([v for v in rows if v] or [state['last']])[-1]
+            code = kid.wait()
+            state['code'] = 130 if code < 0 else code
+            state['end'] = max(.7, time.time() - t0)
+        threading.Thread(target=read, daemon=True).start()
+    stop, before = [], None
+
+    def on_int(*_):
+        stop.append(1)
+        if kid and kid.poll() is None:
+            kid.send_signal(signal.SIGINT)
+    before = signal.signal(signal.SIGINT, on_int)
+    try:
+        with _Strip(_TO_ROWS + 3) as st:
+            tick = time.time()
+            while True:
+                t, end = time.time() - t0, state['end']
+                lines = toast_lines(t, end, state['code'] == 0, 0, cols, bg, color) + [''] + _to_status(' '.join(args), t, end, state['code'] == 0, state['last'], cols) if kid else toast_sample(t, cols, bg, color)
+                if lines:
+                    st.draw(lines)
+                if not lines or (kid and end is not None and t > end + 1.75) or (stop and not kid):
+                    break
+                tick = max(time.time(), tick + 1 / 30)
+                time.sleep(max(0, tick - time.time()))
+    finally:
+        signal.signal(signal.SIGINT, before)
+    if not kid:
+        return 130 if stop else 0
+    if state['code']:
+        sys.stdout.write(state['text'] + ('' if state['text'].endswith('\n') else '\n'))
+    return state['code']
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -10806,6 +11125,8 @@ def main():
         return _live_watch(args[1:])
     if args[:1] == ['lamp']:
         return _lamp_main(args[1:])
+    if args[:1] == ['toast']:
+        return _toast_main(args[1:])
     if args[:1] == ['pair']:
         return _pair(args[1:])
     if args[:1] == ['toss']:

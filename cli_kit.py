@@ -756,9 +756,9 @@ _ALL.update(ZOO)
 _ALL.update(BLOOD)
 
 
-def _check(name, table):
+def _check(name, table, extra=()):
     if name not in table:
-        raise ValueError('No {} called "{}". Try one of these: {}'.format('loading state' if table is not SPINNERS else 'spinner', name, ', '.join(list(table) + (list(TOYS) if table is _ALL else []))))
+        raise ValueError('No {} called "{}". Try one of these: {}'.format('loading state' if table is not SPINNERS else 'spinner', name, ', '.join(list(table) + list(extra))))
 
 
 def _tick():
@@ -832,7 +832,7 @@ def track(items, name='classic', total=None, width=26, out=None, title=None):
     tall = name in TOYS  # the two-line ones
     deep = 8 if name == 'waves' else 0  # the water, eight lines tall
     if not tall and not deep and name != 'border':
-        _check(name, _ALL)
+        _check(name, _ALL, TOYS)
     out = out or sys.stderr
     if total is None:
         items = items if hasattr(items, '__len__') else list(items)

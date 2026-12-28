@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -11060,6 +11060,163 @@ def _toast_main(args):
     return state['code']
 
 
+# unzip, quite literally
+
+_ZP_TOP = 3.5
+
+
+def _zp_y(pull, rows):
+    return _ZP_TOP + pull * (rows * 2 - _ZP_TOP - 2)
+
+
+def zip_lines(pull, open=0, cols=43, rows=18, text=(), bg=(40, 40, 40), color=True):
+    """The zipper. pull and open are 0 to 1: how far down it is, and how far the sides have fallen away. text is what is behind it."""
+    g, c, H, mix, box, one = _Pix(cols, rows), cols / 2, rows * 2, _px_mix, _px_box, _px_one
+    Y, slide = _zp_y(pull, rows) + open * open * 16, open * open * (c + 6)
+    for py in range(H):
+        d = max(0, Y - 1 - (py + .5))
+        w = d * d / (d + 9) * .8 * min(1.25, 36 / H) + slide
+
+        def side(x, y):
+            left, u = x < c, abs(x - c) - w
+            a = one(u + .5)
+            if -2.1 < u < 1.6 and (py >> 1) % 2 == (0 if left else 1):
+                return ((246, 205, 108) if left else (214, 164, 66)) + (one(u + 2.1),)
+            if a <= 0:
+                return None
+            n = math.floor(u)
+            twill, far = -9 if (n + py) % 3 == 0 else 4 if (n + py) % 3 == 1 else 0, one(u / 20) * 16
+            k = (30, 48, 88) if u < 2.6 else (62 + twill - far * .5, 98 + twill - far * .7, 162 + twill - far)
+            return ((236, 150, 62) if n in (5, 7) and py % 4 < 3 else k) + (a,)
+        g.paint(0, py, cols, py + 1, side)
+    tab = Y + 7.5
+
+    def pulltab(x, y):
+        a = box(x, y, c, tab, 2.6, 5.4, 2)
+        return None if a <= 0 else mix(mix((255, 224, 140), (206, 152, 52), one((x - c + 2.6) / 5.2)), (96, 66, 20), box(x, y, c, tab + 2.6, 1, 1.5, .9)) + (a,)
+
+    def slider(x, y):
+        a = box(x, y, c, Y, 4.4, 3, 1.6)
+        return None if a <= 0 else mix((120, 82, 22), mix((255, 236, 170), (212, 158, 58), one((y - Y + 2.4) / 4.8)), box(x, y, c, Y, 3.6, 2.3, 1.1)) + (a,)
+    g.paint(c - 6, Y - 5, c + 6, Y + 15, pulltab)
+    g.paint(c - 6, Y - 5, c + 6, Y + 5, slider)
+    return g.lines(color, bg, text)
+
+
+def _zp_size(n):
+    def one(v):
+        return str(_tc_near(v)) if v >= 10 else '{}.{}'.format(math.floor(v * 10 + .5) // 10, math.floor(v * 10 + .5) % 10)
+    return '{} B'.format(n) if n < 1000 else one(n / 1e3) + ' KB' if n < 1e6 else one(n / 1e6) + ' MB' if n < 1e9 else one(n / 1e9) + ' GB'
+
+
+def zip_list(files, cols=43, rows=18):
+    """The files behind the zipper, as lines of text. files is a list of (name, size)."""
+    room, wide = rows - 4, min(cols - 6, 29)
+    pad, few = ' ' * ((cols - wide) // 2), files if len(files) <= room else files[:room - 1]
+    out = []
+    for name, n in few:
+        s = _zp_size(n)
+        m = _px_cut(name, wide - len(s) - 2)
+        out.append(pad + m + ' ' * (wide - len(m) - len(s)) + s)
+    if len(files) > room:
+        out.append('{}and {} more'.format(pad, len(files) - len(few)))
+    return [''] * max(1, (rows - len(out)) // 2) + out
+
+
+def zip_near(pull, x, y, cols=43, rows=18):
+    """Is this character on the zip's tab?"""
+    return abs(x + .5 - cols / 2) <= 5 and _zp_y(pull, rows) - 4 <= y * 2 + 1 <= _zp_y(pull, rows) + 15
+
+
+def zip_sample():
+    return [('beach.jpg', 4210000), ('cabin.jpg', 3870000), ('dinner.jpg', 2640000), ('ferry.jpg', 5120000), ('first-snow.mov', 84300000), ('garden.jpg', 3310000), ('harbor.jpg', 4760000), ('market.jpg', 2980000), ('pier.jpg', 3540000), ('porch.jpg', 2210000), ('sunset.jpg', 6030000), ('trip-notes.txt', 1840)]
+
+
+def _unzip_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Unzip, quite literally.\n\n  cli-kit unzip photos.zip      pull the zip down, or press space. The files go in a new folder named after it\n  cli-kit unzip                 a sample')
+        return 0
+    import zipfile
+    files, name, src = zip_sample(), '', args[0] if args else None
+    if src:
+        if not os.path.exists(src):
+            print('There is no {} here.'.format(src), file=sys.stderr)
+            return 1
+        try:
+            with zipfile.ZipFile(src) as z:
+                files = [(re.sub(r'[\x00-\x1f\x7f]', '?', i.filename), i.file_size) for i in z.infolist() if not i.filename.endswith('/') and not i.filename.startswith('__MACOSX/')]
+        except (zipfile.BadZipFile, OSError):
+            print('{} does not open as a zip file.'.format(src), file=sys.stderr)
+            return 1
+        name = re.sub(r'\.zip$', '', os.path.basename(src), flags=re.I) or 'files'
+    many = '{} file{}'.format(len(files), '' if len(files) == 1 else 's')
+
+    def take():
+        if not src:
+            return 0, ' \x1b[32m✔\x1b[39m ' + many
+        folder, n = name, 2
+        while True:  # a new folder every time, made on the spot, so nothing is ever written over
+            try:
+                os.mkdir(folder)
+                break
+            except FileExistsError:
+                folder, n = '{} {}'.format(name, n), n + 1
+            except OSError as e:
+                return 1, ' \x1b[31m✘\x1b[39m could not make a folder here ({})'.format(e.strerror)
+        try:
+            with zipfile.ZipFile(src) as z:
+                z.extractall(folder)
+        except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError) as e:
+            try:
+                os.rmdir(folder)  # only goes if it is empty
+            except OSError:
+                pass
+            why = str(e).split('\n')[0]
+            return 1, ' \x1b[31m✘\x1b[39m ' + ('it needs a password' if 'password' in why else why[:60])
+        return 0, ' \x1b[32m✔\x1b[39m {} in {}/'.format(many, folder)
+    size = _tc_size()
+    if not sys.stdout.isatty() or not sys.stdin.isatty() or size[1] < 20 or size[0] < 38 or os.name == 'nt':
+        code, line = take()
+        print(re.sub(r'\x1b\[\d+m', '', line).strip())
+        return code
+    cols, rows, bg, color = min(43, size[0]), 18, _px_window(), _tc_mode()
+    text = zip_list(files, cols, rows)
+
+    def at(y):
+        return (y * 2 + 1 - _ZP_TOP) / (rows * 2 - _ZP_TOP - 2)
+    with _TouchStage(20) as st:
+        pull = want = fall = code = 0
+        off, auto, foot, tick = None, False, ' \x1b[2mpull the zip down\x1b[22m', time.time()
+        while fall < 1:
+            if auto:
+                want = min(1, want + 1 / 42)
+            pull += (want - pull) * .42
+            if not fall and pull > .955:
+                fall = .001
+                code, foot = take()
+            if fall:
+                fall, pull = min(1, fall + 1 / 20), min(1, pull + .01)
+            st.draw(zip_lines(pull, fall, cols, rows, text, bg, color) + ['', foot])
+            tick = max(time.time(), tick + 1 / 30)
+            for e in st.events(tick):
+                k = e.get('k')
+                if fall:
+                    continue
+                if e['t'] == 'down' and zip_near(pull, e['x'], e['y'], cols, rows):
+                    off = pull - at(e['y'])
+                elif e['t'] == 'drag' and off is not None:
+                    want = _px_one(at(e['y']) + off)
+                elif e['t'] == 'up':
+                    off = None
+                elif k in ('space', 'enter'):
+                    auto = True
+                elif k in ('q', 'esc', 'int'):
+                    st.last = zip_lines(pull, 0, cols, rows, text, bg, color) + ['', ' \x1b[2mleft zipped, nothing was taken out\x1b[22m']
+                    return 130 if k == 'int' else 0
+        st.last = text + [''] * (rows - len(text)) + ['', foot]
+    return code
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -11127,6 +11284,8 @@ def main():
         return _lamp_main(args[1:])
     if args[:1] == ['toast']:
         return _toast_main(args[1:])
+    if args[:1] == ['unzip']:
+        return _unzip_main(args[1:])
     if args[:1] == ['pair']:
         return _pair(args[1:])
     if args[:1] == ['toss']:

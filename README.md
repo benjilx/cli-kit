@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, six spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1048,7 +1048,7 @@ loaderLines('thread', 0.5, { steps: ['Run tests', 'Build', 'Publish'] }); // a l
 
 The first three are one line, through `loader`. The last three are a few lines tall, through `loaderLines`. In Python they are `loader` and `loader_lines`.
 
-## Six spinners that show what the job is doing
+## Eight spinners that show what the job is doing
 
 Each one reacts to something real: what was found, how busy it is, how many jobs are running, or which step it's on.
 
@@ -1063,7 +1063,11 @@ cli-kit live
 - **`morse`**: blinks the name of the current step in real Morse code.
 - **`orbit`**: one moon per job running at once.
 - **`metronome`**: swings faster the busier the job is.
-- **`dice`**: tumbles while it works and lands on the number of things done.
+- **`dice`**: tumbles while it works and lands on the number of things done. Give `count` for several dice.
+- **`pulse`**: a heartbeat line that stays flat while nothing answers, and beats each time something does. Call `found()` for each answer.
+- **`lock`**: a combination lock with one dial per step. Each dial clicks into place when its step is done.
+
+<p align="center"><img src="previews/live-more.gif" width="560" alt="Three spinners in one terminal window. A heartbeat line beats green each time a server answers. Three lock dials spin and click into place one at a time as test, build, and publish finish. Three dice tumble while files are formatted, then stop one after another. Each line ends on a green check."></p>
 
 ```js
 const { liveSpin } = require('cli-kit');

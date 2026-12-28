@@ -188,8 +188,8 @@ export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' |
 /** The tall loaders, as lines: typewriter and thread take steps (a list of names), tide takes rows. The number of lines stays the same from start to finish. */
 export function loaderLines(name: 'typewriter' | 'tide' | 'thread', progress?: number, options?: { steps?: string[]; width?: number; rows?: number; t?: number; color?: boolean | 256 }): string[];
 export const LINE_LOADERS: Record<string, unknown>;
-/** Six spinners that show what the job is doing. One line of text for time t, in seconds. radar takes found (the times it found something), morse takes text, orbit takes jobs, metronome takes rate (0 to 1) or phase, dice takes value and done. */
-export function live(name: 'radar' | 'breath' | 'morse' | 'orbit' | 'metronome' | 'dice', t?: number, options?: { found?: number[]; text?: string; jobs?: number; rate?: number; phase?: number; value?: number; done?: number; color?: boolean | 256 }): string;
+/** Eight spinners that show what the job is doing. pulse takes beats (the times something answered), lock takes steps, done (how many dials have clicked), and code, and dice takes count with value as a list for several dice. One line of text for time t, in seconds. radar takes found (the times it found something), morse takes text, orbit takes jobs, metronome takes rate (0 to 1) or phase, dice takes value and done. */
+export function live(name: 'radar' | 'breath' | 'morse' | 'orbit' | 'metronome' | 'dice' | 'pulse' | 'lock', t?: number, options?: { found?: number[]; text?: string; jobs?: number; rate?: number; phase?: number; value?: number | number[]; done?: number; count?: number; beats?: number[]; steps?: number; code?: string; color?: boolean | 256 }): string;
 /** The same, as lines: the radar is two rows tall here. */
 export function liveLines(name: string, t?: number, options?: Record<string, unknown>): string[];
 /** Starts one on the terminal. set() feeds it while it runs, found() marks a find on the radar, stop() ends it with a last line. */

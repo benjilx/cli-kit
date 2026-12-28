@@ -1035,12 +1035,14 @@ cli-kit pair
 
 - **`cli-kit pair` prints a join command and copies it.** Send it to the other person. They paste it into their own terminal, and their caret shows up in your line.
 - **Everyone types in the same line.** Each person has a color, and a name tag sits above their caret while they type. `--as Alex` sets the name.
-- **Only the host's Enter runs the line**, on the host's machine. A guest's keys can only edit the text, and the guest sees the output of what you run.
+- **It edits like your own shell.** Arrows and word jumps, up and down for earlier lines, and Tab to finish commands and file names, for the host and for guests. Up to four guests can join.
+- **Only the host's Enter runs the line**, on the host's machine. A guest's keys can only edit the text. A guest's Enter asks: the host sees "Alex asks to run it" and decides.
+- **What you run gets a real terminal.** Colors stay, progress bars redraw in place, and a command that asks a question gets its answer from the host's keyboard. Guests see the output.
 - **It needs the same network and a code.** It only listens while it runs, a joiner needs the four-letter code, and five wrong codes close the invite. Nothing leaves your network and nothing is encrypted, so use it on a network you trust.
 
-Good to know: the command you run prints through a pipe, so some programs leave out their colors. `cd` works and is kept. Ctrl-C stops a running command, and Ctrl-D on an empty line ends the session. Node and Python can join each other.
+Good to know: `cd` works and is kept. Full-screen programs like `vim` or `top` work for the host, but a guest only sees a rough copy. Tab leaves out names that would need quotes. Ctrl-C stops a running command, and Ctrl-D on an empty line ends the session. Node and Python can join each other.
 
-In code, the shared line is plain functions that only make text: `pairKey(state, id, key)` gives the line after one key from one person, and `pairView(state, me, { prompt, names })` gives the tag row, the line, and where your cursor goes. In Python they are `pair_key` and `pair_view`.
+In code, the shared line is plain functions that only make text: `pairKey(state, id, key)` gives the line after one key from one person, `pairView(state, me, { prompt, names })` gives the tag row, the line, and where your cursor goes, and `pairFill(start, names)` gives what Tab adds. In Python they are `pair_key`, `pair_view`, and `pair_fill`.
 
 ## Toss it in the bin
 

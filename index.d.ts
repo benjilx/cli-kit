@@ -179,17 +179,19 @@ export function sunsetStrip(rise: number, set: number, base?: [number, number, n
 export function sunsetPlay(now: number, rise: number, set: number, steps?: number): number[];
 /** A shared command line: its text, each person's caret, and who has typed on it. Ids are seats as text: the host is '0'. */
 export interface PairState { text: string; at: Record<string, number>; seen: string[] }
-/** The shared line after one key from one person: a letter, or 'left', 'right', 'home', 'end', 'back', 'del', 'clear'. */
+/** The shared line after one key from one person: a letter, or 'left', 'right', 'home', 'end', 'back', 'del', 'wleft', 'wright', 'wback', 'kill', 'clear'. */
 export function pairKey(state: PairState, id: string, key: string): PairState;
-/** What a burst of typing means, as a list of keys: letters, moves, 'enter', 'int' (ctrl-C), 'quit' (ctrl-D). */
+/** What a burst of typing means, as a list of keys: letters, moves, 'up', 'down', 'tab', 'enter', 'int' (ctrl-C), 'quit' (ctrl-D). */
 export function pairKeys(chunk: string): string[];
 /** The row of name tags, the line itself, and the column for your own cursor. */
 export function pairView(state: PairState, me: string, opts?: { prompt?: string; names?: Record<string, string>; color?: boolean; width?: number }): { tags: string; line: string; col: number };
+/** What Tab adds: the rest of the one name that starts that way, or as far as they all agree. Names of folders end in a slash. */
+export function pairFill(start: string, names: string[]): string;
 /** The join command the host sends. */
 export function pairInvite(address: string, port: number, code: string): string;
-/** Output from the other machine with everything but text and color taken out. */
+/** Output from the other machine with everything but text, color, and moves within the line taken out. */
 export function pairClean(text: string): string;
-/** Hosts a shared command line until you close it. Guests edit the line; only your Enter runs it, on this machine. */
+/** Hosts a shared command line until you close it. Guests edit the line and can ask you to run it; only your Enter runs it, on this machine. */
 export function pairHost(opts?: { on?: string; copy?: boolean; name?: string }): Promise<number>;
 /** Joins a shared command line on another machine. */
 export function pairJoin(address: string, port: number | string, code: string, opts?: { name?: string }): Promise<number>;

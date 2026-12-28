@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'pair_key', 'pair_keys', 'pair_view', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -7264,11 +7264,14 @@ def _toss(args):
 
 
 # ---- pair: multiplayer terminal. Someone on your Wi-Fi joins your command line with their own caret and name tag. Only the host can run the line ----
+# In the line: arrows, word jumps, up and down for earlier lines, Tab for commands and file names. A guest's Enter asks the host to run it.
 
 _PAIR_COLORS = ((10, 132, 255), (191, 90, 242), (48, 209, 88), (255, 159, 10), (255, 55, 95))  # one per seat: the host is seat 0
-_PAIR_MOVES = ('left', 'right', 'home', 'end', 'back', 'del')
-_PAIR_SEQ = {'\x1b[D': 'left', '\x1bOD': 'left', '\x1b[C': 'right', '\x1bOC': 'right', '\x1b[H': 'home', '\x1bOH': 'home', '\x1b[1~': 'home', '\x1b[F': 'end', '\x1bOF': 'end', '\x1b[4~': 'end', '\x1b[3~': 'del'}
-_PAIR_CTRL = {'\x7f': 'back', '\b': 'back', '\x01': 'home', '\x05': 'end', '\x02': 'left', '\x06': 'right', '\x15': 'clear', '\x03': 'int', '\x04': 'quit', '\r': 'enter', '\n': 'enter'}
+_PAIR_MOVES = ('left', 'right', 'home', 'end', 'back', 'del', 'wleft', 'wright', 'wback', 'kill')
+_PAIR_EXTRA = ('up', 'down', 'tab')
+_PAIR_SEQ = {'\x1b[D': 'left', '\x1bOD': 'left', '\x1b[C': 'right', '\x1bOC': 'right', '\x1b[H': 'home', '\x1bOH': 'home', '\x1b[1~': 'home', '\x1b[F': 'end', '\x1bOF': 'end', '\x1b[4~': 'end', '\x1b[3~': 'del',
+             '\x1b[A': 'up', '\x1bOA': 'up', '\x1b[B': 'down', '\x1bOB': 'down', '\x1bb': 'wleft', '\x1bf': 'wright', '\x1b[1;3D': 'wleft', '\x1b[1;3C': 'wright', '\x1b[1;5D': 'wleft', '\x1b[1;5C': 'wright', '\x1b\x7f': 'wback'}
+_PAIR_CTRL = {'\x7f': 'back', '\b': 'back', '\x01': 'home', '\x05': 'end', '\x02': 'left', '\x06': 'right', '\x15': 'clear', '\x03': 'int', '\x04': 'quit', '\r': 'enter', '\n': 'enter', '\t': 'tab', '\x17': 'wback', '\x0b': 'kill', '\x10': 'up', '\x0e': 'down'}
 
 
 def _pair_one(k):
@@ -7280,6 +7283,14 @@ def pair_key(state, id, key):
     chars, at, old = list(state.get('text') or ''), dict(state.get('at') or {}), list(state.get('seen') or [])
     seen = old if id in old else old + [id]
     p = max(0, min(len(chars), at[id] if id in at else len(chars)))
+
+    def back():  # where the word before the caret starts
+        q = p
+        while q > 0 and chars[q - 1] == ' ':
+            q -= 1
+        while q > 0 and chars[q - 1] != ' ':
+            q -= 1
+        return q
     if key == 'clear':
         at = {k: 0 for k in at}
         at[id] = 0
@@ -7304,6 +7315,29 @@ def pair_key(state, id, key):
             for k in at:
                 if k != id and at[k] > p:
                     at[k] -= 1
+    elif key == 'wback':
+        q = back()
+        cut = p - q
+        del chars[q:p]
+        for k in at:
+            if k != id:
+                if at[k] >= p:
+                    at[k] -= cut
+                elif at[k] > q:
+                    at[k] = q
+        p = q
+    elif key == 'kill':
+        del chars[p:]
+        for k in at:
+            if k != id and at[k] > p:
+                at[k] = p
+    elif key == 'wleft':
+        p = back()
+    elif key == 'wright':
+        while p < len(chars) and chars[p] == ' ':
+            p += 1
+        while p < len(chars) and chars[p] != ' ':
+            p += 1
     elif key == 'left':
         p = max(0, p - 1)
     elif key == 'right':
@@ -7322,11 +7356,11 @@ def pair_key(state, id, key):
 
 
 def pair_keys(chunk):
-    """What a burst of typing means: letters, 'left', 'right', 'home', 'end', 'back', 'del', 'clear', 'enter', 'int', 'quit'."""
+    """What a burst of typing means: letters, 'left', 'right', 'home', 'end', 'back', 'del', 'wleft', 'wright', 'wback', 'kill', 'clear', 'up', 'down', 'tab', 'enter', 'int', 'quit'."""
     out, s, i = [], str(chunk), 0
     while i < len(s):
         if s[i] == '\x1b':
-            m = re.match(r'\x1b(?:\[[0-9;]*[A-Za-z~]|O[A-Za-z])', s[i:i + 12])
+            m = re.match(r'\x1b(?:\[[0-9;]*[A-Za-z~]|O[A-Za-z]|[bf\x7f])', s[i:i + 12])
             if m:
                 if m.group(0) in _PAIR_SEQ:
                     out.append(_PAIR_SEQ[m.group(0)])
@@ -7377,14 +7411,27 @@ def pair_view(state, me, prompt='', names=None, color=False, width=0):
     return {'tags': tags, 'line': line, 'col': lead + mine - off}
 
 
+def pair_fill(start, names):
+    """What Tab adds: the rest of the one name that starts that way, or as far as they all agree. Names of folders end in a slash."""
+    hits = sorted(set(n for n in names if isinstance(n, str) and n.startswith(start) and n != start))
+    if not hits:
+        return ''
+    if len(hits) == 1:
+        return hits[0][len(start):] + ('' if hits[0].endswith('/') else ' ')
+    a, b, n = hits[0], hits[-1], 0
+    while n < len(a) and n < len(b) and a[n] == b[n]:
+        n += 1
+    return a[:n][len(start):]
+
+
 def pair_invite(address, port, code):
     """The join command."""
     return 'cli-kit pair {}:{} {}'.format(address, port, code)
 
 
 def pair_clean(text):
-    """Output from the other machine with everything but text and color taken out."""
-    return re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[^\n]?|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', lambda m: m.group(0) if re.match(r'\x1b\[[0-9;]*m$', m.group(0)) else '', str(text))
+    """Output from the other machine with everything but text, color, and moves within the line taken out."""
+    return re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[^\n]?|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', lambda m: m.group(0) if re.match(r'\x1b\[[0-9;]*[mKABCDG]$', m.group(0)) else '', str(text))
 
 
 def _pair_name(s):
@@ -7441,6 +7488,49 @@ def _pair_read(sock, q, tag):
     q.put(('closed', tag, None))
 
 
+_PAIR_PLAIN = re.compile(r'[A-Za-z0-9._@%+=:,-]+/?$')
+_PAIR_CMDS = []
+
+
+def _pair_complete(text, caret):
+    """What Tab adds for the word before a caret: a command for the first word, a file or folder for the rest. Names that would need quoting are left out."""
+    chars, s = list(text), caret
+    while s > 0 and chars[s - 1] != ' ':
+        s -= 1
+    word, first = ''.join(chars[s:caret]), not ''.join(chars[:s]).strip()
+    if first and '/' not in word:
+        if not word:
+            return ''
+        if not _PAIR_CMDS:
+            for d in (os.environ.get('PATH') or '').split(os.pathsep):
+                try:
+                    _PAIR_CMDS.extend(n for n in os.listdir(d) if _PAIR_PLAIN.match(n))
+                except OSError:
+                    pass
+            _PAIR_CMDS.append('cd')
+        return pair_fill(word, _PAIR_CMDS)
+    cut = word.rfind('/')
+    folder, base = (word[:cut + 1], word[cut + 1:]) if cut >= 0 else ('', word)
+    real, names = os.path.join(os.path.expanduser('~'), folder[2:]) if folder.startswith('~/') else folder or '.', []
+    try:
+        with os.scandir(real) as it:
+            for e in it:
+                if (base.startswith('.') or not e.name.startswith('.')) and _PAIR_PLAIN.match(e.name):
+                    try:
+                        is_dir = e.is_dir()
+                    except OSError:
+                        is_dir = False
+                    names.append(e.name + ('/' if is_dir else ''))
+    except OSError:
+        pass
+    return pair_fill(base, names)
+
+
+def _pair_aside(put, state, id, text):
+    """A short word after the line, gone at the next key."""
+    put('\x1b7\x1b[{}C'.format(max(0, len(state['text']) - (state['at'].get(id) or 0)) + 2) + text + '\x1b[K\x1b8')
+
+
 def _pair_rows(put, v):
     """The two rows of a prompt: name tags above, the line below. The cursor rests on the line."""
     put('\r\x1b[1A' + v['tags'] + '\x1b[K\r\n' + v['line'] + '\x1b[K\r' + ('\x1b[{}C'.format(v['col']) if v['col'] else ''))
@@ -7467,8 +7557,8 @@ def pair_host(on=None, copy=True, name=None, out=None):
         return '\x1b[2m{}\x1b[22m'.format(s) if color else s
     code = ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(4))
     who = _pair_name(name or _pair_me())
-    names, peers, notes, waiting, q = {'0': who}, {}, [], {}, queue.Queue()
-    S = {'state': {'text': '', 'at': {'0': 0}, 'seen': []}, 'next': 1, 'wrong': 0, 'busy': False, 'child': None, 'shown': False, 'last': '\n', 'over': False}
+    names, peers, notes, waiting, hist, q = {'0': who}, {}, [], {}, [], queue.Queue()
+    S = {'state': {'text': '', 'at': {'0': 0}, 'seen': []}, 'next': 1, 'wrong': 0, 'busy': False, 'child': None, 'shown': False, 'last': '\n', 'over': False, 'hpos': -1, 'stash': '', 'own': False, 'sig': None}
 
     def prompt():
         return _pair_prompt(_pair_me(), socket.gethostname(), os.getcwd(), os.path.expanduser('~'))
@@ -7521,6 +7611,10 @@ def pair_host(on=None, copy=True, name=None, out=None):
             emit('\n')
         S['child'], S['busy'] = None, False
         S['state'] = {'text': '', 'at': {k: 0 for k in S['state']['at']}, 'seen': []}
+        if S['own']:
+            S['own'] = False
+            signal.signal(signal.SIGINT, S['sig'])
+            tty.setraw(fd)
         everyone({'t': 'done', 'code': code_, 'prompt': prompt(), 'state': S['state']})
         for text, id in notes:
             put(_pair_dot(id, color) + ' ' + text + '\r\n')
@@ -7541,6 +7635,32 @@ def pair_host(on=None, copy=True, name=None, out=None):
         rc = child.wait()
         q.put(('exit', None, 130 if rc < 0 else rc))
 
+    def set_line(text, id):  # a whole line put in place, as history does: everyone's caret goes to its end
+        S['state'] = {'text': text, 'at': {k: len(text) for k in S['state']['at']}, 'seen': [id]}
+
+    def special(id, k):
+        if k == 'up':
+            if not hist:
+                return
+            if S['hpos'] < 0:
+                S['stash'], S['hpos'] = S['state']['text'], len(hist)
+            if S['hpos'] > 0:
+                S['hpos'] -= 1
+                set_line(hist[S['hpos']], id)
+        elif k == 'down':
+            if S['hpos'] < 0:
+                return
+            S['hpos'] += 1
+            if S['hpos'] >= len(hist):
+                S['hpos'] = -1
+                set_line(S['stash'], id)
+            else:
+                set_line(hist[S['hpos']], id)
+        elif k == 'tab':
+            st = S['state']
+            for ch in _pair_complete(st['text'], st['at'][id] if id in st['at'] else len(st['text'])):
+                S['state'] = pair_key(S['state'], id, ch)
+
     def run():
         line = S['state']['text']
         S['state'] = pair_key(S['state'], '0', 'end')
@@ -7548,9 +7668,11 @@ def pair_host(on=None, copy=True, name=None, out=None):
         draw()
         put('\r\n')
         everyone({'t': 'run', 'state': S['state']})
-        S['busy'], S['last'] = True, '\n'
+        S['busy'], S['last'], S['hpos'] = True, '\n', -1
         if not line.strip():
             return done(0)
+        if not hist or hist[-1] != line:
+            hist.append(line)
         cd = re.match(r'\s*cd(?:\s+(.*?))?\s*$', line)
         if cd:
             arg = re.sub(r'^([\'"])(.*)\1$', r'\2', cd.group(1) or '~')
@@ -7561,8 +7683,18 @@ def pair_host(on=None, copy=True, name=None, out=None):
                 emit('cd: no such file or directory: {}\n'.format(arg))
                 return done(1)
             return done(0)
+        sh = os.environ.get('SHELL') or '/bin/sh'
+        # through `script` the command gets a real terminal: its colors stay, and it can ask you things. Your keys go straight to it until it ends
+        real = None
+        if not os.environ.get('CLI_KIT_PAIR_PLAIN') and os.path.exists('/usr/bin/script'):
+            real = ['-q', '/dev/null', sh, '-c', line] if sys.platform == 'darwin' else ['-qefc', line, '/dev/null'] if sys.platform.startswith('linux') else None
         try:
-            S['child'] = subprocess.Popen([os.environ.get('SHELL') or '/bin/sh', '-c', line], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if real:
+                S['own'], S['sig'] = True, signal.signal(signal.SIGINT, lambda *a: None)
+                termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+                S['child'] = subprocess.Popen(['/usr/bin/script'] + real, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            else:
+                S['child'] = subprocess.Popen([sh, '-c', line], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         except OSError as e:
             emit('could not run it: {}\n'.format(e))
             return done(127)
@@ -7595,6 +7727,10 @@ def pair_host(on=None, copy=True, name=None, out=None):
                     return stop()
                 S['state'] = pair_key(S['state'], '0', 'clear')
                 S['state']['seen'] = []
+                S['hpos'] = -1
+                sync()
+            elif k in _PAIR_EXTRA:
+                special('0', k)
                 sync()
             else:
                 S['state'] = pair_key(S['state'], '0', k)
@@ -7633,9 +7769,17 @@ def pair_host(on=None, copy=True, name=None, out=None):
                 note('{} joined'.format(names[id]), id)
             return
         k = m.get('k')
-        if m.get('t') == 'key' and not S['busy'] and (k in _PAIR_MOVES or _pair_one(k)):
+        if S['busy']:
+            return
+        if m.get('t') == 'key' and (k in _PAIR_MOVES or _pair_one(k)):
             S['state'] = pair_key(S['state'], id, k)
             sync()
+        elif m.get('t') == 'key' and k in _PAIR_EXTRA:
+            special(id, k)
+            sync()
+        elif m.get('t') == 'ask' and S['state']['text'].strip():
+            draw()
+            _pair_aside(put, S['state'], '0', dim('{} asks to run it'.format(names[id])))
 
     def on_closed(sock):
         id = waiting.pop(sock, {}).get('id')
@@ -7694,7 +7838,9 @@ def pair_host(on=None, copy=True, name=None, out=None):
     threading.Thread(target=accept, args=(srv,), daemon=True).start()
     try:
         while not S['over']:
-            if select.select([fd], [], [], 0.03)[0]:
+            if S['own']:  # a running command has the keyboard
+                time.sleep(0.03)
+            elif select.select([fd], [], [], 0.03)[0]:
                 on_keys(os.read(fd, 1024).decode('utf-8', 'replace'))
             now = time.time()
             for sock, w in list(waiting.items()):
@@ -7775,7 +7921,7 @@ def pair_join(address, port, code, name=None, out=None):
             return stop('Could not join: {}.'.format(pair_clean(str(m.get('why')))[:80]), 1)
         if t == 'welcome':
             G.update(id=str(m.get('id')), host=_pair_name(m.get('host')), names=m.get('names') or {}, prompt=pair_clean(str(m.get('prompt') or '')), state=m.get('state'), busy=bool(m.get('busy')))
-            put(_pair_dot('0', color) + " joined {}'s terminal\r\n  ".format(G['host']) + dim('type with them. Only {} can run the line'.format(G['host'])) + '\r\n')
+            put(_pair_dot('0', color) + " joined {}'s terminal\r\n  ".format(G['host']) + dim('type with them. Enter asks {} to run the line'.format(G['host'])) + '\r\n')
             if not G['busy']:
                 fresh()
             return
@@ -7824,7 +7970,11 @@ def pair_join(address, port, code, name=None, out=None):
                         continue
                     elif k == 'enter':
                         draw()
-                        put('\x1b7' + ' ' * max(0, len(G['state']['text']) - (G['state']['at'].get(G['id']) or 0)) + dim('  only {} can run it'.format(G['host'])) + '\x1b8')
+                        if G['state']['text'].strip():
+                            _pair_send(sock, {'t': 'ask'})
+                            _pair_aside(put, G['state'], G['id'], dim('asked {} to run it'.format(G['host'])))
+                        else:
+                            _pair_aside(put, G['state'], G['id'], dim('only {} can run it'.format(G['host'])))
                     elif k != 'clear':
                         _pair_send(sock, {'t': 'key', 'k': k})
             while not G['over']:
@@ -7848,7 +7998,7 @@ def pair_join(address, port, code, name=None, out=None):
 def _pair(args):
     args = list(args)
     if args[:1] in (['--help'], ['-h']):
-        print('Multiplayer terminal: someone on your Wi-Fi joins your command line, with their own caret and name tag. Only you can run the line.\n\n  cli-kit pair                            prints a join command and copies it\n  cli-kit pair 192.168.1.24:51234 k7mq    joins, from the other machine\n  cli-kit pair --as Alex ...              the name on your tag\n\nNothing leaves your network and nothing is encrypted, so use it on a network you trust.')
+        print('Multiplayer terminal: someone on your Wi-Fi joins your command line, with their own caret and name tag. Only you can run the line.\n\n  cli-kit pair                            prints a join command and copies it\n  cli-kit pair 192.168.1.24:51234 k7mq    joins, from the other machine\n  cli-kit pair --as Alex ...              the name on your tag\n\nIn the line: arrows, up and down for earlier lines, Tab for commands and file names. A guest\'s Enter asks the host to run it.\nNothing leaves your network and nothing is encrypted, so use it on a network you trust.')
         return 0
 
     def flag(n):

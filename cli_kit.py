@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'pair_key', 'pair_keys', 'pair_view', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -7263,6 +7263,616 @@ def _toss(args):
     return 0 if done else 1
 
 
+# ---- pair: multiplayer terminal. Someone on your Wi-Fi joins your command line with their own caret and name tag. Only the host can run the line ----
+
+_PAIR_COLORS = ((10, 132, 255), (191, 90, 242), (48, 209, 88), (255, 159, 10), (255, 55, 95))  # one per seat: the host is seat 0
+_PAIR_MOVES = ('left', 'right', 'home', 'end', 'back', 'del')
+_PAIR_SEQ = {'\x1b[D': 'left', '\x1bOD': 'left', '\x1b[C': 'right', '\x1bOC': 'right', '\x1b[H': 'home', '\x1bOH': 'home', '\x1b[1~': 'home', '\x1b[F': 'end', '\x1bOF': 'end', '\x1b[4~': 'end', '\x1b[3~': 'del'}
+_PAIR_CTRL = {'\x7f': 'back', '\b': 'back', '\x01': 'home', '\x05': 'end', '\x02': 'left', '\x06': 'right', '\x15': 'clear', '\x03': 'int', '\x04': 'quit', '\r': 'enter', '\n': 'enter'}
+
+
+def _pair_one(k):
+    return isinstance(k, str) and len(k) == 1 and ord(k) >= 32 and ord(k) != 127 and not 128 <= ord(k) < 160
+
+
+def pair_key(state, id, key):
+    """The shared line after one key from one person. state = {'text', 'at': {id: caret}, 'seen': [ids who typed]}."""
+    chars, at, old = list(state.get('text') or ''), dict(state.get('at') or {}), list(state.get('seen') or [])
+    seen = old if id in old else old + [id]
+    p = max(0, min(len(chars), at[id] if id in at else len(chars)))
+    if key == 'clear':
+        at = {k: 0 for k in at}
+        at[id] = 0
+        return {'text': '', 'at': at, 'seen': seen}
+    if _pair_one(key):
+        if len(chars) < 2000:
+            chars.insert(p, key)
+            for k in at:
+                if k != id and at[k] > p:
+                    at[k] += 1
+            p += 1
+    elif key == 'back':
+        if p > 0:
+            del chars[p - 1]
+            for k in at:
+                if k != id and at[k] >= p:
+                    at[k] -= 1
+            p -= 1
+    elif key == 'del':
+        if p < len(chars):
+            del chars[p]
+            for k in at:
+                if k != id and at[k] > p:
+                    at[k] -= 1
+    elif key == 'left':
+        p = max(0, p - 1)
+    elif key == 'right':
+        p = min(len(chars), p + 1)
+    elif key == 'home':
+        p = 0
+    elif key == 'end':
+        p = len(chars)
+    else:
+        return {'text': state.get('text') or '', 'at': at, 'seen': old}
+    at[id] = p
+    for k in at:  # someone who has not typed on this line yet waits at its end
+        if k not in seen:
+            at[k] = len(chars)
+    return {'text': ''.join(chars), 'at': at, 'seen': seen}
+
+
+def pair_keys(chunk):
+    """What a burst of typing means: letters, 'left', 'right', 'home', 'end', 'back', 'del', 'clear', 'enter', 'int', 'quit'."""
+    out, s, i = [], str(chunk), 0
+    while i < len(s):
+        if s[i] == '\x1b':
+            m = re.match(r'\x1b(?:\[[0-9;]*[A-Za-z~]|O[A-Za-z])', s[i:i + 12])
+            if m:
+                if m.group(0) in _PAIR_SEQ:
+                    out.append(_PAIR_SEQ[m.group(0)])
+                i += len(m.group(0))
+            else:
+                i += 1
+            continue
+        ch = s[i]
+        i += 1
+        if ch in _PAIR_CTRL:
+            out.append(_PAIR_CTRL[ch])
+        elif _pair_one(ch):
+            out.append(ch)
+    return out
+
+
+def pair_view(state, me, prompt='', names=None, color=False, width=0):
+    """Gives {'tags', 'line', 'col'}: the row of name tags, the line itself, and where your own cursor goes."""
+    names = names or {}
+    chars, at, lead = list(state.get('text') or ''), state.get('at') or {}, len(prompt)
+    mine = at[me] if me in at else len(chars)
+    room = max(8, width - lead - 1) if width else len(chars) + 1
+    off = mine - (room - 1) if mine > room - 1 else 0
+    vis = chars[off:off + room]
+    peers = sorted(((at[k] - off, int(k), k) for k in (state.get('seen') or []) if k != me and k in at and 0 <= at[k] - off <= len(vis)))
+
+    def paint(s, id):
+        c = _PAIR_COLORS[int(id) % len(_PAIR_COLORS)]
+        return '\x1b[48;2;{};{};{}m\x1b[97m{}\x1b[0m'.format(c[0], c[1], c[2], s) if color else s
+    tags, used = '', 0
+    for pos, _, k in peers:
+        label = ' {} '.format(names.get(k) or 'guest') if color else (names.get(k) or 'guest')
+        start = max(lead + pos, used + 1 if used else 0)
+        if width:
+            start = min(start, width - 1 - len(label))
+        if start < (used + 1 if used else 0):
+            continue
+        tags += ' ' * (start - used) + paint(label, k)
+        used = start + len(label)
+    line = prompt
+    for i in range(len(vis) + 1):
+        p = next((k for pos, _, k in peers if pos == i), None)
+        if i == len(vis):
+            if p is not None and color:
+                line += paint(' ', p)
+        else:
+            line += paint(vis[i], p) if p is not None and color else vis[i]
+    return {'tags': tags, 'line': line, 'col': lead + mine - off}
+
+
+def pair_invite(address, port, code):
+    """The join command."""
+    return 'cli-kit pair {}:{} {}'.format(address, port, code)
+
+
+def pair_clean(text):
+    """Output from the other machine with everything but text and color taken out."""
+    return re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[^\n]?|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', lambda m: m.group(0) if re.match(r'\x1b\[[0-9;]*m$', m.group(0)) else '', str(text))
+
+
+def _pair_name(s):
+    return re.sub(r'[^A-Za-z0-9 _.-]', '', '' if s is None else str(s)).strip()[:12].strip() or 'guest'
+
+
+def _pair_prompt(user, host, cwd, home):
+    return '{}@{} {} % '.format(user, str(host).split('.')[0], '~' if cwd == home else os.path.basename(cwd) or '/')
+
+
+def _pair_me():
+    try:
+        import getpass
+        return getpass.getuser()
+    except Exception:
+        return 'host'
+
+
+def _pair_dot(id, color):
+    c = _PAIR_COLORS[int(id) % len(_PAIR_COLORS)]
+    return '\x1b[38;2;{};{};{}m●\x1b[0m'.format(c[0], c[1], c[2]) if color else '●'
+
+
+def _pair_send(sock, m):
+    import json
+    try:
+        sock.sendall((json.dumps(m, ensure_ascii=False) + '\n').encode('utf-8'))
+    except OSError:
+        pass
+
+
+def _pair_read(sock, q, tag):
+    """Reads one JSON message per line from a socket into the queue, then says it closed."""
+    import json
+    buf = b''
+    try:
+        while True:
+            d = sock.recv(65536)
+            if not d:
+                break
+            buf += d
+            if len(buf) > 262144:
+                break
+            while b'\n' in buf:
+                raw, buf = buf.split(b'\n', 1)
+                try:
+                    m = json.loads(raw.decode('utf-8', 'replace'))
+                except ValueError:
+                    continue
+                if isinstance(m, dict):
+                    q.put(('msg', tag, m))
+    except OSError:
+        pass
+    q.put(('closed', tag, None))
+
+
+def _pair_rows(put, v):
+    """The two rows of a prompt: name tags above, the line below. The cursor rests on the line."""
+    put('\r\x1b[1A' + v['tags'] + '\x1b[K\r\n' + v['line'] + '\x1b[K\r' + ('\x1b[{}C'.format(v['col']) if v['col'] else ''))
+
+
+def pair_host(on=None, copy=True, name=None, out=None):
+    """Hosts a shared command line until you close it. Guests can edit the line. Only your Enter runs it, on this machine."""
+    import codecs
+    import queue
+    import secrets
+    import select
+    import shutil
+    import socket
+    import termios
+    import tty
+    out = out or sys.stdout
+    color = not os.environ.get('NO_COLOR')
+
+    def put(s):
+        out.write(s)
+        out.flush()
+
+    def dim(s):
+        return '\x1b[2m{}\x1b[22m'.format(s) if color else s
+    code = ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(4))
+    who = _pair_name(name or _pair_me())
+    names, peers, notes, waiting, q = {'0': who}, {}, [], {}, queue.Queue()
+    S = {'state': {'text': '', 'at': {'0': 0}, 'seen': []}, 'next': 1, 'wrong': 0, 'busy': False, 'child': None, 'shown': False, 'last': '\n', 'over': False}
+
+    def prompt():
+        return _pair_prompt(_pair_me(), socket.gethostname(), os.getcwd(), os.path.expanduser('~'))
+
+    def everyone(m):
+        for p in list(peers.values()):
+            _pair_send(p, m)
+
+    def draw():
+        _pair_rows(put, pair_view(S['state'], '0', prompt(), names, color, shutil.get_terminal_size().columns or 80))
+
+    def fresh():
+        put('\r\n')
+        draw()
+
+    def sync():
+        everyone({'t': 'state', 'state': S['state']})
+        draw()
+
+    def note(text, id):
+        everyone({'t': 'note', 'text': text, 'id': id, 'names': names})
+        if S['busy'] or not S['shown']:
+            notes.append((text, id))
+            return
+        put('\r\x1b[1A\x1b[J' + _pair_dot(id, color) + ' ' + text + '\r\n')
+        fresh()
+
+    def stop(why=None):
+        if S['over']:
+            return
+        S['over'] = True
+        everyone({'t': 'bye'})
+        if S['child'] is not None:
+            try:
+                S['child'].terminate()
+            except OSError:
+                pass
+        put(('\r\x1b[1A\x1b[J' if S['shown'] else '\r\x1b[2K') + (why or 'pair ended') + '\r\n')
+
+    def emit(text):
+        if not text:
+            return
+        S['last'] = text[-1]
+        put(re.sub(r'\r?\n', '\r\n', text))
+        for i in range(0, len(text), 8000):
+            everyone({'t': 'out', 'd': text[i:i + 8000]})
+
+    def done(code_):
+        if S['last'] != '\n':
+            emit('\n')
+        S['child'], S['busy'] = None, False
+        S['state'] = {'text': '', 'at': {k: 0 for k in S['state']['at']}, 'seen': []}
+        everyone({'t': 'done', 'code': code_, 'prompt': prompt(), 'state': S['state']})
+        for text, id in notes:
+            put(_pair_dot(id, color) + ' ' + text + '\r\n')
+        del notes[:]
+        fresh()
+
+    def pump(child):
+        dec = codecs.getincrementaldecoder('utf-8')('replace')
+        fd_ = child.stdout.fileno()
+        while True:
+            try:
+                d = os.read(fd_, 4096)
+            except OSError:
+                d = b''
+            if not d:
+                break
+            q.put(('out', None, dec.decode(d)))
+        rc = child.wait()
+        q.put(('exit', None, 130 if rc < 0 else rc))
+
+    def run():
+        line = S['state']['text']
+        S['state'] = pair_key(S['state'], '0', 'end')
+        S['state']['seen'] = []  # a line that has run keeps no tags
+        draw()
+        put('\r\n')
+        everyone({'t': 'run', 'state': S['state']})
+        S['busy'], S['last'] = True, '\n'
+        if not line.strip():
+            return done(0)
+        cd = re.match(r'\s*cd(?:\s+(.*?))?\s*$', line)
+        if cd:
+            arg = re.sub(r'^([\'"])(.*)\1$', r'\2', cd.group(1) or '~')
+            to = os.path.expanduser('~') if arg == '~' else os.path.join(os.path.expanduser('~'), arg[2:]) if arg.startswith('~/') else arg
+            try:
+                os.chdir(to)
+            except OSError:
+                emit('cd: no such file or directory: {}\n'.format(arg))
+                return done(1)
+            return done(0)
+        try:
+            S['child'] = subprocess.Popen([os.environ.get('SHELL') or '/bin/sh', '-c', line], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except OSError as e:
+            emit('could not run it: {}\n'.format(e))
+            return done(127)
+        threading.Thread(target=pump, args=(S['child'],), daemon=True).start()
+
+    def on_keys(text):
+        for k in pair_keys(text):
+            if S['over']:
+                return
+            if S['busy']:
+                if k == 'int' and S['child'] is not None:
+                    try:
+                        S['child'].send_signal(signal.SIGINT)
+                    except OSError:
+                        pass
+                continue
+            if not S['shown']:
+                if k in ('int', 'quit', 'q'):
+                    return stop('pair ended, nobody joined')
+                continue
+            if k == 'enter':
+                run()
+            elif k == 'quit':
+                if not S['state']['text']:
+                    return stop()
+                S['state'] = pair_key(S['state'], '0', 'del')
+                sync()
+            elif k == 'int':
+                if not S['state']['text']:
+                    return stop()
+                S['state'] = pair_key(S['state'], '0', 'clear')
+                S['state']['seen'] = []
+                sync()
+            else:
+                S['state'] = pair_key(S['state'], '0', k)
+                sync()
+
+    def on_msg(sock, m):
+        id = waiting.get(sock, {}).get('id')
+        if id is None:
+            if m.get('t') != 'hello':
+                return sock.close()
+            if S['wrong'] >= 5:
+                _pair_send(sock, {'t': 'no', 'why': 'this invite is closed'})
+                return sock.close()
+            if m.get('code') != code:
+                S['wrong'] += 1
+                _pair_send(sock, {'t': 'no', 'why': 'that code is not right'})
+                if S['wrong'] >= 5:
+                    note('five wrong codes, so the invite is closed', '0')
+                return sock.close()
+            if len(peers) >= 4:
+                _pair_send(sock, {'t': 'no', 'why': 'it is full'})
+                return sock.close()
+            id = str(S['next'])
+            S['next'] += 1
+            waiting[sock]['id'] = id
+            names[id] = _pair_name(m.get('name'))
+            peers[id] = sock
+            S['state']['at'][id] = len(S['state']['text'])
+            _pair_send(sock, {'t': 'welcome', 'id': id, 'host': who, 'names': names, 'prompt': prompt(), 'state': S['state'], 'busy': S['busy']})
+            if not S['shown']:
+                S['shown'] = True
+                everyone({'t': 'note', 'text': '{} joined'.format(names[id]), 'id': id, 'names': names})
+                put('\r\x1b[2K' + _pair_dot(id, color) + ' {} joined\r\n'.format(names[id]))
+                fresh()
+            else:
+                note('{} joined'.format(names[id]), id)
+            return
+        k = m.get('k')
+        if m.get('t') == 'key' and not S['busy'] and (k in _PAIR_MOVES or _pair_one(k)):
+            S['state'] = pair_key(S['state'], id, k)
+            sync()
+
+    def on_closed(sock):
+        id = waiting.pop(sock, {}).get('id')
+        try:
+            sock.close()
+        except OSError:
+            pass
+        if id is None or S['over'] or id not in peers:
+            return
+        del peers[id]
+        S['state']['at'].pop(id, None)
+        S['state']['seen'] = [k for k in S['state']['seen'] if k != id]
+        note('{} left'.format(names[id]), id)
+        if not S['busy']:
+            sync()
+
+    def accept(srv):
+        while True:
+            try:
+                sock, _ = srv.accept()
+            except OSError:
+                return
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            q.put(('conn', sock, None))
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        srv.bind((on or '0.0.0.0', 0))
+        srv.listen(8)
+    except OSError as e:
+        put('cli-kit pair could not listen: {}\n'.format(e))
+        return 1
+    address = on
+    if not address:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            probe.connect(('10.255.255.255', 1))  # nothing is sent: this only asks which address the machine would use
+            address = probe.getsockname()[0]
+        except OSError:
+            address = '127.0.0.1'
+        finally:
+            probe.close()
+    invite, copied = pair_invite(address, srv.getsockname()[1], code), False
+    if copy:
+        for cmd in ([['pbcopy']] if sys.platform == 'darwin' else [['clip']] if sys.platform.startswith('win') else [['wl-copy'], ['xclip', '-selection', 'clipboard']]):
+            try:
+                if subprocess.run(cmd, input=invite.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2).returncode == 0:
+                    copied = True
+                    break
+            except (OSError, subprocess.SubprocessError):
+                pass
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    tty.setraw(fd)
+    put((('\x1b[32m✔\x1b[0m' if color else '✔') + ' invite copied' if copied else 'send this to the other person:') + '\r\n  ' + dim(invite) + '\r\n  ' + dim('waiting for someone to join…'))
+    threading.Thread(target=accept, args=(srv,), daemon=True).start()
+    try:
+        while not S['over']:
+            if select.select([fd], [], [], 0.03)[0]:
+                on_keys(os.read(fd, 1024).decode('utf-8', 'replace'))
+            now = time.time()
+            for sock, w in list(waiting.items()):
+                if w['id'] is None and now - w['t'] > 5:
+                    on_closed(sock)
+            while not S['over']:
+                try:
+                    kind, sock, m = q.get_nowait()
+                except queue.Empty:
+                    break
+                if kind == 'conn':
+                    waiting[sock] = {'id': None, 't': time.time()}
+                    threading.Thread(target=_pair_read, args=(sock, q, sock), daemon=True).start()
+                elif kind == 'msg':
+                    if sock in waiting:
+                        on_msg(sock, m)
+                elif kind == 'closed':
+                    on_closed(sock)
+                elif kind == 'out':
+                    emit(m)
+                elif kind == 'exit':
+                    done(m)
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        for sock in list(waiting):
+            try:
+                sock.close()
+            except OSError:
+                pass
+        srv.close()
+    return 0
+
+
+def pair_join(address, port, code, name=None, out=None):
+    """Joins a shared command line on another machine. You can edit the line. Only the host can run it."""
+    import queue
+    import select
+    import shutil
+    import socket
+    import termios
+    import tty
+    out = out or sys.stdout
+    color = not os.environ.get('NO_COLOR')
+
+    def put(s):
+        out.write(s)
+        out.flush()
+
+    def dim(s):
+        return '\x1b[2m{}\x1b[22m'.format(s) if color else s
+    try:
+        sock = socket.create_connection((address, int(port)), timeout=5)
+        sock.settimeout(None)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    except (OSError, ValueError):
+        put('Could not reach {}:{}. Are you both on the same Wi-Fi?\n'.format(address, port))
+        return 1
+    q = queue.Queue()
+    G = {'id': None, 'host': 'host', 'names': {}, 'prompt': '', 'state': {'text': '', 'at': {}, 'seen': []}, 'busy': False, 'over': False, 'shown': False, 'exit': 0}
+
+    def draw():
+        _pair_rows(put, pair_view(G['state'], G['id'], G['prompt'], G['names'], color, shutil.get_terminal_size().columns or 80))
+
+    def fresh():
+        put('\r\n')
+        draw()
+        G['shown'] = True
+
+    def stop(why, code_):
+        if G['over']:
+            return
+        G['over'], G['exit'] = True, code_
+        put(('\r\x1b[1A\x1b[J' if G['shown'] and not G['busy'] else '' if G['id'] is None else '\r\n') + why + '\r\n')
+
+    def on_msg(m):
+        t = m.get('t')
+        if t == 'no':
+            return stop('Could not join: {}.'.format(pair_clean(str(m.get('why')))[:80]), 1)
+        if t == 'welcome':
+            G.update(id=str(m.get('id')), host=_pair_name(m.get('host')), names=m.get('names') or {}, prompt=pair_clean(str(m.get('prompt') or '')), state=m.get('state'), busy=bool(m.get('busy')))
+            put(_pair_dot('0', color) + " joined {}'s terminal\r\n  ".format(G['host']) + dim('type with them. Only {} can run the line'.format(G['host'])) + '\r\n')
+            if not G['busy']:
+                fresh()
+            return
+        if G['id'] is None:
+            return
+        if t == 'state':
+            G['state'] = m.get('state')
+            if not G['busy']:
+                draw()
+        elif t == 'run':
+            G['state'] = m.get('state')
+            draw()
+            put('\r\n')
+            G['busy'], G['shown'] = True, False
+        elif t == 'out':
+            put(re.sub(r'\r?\n', '\r\n', pair_clean(str(m.get('d')))))
+        elif t == 'done':
+            G['busy'], G['prompt'], G['state'] = False, pair_clean(str(m.get('prompt') or '')), m.get('state')
+            fresh()
+        elif t == 'note':
+            G['names'] = m.get('names') or G['names']
+            if str(m.get('id')) == G['id']:
+                return
+            text = _pair_dot(m.get('id'), color) + ' ' + pair_clean(str(m.get('text')))[:80]
+            if G['busy'] or not G['shown']:
+                put(text + '\r\n')
+            else:
+                put('\r\x1b[1A\x1b[J' + text + '\r\n')
+                fresh()
+        elif t == 'bye':
+            stop('pair ended', 0)
+    _pair_send(sock, {'t': 'hello', 'code': code, 'name': _pair_name(name or _pair_me())})
+    threading.Thread(target=_pair_read, args=(sock, q, None), daemon=True).start()
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    tty.setraw(fd)
+    try:
+        while not G['over']:
+            if select.select([fd], [], [], 0.03)[0]:
+                for k in pair_keys(os.read(fd, 1024).decode('utf-8', 'replace')):
+                    if G['over']:
+                        break
+                    if k in ('int', 'quit'):
+                        stop('you left', 0)
+                    elif G['id'] is None or G['busy']:
+                        continue
+                    elif k == 'enter':
+                        draw()
+                        put('\x1b7' + ' ' * max(0, len(G['state']['text']) - (G['state']['at'].get(G['id']) or 0)) + dim('  only {} can run it'.format(G['host'])) + '\x1b8')
+                    elif k != 'clear':
+                        _pair_send(sock, {'t': 'key', 'k': k})
+            while not G['over']:
+                try:
+                    kind, _, m = q.get_nowait()
+                except queue.Empty:
+                    break
+                if kind == 'msg':
+                    on_msg(m)
+                else:
+                    stop('pair ended', 0)
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        try:
+            sock.close()
+        except OSError:
+            pass
+    return G['exit']
+
+
+def _pair(args):
+    args = list(args)
+    if args[:1] in (['--help'], ['-h']):
+        print('Multiplayer terminal: someone on your Wi-Fi joins your command line, with their own caret and name tag. Only you can run the line.\n\n  cli-kit pair                            prints a join command and copies it\n  cli-kit pair 192.168.1.24:51234 k7mq    joins, from the other machine\n  cli-kit pair --as Alex ...              the name on your tag\n\nNothing leaves your network and nothing is encrypted, so use it on a network you trust.')
+        return 0
+
+    def flag(n):
+        if n not in args:
+            return None
+        i = args.index(n)
+        v = args[i + 1] if i + 1 < len(args) else ''
+        del args[i:i + 2]
+        return v
+    name, on = flag('--as'), flag('--on')
+    copy = '--no-copy' not in args
+    rest = [a for a in args if not a.startswith('--')]
+    if not sys.stdout.isatty() or not sys.stdin.isatty() or sys.platform.startswith('win'):
+        sys.stderr.write('cli-kit pair needs a terminal.\n')
+        return 1
+    if not rest:
+        return pair_host(on or None, copy, name)
+    m = re.match(r'(.+):(\d{1,5})$', rest[0])
+    if not m or len(rest) < 2:
+        sys.stderr.write('To join, paste the whole command the host sent, like:\n\n  cli-kit pair 192.168.1.24:51234 k7mq\n')
+        return 1
+    return pair_join(m.group(1), m.group(2), rest[1], name)
+
+
 def _burn(args):
     import json
     out, yes, targets = sys.stdout, '--yes' in args or '-y' in args, [a for a in args if not a.startswith('-')]
@@ -8669,6 +9279,8 @@ def main():
         return _controls(args[1:])
     if args[:1] == ['loaders']:
         return _loaders(args[1:])
+    if args[:1] == ['pair']:
+        return _pair(args[1:])
     if args[:1] == ['toss']:
         return _toss(args[1:])
     if args[:1] == ['sunset']:

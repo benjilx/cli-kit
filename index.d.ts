@@ -177,6 +177,22 @@ export function sunsetTint(minute: number, rise: number, set: number, base?: [nu
 export function sunsetStrip(rise: number, set: number, base?: [number, number, number], width?: number): string;
 /** The minutes to show when the last 24 hours are played through in this many steps. It lingers around sunrise, and longer around sunset. */
 export function sunsetPlay(now: number, rise: number, set: number, steps?: number): number[];
+/** A shared command line: its text, each person's caret, and who has typed on it. Ids are seats as text: the host is '0'. */
+export interface PairState { text: string; at: Record<string, number>; seen: string[] }
+/** The shared line after one key from one person: a letter, or 'left', 'right', 'home', 'end', 'back', 'del', 'clear'. */
+export function pairKey(state: PairState, id: string, key: string): PairState;
+/** What a burst of typing means, as a list of keys: letters, moves, 'enter', 'int' (ctrl-C), 'quit' (ctrl-D). */
+export function pairKeys(chunk: string): string[];
+/** The row of name tags, the line itself, and the column for your own cursor. */
+export function pairView(state: PairState, me: string, opts?: { prompt?: string; names?: Record<string, string>; color?: boolean; width?: number }): { tags: string; line: string; col: number };
+/** The join command the host sends. */
+export function pairInvite(address: string, port: number, code: string): string;
+/** Output from the other machine with everything but text and color taken out. */
+export function pairClean(text: string): string;
+/** Hosts a shared command line until you close it. Guests edit the line; only your Enter runs it, on this machine. */
+export function pairHost(opts?: { on?: string; copy?: boolean; name?: string }): Promise<number>;
+/** Joins a shared command line on another machine. */
+export function pairJoin(address: string, port: number | string, code: string, opts?: { name?: string }): Promise<number>;
 /** One shot of the paper ball: where it goes, and how it ends. */
 export interface TossShot { path: [number, number][]; result: 'in' | 'rim' | 'short' | 'long' }
 /** The bin, the floor, and the sheet or the ball, as lines of text drawn in braille dots. crumple runs from 0 (a flat sheet) to 1 (a ball in the hand). */

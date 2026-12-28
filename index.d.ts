@@ -226,6 +226,14 @@ export function pixelLines(picture: Picture, options?: { color?: boolean | 256; 
 export function toastLines(t: number, options?: { end?: number | null; ok?: boolean; out?: number; cols?: number; bg?: number[]; color?: boolean | 256 }): string[];
 /** The sample, s seconds in, or null when it is over. */
 export function toastSample(s: number, options?: { cols?: number; bg?: number[]; color?: boolean | 256 }): string[] | null;
+/** The zipper. pull and open are 0 to 1: how far down it is, and how far the sides have fallen away. text is what is behind it. */
+export function zipLines(pull: number, options?: { open?: number; cols?: number; rows?: number; text?: string[]; bg?: number[]; color?: boolean | 256 }): string[];
+/** The files behind the zipper, as lines of text. Each file is [name, size in bytes]. */
+export function zipList(files: [string, number][], cols?: number, rows?: number): string[];
+/** Is this character on the zip's tab? */
+export function zipNear(pull: number, x: number, y: number, options?: { cols?: number; rows?: number }): boolean;
+/** The files in the sample. */
+export function zipSample(): [string, number][];
 /** Sunrise and sunset for a date and a place, in minutes after midnight UTC. */
 export function sunTimes(year: number, month: number, day: number, lat: number, lon: number): { rise: number; set: number };
 /** The phase and the background color for a minute of the day, given sunrise and sunset on the same clock and your own background. */

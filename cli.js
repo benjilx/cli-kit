@@ -43,6 +43,7 @@
 // cli-kit pair                          multiplayer terminal: someone on your Wi-Fi joins your command line with their own caret and name tag. Only you can run the line
 // cli-kit lamp                          dark mode on a pull cord: drag it down and let go, and the whole window goes light or dark
 // cli-kit toast npm test                a toaster for slow commands: it pops when they are done, golden if it worked, burnt if it failed
+// cli-kit unzip photos.zip              unzip, quite literally: pull the zip down and the files are behind it
 // cli-kit toss notes-old.txt           delete a file by crumpling it into a paper ball and shooting it at a bin: a make moves it to the Trash, a miss leaves it
 // cli-kit sunset                        the window's background follows the sun: warm at golden hour, dusk after sunset, cool at night
 // cli-kit globe example.com             a globe turns while the request is out, then stops on the city the reply came from
@@ -84,6 +85,7 @@ if (name === 'loaders') return void require('./loaders.js').main(process.argv.sl
 if (name === 'live') return void require('./live.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'lamp') return void require('./lamp.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'toast') return void require('./toast.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'unzip') return void require('./unzip.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'toss') return void require('./toss.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'sunset') return void require('./sunset.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

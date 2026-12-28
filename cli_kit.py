@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -10413,6 +10413,334 @@ def _live_watch(args):
     return 0
 
 
+# ---- things you can grab with the mouse ----
+
+_TC_ARROWS = {'A': 'up', 'B': 'down', 'C': 'right', 'D': 'left', 'H': 'home', 'F': 'end'}
+
+
+def _tc_near(v):
+    return math.floor(v + .5)
+
+
+def _tc_clamp(v, a, b):
+    return max(a, min(b, v))
+
+
+def touch_parse(text):
+    """What the terminal sent, as (events, rest). An event is a dict: t is down, drag, move, up, or wheel, with x and y in characters from the top left, or t is key, with k."""
+    events, i = [], 0
+    while i < len(text):
+        s = text[i:]
+        if s[0] != '\x1b':
+            events.append(dict(t='key', k={'\x03': 'int', '\r': 'enter', '\n': 'enter', ' ': 'space'}.get(s[0], s[0])))
+            i += 1
+            continue
+        m = re.match(r'\x1b\[<(\d+);(\d+);(\d+)([Mm])', s)
+        if m:
+            b, x, y = int(m.group(1)), int(m.group(2)) - 1, int(m.group(3)) - 1
+            i += len(m.group(0))
+            if b & 64:
+                events.append(dict(t='wheel', x=x, y=y, by=1 if b & 1 else -1))
+            elif b & 32:
+                events.append(dict(t='move' if b & 3 == 3 else 'drag', x=x, y=y))
+            else:
+                events.append(dict(t='down' if m.group(4) == 'M' else 'up', x=x, y=y))
+            continue
+        m = re.match(r'\x1b[\[O]([A-Z])', s)
+        if m:
+            if m.group(1) in _TC_ARROWS:
+                events.append(dict(t='key', k=_TC_ARROWS[m.group(1)]))
+            i += len(m.group(0))
+            continue
+        if len(s) > 1 and re.fullmatch(r'\x1b\[[<0-9;?]*', s):
+            return events, s
+        m = re.match(r'\x1b\[[0-9;?]*[ -/]*[@-~]', s)
+        if m:
+            i += len(m.group(0))
+            continue
+        events.append(dict(t='key', k='esc'))
+        i += 1
+    return events, ''
+
+
+class _TouchStage:
+    """A strip of the window to draw in, with the mouse and the keys. Use it in a with block."""
+    ON, OFF = '\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h', '\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l'
+
+    def __init__(self, rows, alt=False, colors=False):
+        import codecs
+        self.high, self.alt, self.base, self.rest, self.top, self.last = _tc_size()[1], alt, None, '', 1, None
+        self.rows, self.colors, self.dec = min(rows, self.high - 1), colors, codecs.getincrementaldecoder('utf-8')('ignore')
+
+    def _ask(self, q, pattern):
+        import select
+        sys.stdout.write(q)
+        sys.stdout.flush()
+        got, end = '', time.time() + .25
+        while time.time() < end:
+            if select.select([self.fd], [], [], max(0, end - time.time()))[0]:
+                got += os.read(self.fd, 1024).decode('utf-8', 'ignore')
+                m = re.search(pattern, got, re.I)
+                if m:
+                    return m
+        return None
+
+    def __enter__(self):
+        import termios
+        import tty
+        self.fd = sys.stdin.fileno()
+        self.saved = termios.tcgetattr(self.fd)
+        tty.setraw(self.fd)
+        out = sys.stdout
+        if self.colors:
+            seen = []
+            for c in ('11', '10'):
+                m = self._ask('\x1b]' + c + ';?\x07', r'\x1b\]' + c + r';rgb:([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})[0-9a-f]*/([0-9a-f]{2})')
+                if not m:
+                    break
+                seen.append(tuple(int(v, 16) for v in m.groups()))
+            self.base = dict(bg=seen[0], fg=seen[1]) if len(seen) == 2 else None
+        if self.alt:
+            out.write('\x1b[?1049h\x1b[2J')
+        else:
+            out.write('\r\n' * (self.rows - 1) + '\x1b[{}A\r'.format(self.rows - 1))
+            m = self._ask('\x1b[6n', r'\x1b\[(\d+);\d+R')
+            self.top = int(m.group(1)) if m else self.high - self.rows + 1
+        out.write('\x1b[?25l' + self.ON)
+        out.flush()
+        return self
+
+    def __exit__(self, *_):
+        import termios
+        out = sys.stdout
+        if self.last is not None:
+            self.draw(self.last)
+        out.write(self.OFF + ('\x1b[?1049l' if self.alt else '\x1b[{};1H'.format(self.top + self.rows - 1)) + '\x1b[?25h' + ('' if self.alt else '\r\n'))
+        out.flush()
+        termios.tcsetattr(self.fd, termios.TCSADRAIN, self.saved)
+
+    def draw(self, lines):
+        sys.stdout.write('\x1b[?2026h' + ''.join('\x1b[{};1H{}\x1b[0m\x1b[K'.format(self.top + i, lines[i] if i < len(lines) else '') for i in range(self.rows)) + '\x1b[?2026l')
+        sys.stdout.flush()
+
+    def events(self, until):
+        """Everything that happens before a moment in time."""
+        import select
+        found = []
+        while True:
+            left = until - time.time()
+            if not select.select([self.fd], [], [], max(0, left))[0]:
+                return found
+            d = os.read(self.fd, 4096)
+            if not d:
+                return found + [dict(t='key', k='int')]
+            more, self.rest = touch_parse(self.rest + self.dec.decode(d))
+            for e in more:
+                if 'y' in e:
+                    e['y'] -= self.top - 1
+            found += more
+            if left <= 0:
+                return found
+
+
+def _tc_size():
+    try:
+        return tuple(os.get_terminal_size(sys.stdout.fileno()))
+    except OSError:
+        return 80, 24
+
+
+def _tc_ok(what, cols=38):
+    if not sys.stdout.isatty() or not sys.stdin.isatty() or os.name == 'nt':
+        print('cli-kit {} needs a terminal to run in.'.format(what), file=sys.stderr)
+        return False
+    if _tc_size()[0] < cols:
+        print('cli-kit {} needs a window at least {} columns wide.'.format(what, cols), file=sys.stderr)
+        return False
+    return True
+
+
+# lamp: dark mode on a pull cord
+
+_LM_N, _LM_LONG, _LM_REACH, _LM_CLICK = 14, 26, 11, 7
+
+
+def lamp_start(cols=41, rows=17):
+    """A lamp with its cord hanging still."""
+    ax, ay = cols + 7, 19
+    return dict(cols=cols, rows=rows, ax=ax, ay=ay, pts=[[ax, ay + i * _LM_LONG / _LM_N, ax, ay + i * _LM_LONG / _LM_N] for i in range(_LM_N + 1)], out=0, held=False, armed=False, on=False, glow=0)
+
+
+def lamp_step(l, hand=None):
+    """Moves the lamp on by a sixtieth of a second. hand is (x, y) in dots while the cord is held, and None when it is not."""
+    ax, ay, pts, n = l['ax'], l['ay'], l['pts'], _LM_N
+    if hand:
+        l['held'] = True
+        dx, dy = hand[0] - ax, hand[1] - ay
+        d = math.sqrt(dx * dx + dy * dy) or 1
+        k = min(1, (_LM_LONG + _LM_REACH) / d)
+        dx, dy = dx * k, dy * k
+        l['out'] = _tc_clamp(d * k - _LM_LONG, 0, _LM_REACH)
+        if l['out'] >= _LM_CLICK:
+            l['armed'] = True
+        e = pts[n]
+        e[2], e[3], e[0], e[1] = e[0], e[1], ax + dx, ay + dy
+    else:
+        if l['held'] and l['armed']:
+            l['on'] = not l['on']
+        # let go: the cord slides back up at its own pace, so it does not fly into the lamp
+        if l['held']:
+            for p in pts:
+                p[2], p[3] = p[0], p[1]
+        l['held'] = l['armed'] = False
+        l['out'] = max(0, l['out'] - .55)
+    for i in range(1, n + 1):
+        if hand and i == n:
+            continue
+        p = pts[i]
+        vx, vy = (p[0] - p[2]) * .978, (p[1] - p[3]) * .978
+        p[2], p[3] = p[0], p[1]
+        p[0] += vx
+        p[1] += vy + .05
+    seg = (_LM_LONG + l['out']) / n
+    for _ in range(24):
+        for i in range(n):
+            a, b = pts[i], pts[i + 1]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            d = math.sqrt(dx * dx + dy * dy) or 1
+            if d <= seg:
+                continue
+            g, fa, fb = (d - seg) / d, i == 0, bool(hand) and i == n - 1
+            wa, wb = 0 if fa else 1 if fb else .5, 0 if fb else 1 if fa else .5
+            a[0] += dx * g * wa
+            a[1] += dy * g * wa
+            b[0] -= dx * g * wb
+            b[1] -= dy * g * wb
+    l['glow'] = _tc_clamp(l['glow'] + (1 if l['on'] else -1) / 14, 0, 1)
+    return l
+
+
+def lamp_near(l, x, y):
+    """Is this character on the pull at the end of the cord?"""
+    px, py = l['pts'][_LM_N][:2]
+    return abs(x * 2 + 1 - px) <= 7 and abs(y * 4 + 2 - py - 2) <= 10
+
+
+def lamp_lines(l, color=False):
+    """The lamp as lines of braille dots."""
+    cols, rows, bit = l['cols'], l['rows'], ((1, 2, 4, 64), (8, 16, 32, 128))
+    shade, bulb, cord = ([0] * (cols * rows) for _ in range(3))
+    cx, pts = cols, l['pts']
+
+    def dot(g, x, y):
+        x, y = _tc_near(x), _tc_near(y)
+        if 0 <= x < cols * 2 and 0 <= y < rows * 4:
+            g[(y >> 2) * cols + (x >> 1)] |= bit[x & 1][y & 3]
+    for y in range(5):
+        dot(shade, cx, y)
+    for y in range(5, 19):
+        w = 4 + (y - 5)
+        for x in range(-w, w + 1):
+            dot(shade, cx + x, y)
+    for y in range(5):
+        for x in range(-5, 6):
+            if x * x + y * y <= 26:
+                dot(bulb, cx + x, 20 + y)
+    for i in range(_LM_N):
+        a, b = pts[i], pts[i + 1]
+        for k in range(4):
+            dot(cord, a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4)
+    px, py = _tc_near(pts[_LM_N][0]), _tc_near(pts[_LM_N][1])
+    for y in range(6):
+        w = 1 if y in (0, 5) else 2
+        for x in range(-w, w + 1):
+            dot(cord, px + x, py + y)
+    lit, out = '38;2;255;176;0' if l['glow'] > .5 else '38;2;120;120;124', []
+    for r in range(rows):
+        s, f = '', ''
+        for c in range(cols):
+            i = r * cols + c
+            ch, b = cord[i] or shade[i] or bulb[i], cord[i] | shade[i] if cord[i] else shade[i] | bulb[i]
+            want = lit if color and not cord[i] and not shade[i] and bulb[i] else ''
+            if ch and want != f:
+                s += '\x1b[' + want + 'm' if want else '\x1b[39m'
+                f = want
+            s += chr(0x2800 + b) if ch else ' '
+        out.append((s + ('\x1b[39m' if f else '')).rstrip(' '))
+    return out
+
+
+def lamp_colors(l, start, end):
+    """The window's colors at this moment, as a dict with bg and fg, between two pairs of colors."""
+    p = l['glow'] * l['glow'] * (3 - 2 * l['glow'])
+    return {k: tuple(_tc_near(v + (end[k][i] - v) * p) for i, v in enumerate(start[k])) for k in ('bg', 'fg')}
+
+
+def _lamp_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Dark mode on a pull cord.\n\n  cli-kit lamp          drag the cord down and let go, or press space. q leaves the window as it is\n  cli-kit lamp off      puts your own colors back')
+        return 0
+    if args[:1] == ['off']:
+        if sys.stdout.isatty():
+            sys.stdout.write('\x1b]110\x07\x1b]111\x07')
+            sys.stdout.flush()
+        return 0
+    if not _tc_ok('lamp'):
+        return 1
+    with _TouchStage(18, colors=True) as st:
+        if not st.base:
+            st.last = [' This terminal does not let a command change its colors, so the lamp stays off.']
+            return 1
+        l, c = lamp_start(min(41, _tc_size()[0] - 2), st.rows - 1), st.base['bg']
+        day = c[0] * .3 + c[1] * .59 + c[2] * .11 > 128
+        dark, light = (dict(bg=(40, 40, 40), fg=(255, 255, 255)), st.base) if day else (st.base, dict(bg=(250, 250, 247), fg=(29, 29, 31)))
+        if day:
+            l['on'], l['glow'] = True, 1
+        hand = soft = None
+        off, auto, was, moved, going, tick = (0, 0), 0, -1, False, True, time.time()
+
+        def paint(foot):
+            nonlocal was
+            if l['glow'] != was:
+                was = l['glow']
+                c = lamp_colors(l, dark, light)
+                sys.stdout.write('\x1b]11;#{:02x}{:02x}{:02x}\x07\x1b]10;#{:02x}{:02x}{:02x}\x07'.format(*(c['bg'] + c['fg'])))
+            st.draw(lamp_lines(l, True) + [foot])
+        while going:
+            for _ in range(2):
+                if auto > 0:
+                    auto -= 1
+                    moved = True
+                end = l['pts'][_LM_N]
+                if auto > 0:
+                    lamp_step(l, (l['ax'] - 3, l['ay'] + _LM_LONG + _LM_REACH * (1 - auto / 20) * 1.4))
+                else:
+                    # the mouse reports whole characters, so the hand glides between them
+                    soft = None if hand is None else (end[0], end[1]) if soft is None else (soft[0] + (hand[0] - soft[0]) * .35, soft[1] + (hand[1] - soft[1]) * .35)
+                    lamp_step(l, soft)
+            paint(' \x1b[2m{}\x1b[22m'.format('q leaves it like this' if moved else 'pull the cord'))
+            tick = max(time.time(), tick + 1 / 30)
+            for e in st.events(tick):
+                end = l['pts'][_LM_N]
+                if e['t'] == 'down' and lamp_near(l, e['x'], e['y']):
+                    off = (end[0] - e['x'] * 2, end[1] - e['y'] * 4)
+                    hand = (end[0], end[1])
+                elif e['t'] == 'drag' and hand:
+                    hand = (e['x'] * 2 + off[0], e['y'] * 4 + off[1])
+                elif e['t'] == 'up' and hand:
+                    moved, hand = moved or l['armed'], None
+                elif e['t'] == 'key' and e['k'] == 'space' and not hand:
+                    auto = 20
+                elif e['t'] == 'key' and e['k'] in ('q', 'esc', 'int', 'enter'):
+                    going = False
+        if l['held']:
+            lamp_step(l, None)
+        l['glow'] = 1 if l['on'] else 0
+        paint('')
+        st.last = lamp_lines(l, True) + [' \x1b[2mcli-kit lamp off puts your colors back\x1b[22m' if moved else '']
+    return 0
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -10476,6 +10804,8 @@ def main():
         return _loaders(args[1:])
     if args[:1] == ['live']:
         return _live_watch(args[1:])
+    if args[:1] == ['lamp']:
+        return _lamp_main(args[1:])
     if args[:1] == ['pair']:
         return _pair(args[1:])
     if args[:1] == ['toss']:

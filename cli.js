@@ -41,6 +41,7 @@
 // cli-kit aquarium npm test              fish swim while a slow command runs, and scatter when it ends (cli-kit fish is the same)
 // cli-kit play npm run build             a small game while a slow command runs: every warning it prints is a word to jump over
 // cli-kit pair                          multiplayer terminal: someone on your Wi-Fi joins your command line with their own caret and name tag. Only you can run the line
+// cli-kit lamp                          dark mode on a pull cord: drag it down and let go, and the whole window goes light or dark
 // cli-kit toss notes-old.txt           delete a file by crumpling it into a paper ball and shooting it at a bin: a make moves it to the Trash, a miss leaves it
 // cli-kit sunset                        the window's background follows the sun: warm at golden hour, dusk after sunset, cool at night
 // cli-kit globe example.com             a globe turns while the request is out, then stops on the city the reply came from
@@ -80,6 +81,7 @@ if (name === 'snake') return void require('./snake.js').main(process.argv.slice(
 if (name === 'controls') return void require('./controls.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'loaders') return void require('./loaders.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'live') return void require('./live.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'lamp') return void require('./lamp.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'toss') return void require('./toss.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'sunset') return void require('./sunset.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

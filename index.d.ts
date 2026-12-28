@@ -170,7 +170,7 @@ export function controlsFrame(t?: number, color?: boolean | 256): string[];
 export function loader(name: 'shine' | 'comet' | 'shimmer' | 'liquid' | 'sand' | 'scanner' | 'wave' | 'dots' | 'ring' | 'aurora' | 'helix' | 'equalizer', progress?: number, options?: { width?: number; t?: number; h?: number; text?: string; color?: boolean | 256 }): string;
 export const LOADERS: Record<string, unknown>;
 /** A place a reply came from, read from its headers. */
-export interface GlobePlace { code: string; city: string; country: string; lat: number; lon: number; via?: string }
+export interface GlobePlace { code: string; city: string; region: string; country: string; name: string; lat: number; lon: number; via?: string }
 /** The globe as lines of braille dots, facing this longitude and latitude: size characters wide and half as many tall. mark puts a dot on a place. */
 export function globe(lon?: number, lat?: number, opts?: { size?: number; mark?: { lat: number; lon: number } | null; color?: boolean }): string[];
 /** Where a reply came from, read from its own headers (Cloudflare, CloudFront, Fastly, Vercel, Fly), or null when it does not say. */

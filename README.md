@@ -1031,9 +1031,10 @@ A small globe of dots turns while the request is out, then stops on the city the
 cli-kit globe example.com
 ```
 
-<p align="center"><img src="previews/globe.gif" width="560" alt="A terminal where cli-kit globe is run. A globe made of braille dots turns next to the words GET registry.npmjs.org and connecting. It stops with North America facing front and an orange dot on the east coast, and the lines Ashburn, USA and a green check with 200 OK in 184ms appear."></p>
+<p align="center"><img src="previews/globe.gif" width="560" alt="A terminal where cli-kit globe is run. A globe made of braille dots turns next to the words GET registry.npmjs.org and connecting. It stops with North America facing front and an orange dot on the east coast, and the lines Manhattan, NY, USA and a green check with 200 OK in 184ms appear."></p>
 
-- **The city comes from the reply's own headers.** Cloudflare, CloudFront, Fastly, Vercel, and Fly each name the place that answered. Nothing is sent anywhere else to look it up, and a site that does not say gets a globe with no dot.
+- **The place reads like `Manhattan, NY, USA`**, or `Frankfurt, Germany` outside the US and Canada.
+- **It comes from the reply's own headers.** Cloudflare, CloudFront, Fastly, Vercel, and Fly each name the place that answered. Nothing is sent anywhere else to look it up, and a site that does not say gets a globe with no dot.
 - **The status and the time** land on the last line: `✔ 200 OK in 184ms`, or a red `✘ 503 Service Unavailable in 1.3s`. The exit code is 0 for a good reply.
 - `cli-kit globe` alone asks the npm registry. In Node and Python, `globe(lon, lat)` gives the globe as lines of text, facing anywhere on Earth.
 

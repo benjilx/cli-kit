@@ -201,6 +201,22 @@ export function beat(phase: number, rate: number, dt: number): number;
 export const LIVE: string[];
 export const MORSE: Record<string, string>;
 export const LOADERS: Record<string, unknown>;
+export type TouchEvent = { t: 'down' | 'drag' | 'move' | 'up' | 'wheel'; x: number; y: number; by?: number } | { t: 'key'; k: string };
+/** What the terminal sent, as mouse and key events. rest is a piece still waiting for its other half. */
+export function touchParse(text: string): { events: TouchEvent[]; rest: string };
+/** A strip of the window to draw in, with the mouse and the keys. */
+export function touchStage(options?: { rows?: number; alt?: boolean; colors?: boolean; out?: NodeJS.WriteStream; input?: NodeJS.ReadStream }): Promise<{ rows: number; cols: number; base: { bg: number[]; fg: number[] } | null; draw(lines: string[]): void; on(fn: (event: TouchEvent) => void): void; close(lines?: string[]): void }>;
+export type Lamp = { cols: number; rows: number; on: boolean; glow: number; held: boolean; armed: boolean; pts: number[][] };
+/** A lamp with its cord hanging still. */
+export function lampStart(options?: { cols?: number; rows?: number }): Lamp;
+/** Moves the lamp on by a sixtieth of a second. hand is [x, y] in dots while the cord is held. */
+export function lampStep(lamp: Lamp, hand?: [number, number] | null): Lamp;
+/** Is this character on the pull at the end of the cord? */
+export function lampNear(lamp: Lamp, x: number, y: number): boolean;
+/** The lamp as lines of braille dots. */
+export function lampLines(lamp: Lamp, options?: { color?: boolean }): string[];
+/** The window's colors at this moment, between two pairs of colors. */
+export function lampColors(lamp: Lamp, from: { bg: number[]; fg: number[] }, to: { bg: number[]; fg: number[] }): { bg: number[]; fg: number[] };
 /** Sunrise and sunset for a date and a place, in minutes after midnight UTC. */
 export function sunTimes(year: number, month: number, day: number, lat: number, lon: number): { rise: number; set: number };
 /** The phase and the background color for a minute of the day, given sunrise and sunset on the same clock and your own background. */

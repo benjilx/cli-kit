@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -11247,6 +11247,23 @@ class _Sheet:
                 if c:
                     self.px(x + i, y + j, c, c[3] if len(c) > 3 else 1)
 
+    def dot(self, x, y, c, over=0):
+        x, y = math.floor(x), math.floor(y)
+        if x < 0 or y < 0 or x >= self.cols * 2 or y >= self.rows * 4:
+            return
+        i = (y >> 2) * self.cols + (x >> 1)
+        q = self.d[i]
+        if not q:
+            q = self.d[i] = [0, [0, 0, 0], 0, over]
+        q[0] |= ((1, 2, 4, 64), (8, 16, 32, 128))[x & 1][y & 3]
+        if over < q[3]:
+            return
+        if over > q[3]:
+            q[1:] = [[0, 0, 0], 0, over]
+        for k in range(3):
+            q[1][k] += c[k]
+        q[2] += 1
+
     def say(self, x, y, text, c=None):
         for i, ch in enumerate(text):
             if ch != ' ' and 0 <= x + i < self.cols and 0 <= y < self.rows:
@@ -11267,7 +11284,9 @@ class _Sheet:
         for r in range(self.rows):
             o, f = '', ''
             for x in range(w):
-                a, b, t = at(r * 2 * w + x), at((r * 2 + 1) * w + x), self.t[r * w + x]
+                a, b, t, d = at(r * 2 * w + x), at((r * 2 + 1) * w + x), self.t[r * w + x], self.d[r * w + x]
+                if d and not t:
+                    t = (chr(0x2800 + d[0]), [_tc_near(v / d[2]) for v in d[1]])
                 ch, want = ' ', ''
                 if t:
                     ch = t[0]
@@ -11940,6 +11959,228 @@ def _fail_main(args):
         return _sheet_run('fail', [], 4, 47, 0, 6, lambda t, p, end, ok, bg, color: fail_lines(kind, t, .8 * _px_one(t / 2), None, None, 2, False, bg, color))
     return _sheet_run('fail', cmd, 4, 47, 2.8, None, lambda t, p, end, ok, bg, color: fail_lines(kind, t, p, ' '.join(cmd), 'It failed', end, ok, bg, color))
 
+# download: six download states
+
+_DL_WHITE, _DL_GREEN, _DL_TAU = (255, 255, 255), (48, 209, 88), math.pi * 2
+# a wave, from a film by Daniel Torobekov (Pexels), 24 pixels by 6, and two pairs of letters, 48 dots by 12
+_DL_PHOTO = 'acfacf9cf9cf9cf8cf8cf8cf8cf8cf7cf7cf7cf7cf7cf7cf7cf7cf7cf7cf7cf7cf8cf8cfcdfcdfbdfbdfbdfadfacfacfacf9cf8cf8cf8cf8cf8cf8cf8bf8bf7bf7bf7bf7bf6bf7bfbdfacf9ce8be8be8beacfbdf9cfacfadfadfbdfadf9cf9cf9cf8cf8cf8bf7bf7bf7bf6bf7ad7ad69d69d69d59d9beeffeffeffdef8be5ad4ad39c49c49d59d59d59d59d59d48d48d8ad8ad8ad79d79d69c69cabdbcdbbd9bd37a16a16a16a16a16a16a16a16a16a16a16a16a79b79b68b68b68b68b58b47a47a36937a36a37a26a169169169069059059059059058058'
+_DL_PHOTO = [tuple(int(c, 16) * 17 for c in _DL_PHOTO[i:i + 3]) for i in range(0, len(_DL_PHOTO), 3)]
+_DL_INK = ''.join('{:04b}'.format(int(c, 16)) for c in '0000000000000200007f0c00030000318c0007000031cc000780e0318d80038370338ee00983303f8c6009c07031cc601fc1b031cc6010e33031cc6020e370318e4030f3307e0f80')
+
+
+def _dl_song():
+    out = []
+    for i in range(48):
+        h = math.sin(i * 12.9898) * 43758.5453
+        part = .25 + i * .06 if i < 7 else .66 if i < 20 else .36 if i < 26 else 1 if i < 43 else 1 - (i - 42) * .17
+        out.append(max(.08, part * (.55 + .45 * (h - math.floor(h)))))
+    return out
+
+
+_DL_SONG = _dl_song()
+# a crystal lying on its side: a point, two rings of six, and a point. Every face is a list of corners
+_DL_CORNERS = [(-1, 0, 0)] + [(x, math.cos(i / 6 * _DL_TAU), math.sin(i / 6 * _DL_TAU)) for x in (-.52, .5) for i in range(6)] + [(1, 0, 0)]
+_DL_FACES = [f for i in range(6) for f in ((0, 1 + (i + 1) % 6, 1 + i), (1 + i, 1 + (i + 1) % 6, 7 + (i + 1) % 6, 7 + i), (7 + i, 7 + (i + 1) % 6, 13))]
+
+
+# each one draws in a space 24 pixels by 6, or 48 dots by 12, from line oy down. u is seconds since it finished, or -1
+def _dl_photo(s, oy, t, p, u, pic=None):
+    # four passes, each one sharper than the last
+    pic, sizes, q = pic or _DL_PHOTO, (6, 3, 2, 1), _px_one(p) * 3.6
+    step = min(3, math.floor(q))
+    far, shine = 1 if p >= 1 else (q - 3) / .6 if step == 3 else q - step, u / 1.1 * 36 - 5 if u >= 0 else -99
+
+    def avg(x, y, n):
+        x0, y0 = math.floor(x / n) * n, math.floor(y / n) * n
+        v = [pic[j * 24 + i] for j in range(y0, min(6, y0 + n)) for i in range(x0, min(24, x0 + n))]
+        return tuple(sum(c[k] for c in v) / len(v) for k in range(3))
+
+    def ink(x, y):
+        y += 1
+        n = sizes[step]
+        old = avg(x, y, sizes[step - 1]) if step else (58, 58, 62)
+        c = _px_mix(old, avg(x, y, n), _px_one((far * 1.15 - math.floor(x / n) * n / 24) / .15))
+        return _px_mix(c, _DL_WHITE, _px_one(1 - abs(x + (6 - y) * .6 - shine) / 2.5) * .55)
+    s.box(0, oy + 1, 24, 5, ink)
+
+
+def _dl_wave(s, oy, t, p, u, wave=None):
+    wave, one, head = wave or _DL_SONG, _px_one, u * 40 if u >= 0 else -1
+    for i in range(48):
+        f = one((p * 49.5 - i) / 2.5)
+        beat = 1 + .22 * math.sin(t * 13 + i * .9) * one(u * 3) * (1 - _up_calm(u)) if u >= 0 else 1
+        up = 0 if f <= 0 else 1.35 * f - .35 * f * f * f if f < 1 else 1
+        h = max(.5, wave[i] * 4.7 * up * beat)
+        k = _px_mix(_px_mix((255, 138, 40), (255, 62, 98), i / 48), _DL_WHITE, one(1 - abs(i - head) / 2) * .9 if u >= 0 else one(1 - (p * 49 - i) / 3) * .7)
+        for j in range(12):
+            if abs(j - 5.5) < h + .05:
+                s.dot(i, oy * 2 + j, k if f > 0 else (92, 92, 96), 1 if f > 0 else 0)
+
+
+def _dl_video(s, oy, t, p, u):
+    # the strip comes off the reel, and the reel gets smaller. Every frame is the sun, a little higher
+    wide, r, slide, one, mix, dark = p * 24.4, 3 * math.sqrt(1 - p) + .001, math.floor(_up_flow(u) * 9) if u >= 0 else 0, _px_one, _px_mix, (22, 22, 26)
+
+    def film(x, y):
+        x += slide
+        n = math.floor(x / 6)
+        f = x - n * 6
+        if y < 1 or y > 5:
+            return (226, 226, 230) if x % 2 < 1 else dark
+        if f < 1:
+            return dark
+        k = n % 6 / 5
+        top, near = 3 - _tc_near(k * 2), abs(f - 3.5) < 1.1
+        if y > 4:
+            return mix(mix((48, 30, 72), (24, 98, 170), k), (255, 220, 130), .5 if near else 0)
+        v = one((y - 1) / 3)
+        return (255, 232, 120) if near and top < y < top + 2 else mix(mix((62, 34, 104), (250, 116, 66), v), mix((64, 152, 250), (170, 216, 255), v), _px_ease(k))
+
+    def ink(x, y):
+        y *= 1.2
+        cx = min(wide, 24)
+        d = math.hypot(x - cx, y - 3)
+        if p < 1 and d < r + .4:
+            if d < .8:
+                return _DL_WHITE
+            return (40, 40, 46) if math.sin((math.atan2(y - 3, x - cx) - p * 16) * 3) > .3 and 1 < d < r - .5 else (172, 176, 188, one(r + .6 - d))
+        return film(x, y) if x < cx else None
+    s.box(0, oy + 1, 24, 5, ink)
+
+
+def _dl_model(s, oy, t, p, u):
+    now, one, mix, near = t if u < 0 else t - u + _up_flow(u), _px_one, _px_mix, _tc_near
+    a, b, big, level = now * 1.42, math.sin(now * .8) * .16, 1 + math.sin(u / .4 * math.pi) * .06 if 0 <= u < .4 else 1, p * 52 - 2
+    ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+    turned, seen = [(x, y * ca - z * sa, z * ca + y * sa) for x, y, z in _DL_CORNERS], []
+    for x, y, z in turned:
+        x, y = x * 21.5, y * 4.4
+        seen.append((23.5 + (x * cb - y * sb) * big, 6 + (y * cb + x * sb * .45) * big))
+    for f in _DL_FACES:
+        q, m = [seen[i] for i in f], [sum(turned[i][k] for i in f) for k in range(3)]
+        size = math.hypot(math.hypot(m[0] * 1.1, m[1]), m[2]) or 1
+        n, pairs = (m[0] * 1.1 / size, m[1] / size, m[2] / size), [(c, q[(i + 1) % len(q)]) for i, c in enumerate(q)]
+        area = sum(c[0] * d[1] - d[0] * c[1] for c, d in pairs)
+        if n[2] <= .04 or abs(area) < 1:
+            continue
+        lit, sign = one(n[0] * -.4 + n[1] * -.6 + n[2] * .66), 1 if area > 0 else -1
+        k = mix(mix((8, 70, 92), (44, 214, 196), lit), _DL_WHITE, lit ** 9 * .8)
+        for y in range(12):
+            for x in range(48):
+                if x < level and all(((d[0] - c[0]) * (y - c[1]) - (d[1] - c[1]) * (x - c[0])) * sign >= -.01 for c, d in pairs):
+                    s.dot(x, oy * 2 + y, k, 1)
+        for c, d in pairs:
+            n = math.ceil(math.hypot(d[0] - c[0], d[1] - c[1]))
+            for i in range(n + 1):
+                x, y = near(c[0] + (d[0] - c[0]) * i / (n or 1)), near(c[1] + (d[1] - c[1]) * i / (n or 1))
+                if x >= level and 0 <= y < 12:
+                    s.dot(x, oy * 2 + y, (150, 236, 226), 0)
+
+
+def _dl_font(s, oy, t, p, u):
+    edge, shine, blue, one, mix = 99 if u >= 0 else p * 52 - 2, u * 44 - 6 if u >= 0 else -99, (90, 190, 255), _px_one, _px_mix
+    for y in range(12):
+        for x in range(48):
+            if _DL_INK[y * 48 + x] == '1':
+                d = edge - x - (y - 6) * .3
+                s.dot(x, oy * 2 + y, mix(mix(blue, _DL_WHITE, one(d / 8)), blue, one(1 - abs(x + y * .5 - shine) / 5)) if d > 0 else (78, 78, 82), 1 if d > 0 else 0)
+
+
+def _dl_vacuum(s, oy, t, p, u):
+    # loose files in a puffy bag. The hose takes the air out until they are one tight brick, and then the bag is sealed
+    inks, one, mix, q, film = ((255, 92, 88), (255, 205, 66), (72, 160, 255), (48, 209, 88), (186, 130, 255)), _px_one, _px_mix, _px_ease(_px_one(p)), (206, 226, 242)
+
+    def to(a, b):
+        return a + (b - a) * q
+
+    def over(a, b, v):
+        return one(min(v + .5, b) - max(v - .5, a))
+    jolt = math.sin(u / .3 * math.pi) * .35 if 0 <= u < .3 else 0
+    pad, w, gap = to(1.3, .8), to(3, 2.1), to(1, 0)
+    wide, high = pad * 2 + 5 * w + 4 * gap - jolt, to(2.5, 1.75) + math.sin(t * 2.6) * .12 * (1 - q)
+    away, seal, shine = 0 if u < 0 else _px_ease(one((u - .3) / .4)) * 16, 0 if u < 0 else one(u / .12) * one((.6 - u) / .3), -99 if u < 0 else (u - .5) / .5 * 22 - 4
+    # the hose, and the air going through it
+    for x in range(math.floor(wide), 24):
+        far = x - wide - away
+        if far < -.7:
+            continue
+        lip = far < 1
+        for y in (2, 3, 4) if lip else (3,):
+            s.px(x, oy + y, (126, 132, 146) if lip else (92, 96, 108) if (x + math.floor(away)) % 2 else (112, 116, 130))
+        if u < 0 and not lip:
+            s.px(x, oy + 3, (214, 238, 255), one(1 - (x - t * 16) % 6 / 2.2) * .9)
+
+    def ink(x, y):
+        v, end = y - 3.5, min(x, wide - x)
+        h = high * math.sqrt(one((end + .35) / to(2.6, .9)))
+        inside = one(h - abs(v) + .5) * over(0, wide, x)
+        if inside <= 0:
+            return None
+        c, a = None, 0
+        for n, k in enumerate(inks):
+            x0, bob = pad + n * (w + gap) - jolt * .5, math.sin(t * 3.1 + n * 1.9) * .95 * (1 - q)
+            m = over(x0, x0 + w, x) * over(-1.5 + bob, 1.5 + bob, v)
+            if m > a:
+                a, c = m, mix(k, _DL_WHITE, .32) if v - bob < -.6 else mix(k, (0, 0, 0), .16) if v - bob > .6 else k
+        rim = one(1.25 - (h - abs(v))) * .5 + (1 - one(end / 1.2)) * .3
+        alpha = max(.2 + rim * .75, a) * inside
+        out = mix(mix(film, c, a) if c else film, film, a * (rim * .22 + .04))
+        out = mix(out, _DL_WHITE, one(1 - abs(x + v * .7 - shine) / 1.8) * .7)
+        if seal > 0 and wide - x < 1.4:
+            return (*mix(out, (255, 236, 190), seal), max(alpha, seal * inside))
+        return (*out, alpha)
+    s.box(0, oy, 24, 7, ink)
+
+
+_DL_DRAW = {'photo': (_dl_photo, 'sea.jpg', '4.2 MB'), 'song': (_dl_wave, 'demo.mp3', '6.8 MB'), 'video': (_dl_video, 'clip.mp4', '38 MB'), 'model': (_dl_model, 'gem.obj', '2.1 MB'),
+            'font': (_dl_font, 'serif.ttf', '96 KB'), 'vacuum': (_dl_vacuum, 'site.zip', '12 MB')}
+DOWNLOADS, _DL_FULL = list(_DL_DRAW), 4.2
+
+
+def _dl_put(s, row, kind, t, p, name=None, size=None, end=None, own=None):
+    draw, a, b = _DL_DRAW[kind]
+    name, size, u = name or a, b if size is None else size, t - end if end is not None and t >= end else -1
+    p = 1 if u >= 0 else _px_one(p)
+    draw(s, row * 2, t, p, u, *([own] if own and kind in ('photo', 'song') else []))
+    right, x = size if u >= 0 else '{}%'.format(math.floor(p * 100)), 32 if u >= 0 else 30
+    word = name[:(14 if u >= 0 else 16) - len(right)]
+    if u >= 0:
+        s.say(30, row + 1, '✔', _DL_GREEN)
+    s.say(x, row + 1, word)
+    s.say(x + len(word) + 1, row + 1, right, (150, 150, 150))
+
+
+def download_lines(kind, t, p, name=None, size=None, end=None, own=None, bg=(40, 40, 40), color=True):
+    """One download state: 3 lines, 47 wide. kind is one of DOWNLOADS, t is seconds, p is 0 to 1, and end is when it finished.
+    own is your own picture for photo (24 by 6 colors in one list), or your own waveform for song (48 numbers from 0 to 1)."""
+    s = _Sheet(47, 3)
+    _dl_put(s, 0, kind, t, p, name, size, end, own)
+    return s.lines(bg, color)
+
+
+def download_all(t, tall=True, bg=(40, 40, 40), color=True):
+    """All six, one under the other, t seconds in. They fill up together, and land together. 29 lines, or 23 if tall is False."""
+    v = _px_one(t / _DL_FULL)
+    names = [{'vacuum': 'vacuum seal'}.get(k, k) for k in DOWNLOADS]
+    return _sheet_stack(names, tall, lambda s, row, n, i: _dl_put(s, row, DOWNLOADS[i], t, v + math.sin(v * _DL_TAU * 2) * .035, None, None, _DL_FULL)).lines(bg, color)
+
+
+def _download_main(args):
+    kind, cmd = args[0] if args else None, args[1:]
+    if kind in ('--help', '-h'):
+        print('Six download states: {}.\n\n  cli-kit download                              all six\n  cli-kit download song curl -O URL             runs it. The waveform follows the percent it prints'.format(', '.join(DOWNLOADS)))
+        return 0
+    if not kind:
+        tall = _tc_size()[1] > _SHEET_TALL
+        return _sheet_run('download', [], _SHEET_TALL if tall else 23, 47, 0, 7.7, lambda t, p, end, ok, bg, color: download_all(t, tall, bg, color))
+    if kind not in _DL_DRAW:
+        print('No download state called "{}". Try one of these: {}'.format(kind, ', '.join(DOWNLOADS)), file=sys.stderr)
+        return 1
+    if not cmd:
+        return _sheet_run('download', [], 3, 47, 0, 8, lambda t, p, end, ok, bg, color: download_lines(kind, t, t / 5, None, None, 5, None, bg, color))
+    name = cmd[-1].split('/')[-1] or cmd[0]
+    return _sheet_run('download', cmd, 3, 47, 1.6, None, lambda t, p, end, ok, bg, color: download_lines(kind, t, p, name, '', end if ok else None, None, bg, color))
+
 
 def main():
     if os.name == 'nt':
@@ -12012,6 +12253,8 @@ def main():
         return _unzip_main(args[1:])
     if args[:1] == ['upload']:
         return _upload_main(args[1:])
+    if args[:1] == ['download']:
+        return _download_main(args[1:])
     if args[:1] == ['fail']:
         return _fail_main(args[1:])
     if args[:1] == ['pair']:

@@ -234,6 +234,12 @@ export function zipList(files: [string, number][], cols?: number, rows?: number)
 export function zipNear(pull: number, x: number, y: number, options?: { cols?: number; rows?: number }): boolean;
 /** The files in the sample. */
 export function zipSample(): [string, number][];
+/** The names of the six download states. */
+export const DOWNLOADS: string[];
+/** One download state: 3 lines, 47 wide. t is seconds, p is 0 to 1, and end is when it finished. pic is your own picture for photo (24 by 6 colors in one list), and wave is your own waveform for song (48 numbers from 0 to 1). */
+export function downloadLines(kind: string, t: number, p: number, options?: { name?: string; size?: string; end?: number | null; pic?: number[][]; wave?: number[]; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other, t seconds in. 29 lines, or 23 if tall is false. */
+export function downloadAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six error states. */
 export const FAILS: string[];
 /** One error state: 4 lines, 47 wide. t is seconds, p is 0 to 1, and end is when it failed. If ok is true, it finished instead. */

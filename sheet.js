@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// A sheet to draw on in the terminal: pixels, dots, and words together. upload and fail are drawn on it.
+// A sheet to draw on in the terminal: pixels, dots, and words together. download, upload, and fail are drawn on it.
 //   sheet(cols, rows)          { px(x, y, [r, g, b], a), dot(x, y, [r, g, b], over), say(col, row, text, [r, g, b]), box, lines({ bg, color }) }
 //                              a character is one pixel across and two down, or two dots across and four down. Words go over dots, and dots over pixels
 //   sheetStack(names, tall, draw)      several pieces under each other, each with its name on top

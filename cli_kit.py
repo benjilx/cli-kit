@@ -12496,7 +12496,7 @@ def _chrome_main(args):
     return code
 
 
-# cursed: six action spinners, three rows each
+# action: six action spinners, three rows each
 
 _AC_WIDE, _AC_DONE, _AC_FULL, _AC_TAU = 17, .6, 4.6, math.pi * 2
 _AC_WHITE, _AC_RED, _AC_BLUE, _AC_ORANGE, _AC_GREEN, _AC_GOLD = (255, 255, 255), (255, 46, 52), (40, 120, 255), (255, 150, 44), (48, 209, 88), (255, 205, 66)

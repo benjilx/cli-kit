@@ -234,6 +234,8 @@ export function zipList(files: [string, number][], cols?: number, rows?: number)
 export function zipNear(pull: number, x: number, y: number, options?: { cols?: number; rows?: number }): boolean;
 /** The files in the sample. */
 export function zipSample(): [string, number][];
+/** An elevator, t seconds in: 21 lines, 43 wide. end is when the job was done, and the doors that open after that are the right ones. */
+export function elevatorLines(t: number, options?: { end?: number | null; note?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six action spinners. */
 export const ACTIONS: string[];
 /** One action spinner: 3 lines, 47 wide. t is seconds, end is when the job was done, and said is what it says then. */

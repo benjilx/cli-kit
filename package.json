@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.59.0",
+  "version": "1.60.0",
   "private": true,
   "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more",
   "type": "commonjs",
@@ -67,6 +67,7 @@
     "download.js",
     "chrome.js",
     "action.js",
+    "elevator.js",
     "live.js",
     "trail.js",
     "heat.js",
@@ -139,6 +140,7 @@
     "./download": "./download.js",
     "./chrome": "./chrome.js",
     "./action": "./action.js",
+    "./elevator": "./elevator.js",
     "./live": "./live.js",
     "./trail": "./trail.js",
     "./heat": "./heat.js",

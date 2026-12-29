@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['ACTIONS', 'action_lines', 'action_all', 'action_spin', 'CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['elevator_lines', 'ACTIONS', 'action_lines', 'action_all', 'action_spin', 'CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -11330,8 +11330,8 @@ def _sheet_percent(text):
     return p
 
 
-def _sheet_run(name, args, rows, cols, hold, seconds, draw):
-    """Runs a command and draws while it runs. draw(t, p, end, ok, bg, color) gives the lines. p follows the percent the command prints."""
+def _sheet_run(name, args, rows, cols, hold, seconds, draw, keep=True):
+    """Runs a command and draws while it runs. draw(t, p, end, ok, bg, color) gives the lines. p follows the percent the command prints. keep False leaves at once if it fails."""
     size = _tc_size()
     if not sys.stdout.isatty() or size[0] < cols or size[1] <= rows:
         if not args:
@@ -11382,7 +11382,7 @@ def _sheet_run(name, args, rows, cols, hold, seconds, draw):
                 go = .9 * (1 - math.exp(-t / 8)) if st['p'] is None else st['p']
                 soft = min(1, soft + .08) if end is not None and not st['code'] else soft + (max(soft, go) - soft) * .2
                 strip.draw(draw(t, soft, end, not st['code'], bg, color))
-                if (end is not None and t >= end + hold) if kid else (stop or t >= seconds):
+                if (end is not None and (stop or (st['code'] and not keep) or t >= end + hold)) if kid else (stop or t >= seconds):
                     break
                 tick = max(time.time(), tick + 1 / 30)
                 time.sleep(max(0, tick - time.time()))
@@ -12764,6 +12764,158 @@ def _action_main(args):
     return _sheet_run('action', cmd, 3, 47, 1.8, None, lambda t, p, end, ok, bg, color: action_lines(kind, t, None, None, end if ok else None, bg, color))
 
 
+# elevator: opens on the wrong floor until your command is done
+
+_EL_LAP, _EL_OVER, _EL_WHITE, _EL_RED, _EL_GOLD, _EL_INK = 2, 5.6, (255, 255, 255), (255, 34, 46), (255, 214, 40), (14, 12, 18)
+_EL_LIT = ((255, 130, 40), (60, 190, 220), (80, 170, 230))
+
+
+def _el_rnd(a, b=0):
+    h = (a * 374761393 + b * 668265263) & 0xffffffff
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff
+    return (h ^ (h >> 16)) / 4294967296
+
+
+# what is behind the doors. x is 0 to 33, y is 0 to 32, and q is seconds since they started to open
+def _el_fire(x, y, q, t):
+    sin = math.sin
+    h = 13 + 7 * sin(x * .42 + t * 3.1) * sin(x * .19 - t * 2.3) + 5 * sin(x * .95 - t * 7) + 3 * sin(x * 1.7 + t * 11)
+    v = (y - (28 - h * 1.35)) / 20
+    for i in range(9):
+        a = t * .9 + i / 9
+        k = math.floor(a)
+        m = a - k
+        if math.hypot(x - _el_rnd(k, i) * 33 - 2 * sin(m * 9), y - 26 + m * 30) < .7:
+            return _EL_GOLD
+    if v < 0:
+        return (120, 8, 20) if v > -.18 else (34, 4, 12)
+    return _EL_RED if v < .2 else (255, 122, 20) if v < .48 else _EL_GOLD if v < .8 else (255, 250, 220)
+
+
+def _el_sea(x, y, q, t):
+    sin, hyp, dark = math.sin, math.hypot, (16, 44, 70)
+    fx, fy = 3 + q * 8.5, 13 + sin(t * 3)
+    dx, dy = x - fx, y - fy
+    glow = hyp(x - (fx + 13 + sin(t * 4)), y - (fy - 8 + sin(t * 5)))
+    if glow < 1.6:
+        return 255, 255, 230
+    if -1 < dx < 13 and abs(dy + 8 - .02 * (dx - 13) ** 2) < .6 and dy < -3:
+        return 20, 60, 90
+    if hyp(dx - 3.5, dy + 3.2) < 1.9:
+        return _EL_INK if hyp(dx - 4.1, dy + 3.2) < .9 else _EL_WHITE
+    if hyp(dx / 10.5, dy / 7.6) < 1:
+        if dx > 2 and abs(dy - 1.5) < (dx - 2) * .52:
+            return _EL_WHITE if abs(dy - 1.5) - (dx - 2) * .52 > -2.4 + 2.2 * abs(((x - fx) % 2.4) / 1.2 - 1) else (150, 10, 34)
+        return dark
+    if -14 < dx < -7 and abs(dy) < (-dx - 7) * .8:
+        return dark
+    for i in range(6):
+        m = (t * .5 + i / 6) % 1
+        if abs(hyp(x - 3 - i * 5.5 - sin(m * 12), y - 33 + m * 36) - 1.1) < .5:
+            return 150, 226, 255
+    deep = _px_mix((10, 120, 170), (4, 24, 62), _px_one(math.floor(y / 5) / 6))
+    return _px_mix((190, 240, 200), deep, math.floor(glow) / 7) if glow < 7 else deep
+
+
+def _el_desk(x, y, q, t):
+    y += 2.5
+    hyp, far, turned = math.hypot, abs(x - 16.5), q > .95
+    if turned and hyp((x - 16.5) / 4.6, (y - 13.5) / 5.6) < 1:
+        if (abs(far - 1.9) < 1.05 and abs(y - 13) < 1.4) or (far < 1.6 and abs(y - 17) < .6):
+            return _EL_INK
+        return 240, 236, 224
+    if hyp((x - 16.5) / 6, (y - 13) / 7) < 1:
+        return (120, 10, 22) if not turned and far < .6 else (226, 30, 44)
+    if y > 17 and hyp((x - 16.5) / 10.5, (y - 30) / 12.5) < 1:
+        return 196, 22, 36
+    if 24 < y < 26:
+        return 92, 70, 60
+    if y >= 26:
+        return 20, 18, 30
+    if 4 < x < 29 and 4 < y < 21:
+        if x < 5 or x > 28 or y < 5 or y > 20:
+            return 60, 64, 80
+        return (70, 220, 255) if math.floor(y + t * 7) % 2 == 0 and x < 7 + _el_rnd(math.floor((y + t * 7) / 2)) * 20 else (16, 46, 78)
+    return 26, 24, 44
+
+
+def _el_home(x, y, q, t):
+    sin, hyp = math.sin, math.hypot
+    r, hill = hyp(x - 16.5, y - 13), 22 + 2.4 * sin(x * .24 + .6)
+    if y > hill + 4 + sin(x * .5) * .8:
+        return 38, 150, 74
+    if y > hill:
+        return 74, 196, 96
+    if r < 5.6:
+        return 255, 236, 130
+    if r < 9.5 and abs(sin(math.atan2(y - 13, x - 16.5) * 5 + t * .7)) > .72:
+        return 255, 220, 90
+    for cx, cy in ((5 + q * .8, 7), (27 + q * .8, 5)):
+        if hyp((x - cx) / 4.4, (y - cy) / 1.7) < 1 or hyp((x - cx - 1) / 2, (y - cy + 1.3) / 1.7) < 1:
+            return _EL_WHITE
+    return 96, 190, 255
+
+
+_EL_FLOORS = (('66', _el_fire), ('B9', _el_sea), ('13', _el_desk))
+
+
+def elevator_lines(t, end=None, note='Working', said='Done', bg=(40, 40, 40), color=True):
+    """An elevator, t seconds in: 21 lines, 43 wide. end is when the command was done, and the doors that open after that are the right ones."""
+    s, one, mix, floor, hyp = _Sheet(43, 21), _px_one, _px_mix, math.floor, math.hypot
+    home = float('inf') if end is None else math.ceil((end + .05) / _EL_LAP) * _EL_LAP
+    there, tick = t >= home, floor(t * 12)
+    n = 0 if there else floor(t / _EL_LAP)
+    q, (name, scene) = t - home if there else t - n * _EL_LAP, ('1', _el_home) if there else _EL_FLOORS[n % 3]
+    v = one((q - .08) / .36) - 1
+    wide = max(0, one(1 + 2.2 * v ** 3 + 1.2 * v ** 2)) * (1 if there else 1 - _px_ease(one((q - 1.5) / .24)))
+    going, half, mid = not there and q > 1.74, 16.5, 21.5
+    shake = _tc_near(math.sin(t * 60) * .8) if going else 0
+    torn, lit = (wide > 0 and q < .24) or (name == '13' and .9 < q < 1.05), (255, 236, 170) if there else _EL_LIT[n % 3]
+
+    def dot(x, y):
+        x += shake
+        # you, from behind, waiting
+        head, body = hyp((x - mid) / 4.3, (y - 28.5 - .25 * math.sin(t * 2.4)) / 4.6), hyp((x - mid) / 9.6, (y - 40) / 8.6) if y > 30 else 9
+        if min(head, body) < 1:
+            return mix((150, 14, 28) if head < 1 else (112, 10, 22), lit, .75 if one((min(head, body) - .72) / .2) * wide > .5 else 0)
+        if 5 < x < 38 and y > 6:
+            d = abs(x - mid)
+            e = d - wide * half
+            if e < 0:
+                off = _tc_near((_el_rnd(tick, floor(y / 3)) - .5) * 12) if torn else 0
+                k = scene(one((x - 5 - off) / 33) * 33, y - 6, q, t)
+                return mix(k, _EL_RED, .6) if torn and _el_rnd(tick, floor(y / 3) + 60) < .3 else k
+            c = (206, 210, 220) if e < 1 else mix((150, 154, 166), (92, 96, 108), floor(one(e / half) * 5) / 5)
+            return mix(c, _EL_WHITE, .12) if floor(x) % 7 == 3 else c
+        if 3.4 < x < 39.6 and y > 4.4:
+            return 34, 34, 40
+        if 16 < x < 27 and .9 < y < 4.1:
+            return _EL_INK
+        c = (58, 58, 66) if floor(y) % 9 == 8 else (70, 70, 80)
+        if 40 < x < 42 and 20 < y < 25:
+            return (_EL_GOLD if going else (120, 120, 130)) if y < 22 else (120, 120, 130) if y > 23 else c
+        return mix(c, lit, wide * one(1 - abs(x - mid) / 40) * .22)
+    s.box(0, 0, 43, 38, dot)
+    sign = ('▲ ' if tick % 2 else '▼ ') + str(floor(_el_rnd(tick, 5) * 88) + 2) if going else '✔ 1' if there else name
+    s.say(21 - len(sign) // 2, 1, sign, (48, 209, 88) if there else _EL_RED)
+    here = there and q > .3
+    if here:
+        s.say(0, 20, '✔', (48, 209, 88))
+    s.say(2 if here else 0, 20, said if here else note, _EL_WHITE)
+    word = 'Your floor' if here else 'Wrong floor' if wide > .3 and not there else ''
+    s.say(43 - len(word), 20, word, _EL_WHITE if here else _EL_RED)
+    return s.lines(bg, color)
+
+
+def _elevator_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('An elevator that opens on the wrong floor until your command is done.\n\n  cli-kit elevator npm install      runs it\n  cli-kit elevator                  a sample')
+        return 0
+    if not args:
+        return _sheet_run('elevator', [], 21, 43, 0, 8.4, lambda t, p, end, ok, bg, color: elevator_lines(t, _EL_OVER, 'Installing', 'Installed', bg, color))
+    return _sheet_run('elevator', args, 21, 43, _EL_LAP + 2, None, lambda t, p, end, ok, bg, color: elevator_lines(t, end if ok else None, ' '.join(args)[:28], 'Done', bg, color), False)
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -12835,6 +12987,8 @@ def main():
         return _unzip_main(args[1:])
     if args[:1] == ['upload']:
         return _upload_main(args[1:])
+    if args[:1] == ['elevator']:
+        return _elevator_main(args[1:])
     if args[:1] == ['action']:
         return _action_main(args[1:])
     if args[:1] == ['chrome']:

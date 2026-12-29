@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// A sheet to draw on in the terminal: pixels, dots, and words together. download, upload, fail, chrome, and action are drawn on it.
+// A sheet to draw on in the terminal: pixels, dots, and words together. download, upload, fail, chrome, action, and elevator are drawn on it.
 //   sheet(cols, rows)          { px(x, y, [r, g, b], a), dot(x, y, [r, g, b], over), say(col, row, text, [r, g, b]), box, lines({ bg, color }) }
 //                              a character is one pixel across and two down, or two dots across and four down. Words go over dots, and dots over pixels
 //   sheetStack(names, tall, draw)      several pieces under each other, each with its name on top
-//   sheetRun(name, args, o)    runs a command and draws while it runs. draw(t, { p, end, ok, last }) gives the lines. p follows the percent the command prints
+//   sheetRun(name, args, o)    runs a command and draws while it runs. draw(t, { p, end, ok, last }) gives the lines. p follows the percent the command prints. keep: false leaves at once if it fails
 (function () {
   'use strict';
   const { pixelMix: mix, pixelCode: code } = require('./pixels.js');
@@ -33,7 +33,7 @@
   const bare = d => d.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
   // the last percent in what a command printed, 0 to 1, or null
   const percent = text => { let p = null; for (const m of text.matchAll(/(\d{1,3}(?:\.\d+)?)\s?%|\[\s*(\d{1,6})\/(\d{1,6})\]/g)) { const v = m[1] !== undefined ? +m[1] / 100 : +m[3] ? +m[2] / +m[3] : 0; if (v <= 1) p = v; } return p; };
-  async function sheetRun(name, args, { rows, cols = 43, hold = 1.6, seconds = null, draw }) {
+  async function sheetRun(name, args, { rows, cols = 43, hold = 1.6, keep = true, seconds = null, draw }) {
     const out = process.stdout, { spawn } = require('child_process');
     if (!out.isTTY || (out.columns || 80) < cols || (out.rows || 24) <= rows) { if (!args.length) { console.error(`cli-kit ${name} needs a terminal, at least ${cols} columns wide and ${rows + 1} lines tall.`); return 1; } return new Promise(done => { const k = spawn(args[0], args.slice(1), { stdio: 'inherit' }); k.on('error', e => { console.error(`cli-kit ${name} could not run it: ${e.message}`); done(127); }); k.on('close', c => done(c === null ? 1 : c)); }); }
     const { windowColor, stripStage, colorMode } = require('./strip.js'), bg = await windowColor(), color = colorMode(), st = stripStage(rows), t0 = Date.now(), now = () => (Date.now() - t0) / 1000;
@@ -43,7 +43,7 @@
       for (const s of [kid.stdout, kid.stderr]) s.setEncoding('utf8').on('data', on); kid.on('error', e => { died = e; over(127); }); kid.on('close', c => over(c === null ? 130 : c)); }
     const onInt = () => { stop = true; if (kid) kid.kill('SIGINT'); }; process.on('SIGINT', onInt);
     return new Promise(done => { const timer = setInterval(() => { const t = now(), go = p === null ? .9 * (1 - Math.exp(-t / 8)) : p; soft = end !== null && !code ? Math.min(1, soft + .08) : soft + (Math.max(soft, go) - soft) * .2;
-      st.draw(draw(t, { p: soft, known: p !== null, end, ok: !code, last, bg, color })); if (kid ? end === null || t < end + hold : !stop && (seconds === null || t < seconds)) return;
+      st.draw(draw(t, { p: soft, known: p !== null, end, ok: !code, last, bg, color })); if (kid ? end === null || (!stop && (!code || keep) && t < end + hold) : !stop && (seconds === null || t < seconds)) return;
       clearInterval(timer); process.off('SIGINT', onInt); st.close(); if (died) console.error(`cli-kit ${name} could not run it: ${died.message}`); else if (code && !stop) out.write(text + (text.endsWith('\n') ? '' : '\n')); done(kid ? code : stop ? 130 : 0); }, 1000 / 30); });
   }
   module.exports = { sheet, sheetStack, sheetTall, sheetRun, sheetPercent: percent };

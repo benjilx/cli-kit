@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1165,6 +1165,22 @@ cli-kit elevator npm install
 - **It needs 22 lines.** In a smaller window the command just runs as usual.
 
 In code, `elevatorLines(seconds, { end })` gives the 21 lines to draw. In Python it is `elevator_lines`.
+
+## Glitch spinners
+
+Six spinners that twitch and tear: `eyes`, `teeth`, `fingers`, `fly`, `wires`, and `call`. The eyes read your code, the fingers drum on the desk, and the phone keeps ringing until the job is done.
+
+```bash
+cli-kit glitch eyes npm test
+```
+
+<p align="center"><img src="previews/glitch.gif" width="480" alt="Six glitch spinners in a terminal, one under the other, each with its name on top. Two eyes read, teeth grind, fingers drum on a desk, a fly buzzes around, two live wires spark, and a phone rings, until all six are done"></p>
+
+- **Put a name and then any command.** When it is done, the eyes shut, one tooth turns gold, the hand gives a thumbs up, the fly gets swatted, the wires connect, or someone picks up.
+- **If it fails,** you see everything it printed, and the exit code is the command's own.
+- **See all six** with `cli-kit glitch`.
+
+In code, `glitchLines('eyes', seconds, { end, text, said })` gives the three lines to draw. In Python it is `glitch_lines`.
 
 ## Action spinners
 

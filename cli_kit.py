@@ -12764,6 +12764,289 @@ def _action_main(args):
     return _sheet_run('action', cmd, 3, 47, 1.8, None, lambda t, p, end, ok, bg, color: action_lines(kind, t, None, None, end if ok else None, bg, color))
 
 
+# glitch: six glitch spinners
+
+_GL_WHITE, _GL_RED, _GL_CYAN, _GL_GOLD, _GL_GREEN, _GL_GRAY = (255, 255, 255), (255, 34, 46), (0, 220, 255), (255, 214, 40), (48, 230, 96), (128, 128, 136)
+_GL_AT, _GL_FULL, _GL_DONE = 32, 5.3, .5
+
+
+def _gl_ease(p):
+    return p * p * (3 - 2 * p)
+
+
+def _gl_seg(x, y, a, b, c, d):
+    p = _px_one(((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 or 1))
+    return math.hypot(x - a - (c - a) * p, y - b - (d - b) * p)
+
+
+# each one gives the color of a dot, from the middle: x is -30 to 30, y is -6 to 6. A fourth number says which color wins in a character
+def _gl_eyes(t, u):
+    # they read along a line, and jump back
+    spot, q, one = (-4, -2, 0, 2, 4), t % 1.7, _px_one
+    n = min(4, math.floor(q / .3))
+    was = spot[n - 1] if n else 4
+    gx = was + (spot[n] - was) * _gl_ease(one((q - n * .3) / .09)) if u < 0 else 0
+    wink = 1 - .92 * math.sin(math.pi * one((t % 2.9 - 2.6) / .2)) if u < 0 else 1 - _gl_ease(one(u / .35))
+
+    def eye(x, y):
+        s = -1 if x < 0 else 1
+        dx = x - s * 15
+        if abs(dx) > 13:
+            return None
+        h = 5.7 * math.sqrt(1 - (dx / 13) ** 2)
+        if wink < .12:
+            lid = 1 + h * .42
+            if abs(y - lid) < .8:
+                return _GL_WHITE
+            return _GL_WHITE if lid < y < lid + 2.4 and _tc_near(dx) % 5 == 2 else None
+        top, low = (-h + one((-s * dx + 4) / 15) * 4) * wink, h * .9 * wink
+        return None if y < top or y > low else _GL_WHITE
+    return eye, _tc_near(gx / 2) if wink > .5 else None
+
+
+def _gl_teeth(t, u):
+    # the bottom row grinds from side to side
+    one, sin, hyp = _px_one, math.sin, math.hypot
+    g = 3.4 * sin(t * 6.5) if u < 0 else 3.4 * sin((t - u) * 6.5) * (1 - _gl_ease(one(u / .3)))
+    ray, bits = 0 if u < .3 else 5 * sin(math.pi * one((u - .3) / .7)), []
+    for i in range(4 if u < 0 else 0):
+        a = t * 2.6 + i / 4
+        k = math.floor(a)
+        m = a - k
+        sx = (_el_rnd(k, i) - .5) * 40
+        bits.append((sx + (_el_rnd(k, i + 9) - .5) * 26 * m, 1 - 3 * (sx / 29) ** 2 - 9 * m + 15 * m * m))
+
+    def teeth(x, y):
+        for px, py in bits:
+            if hyp(x - px, y - py) < .9:
+                return _GL_GOLD + (4,)
+        if ray and ((abs(x + 7) < .6 and abs(y + 2) < ray) or (abs(y + 2) < .6 and abs(x + 7) < ray * 1.6)):
+            return _GL_WHITE + (5,)
+        v = y - 1 + 3 * (x / 29) ** 2
+        if abs(v) > 5.2 * math.sqrt(max(0, 1 - (x / 29.6) ** 2)) or abs(v) < .55:
+            return None
+        X = x + 3.5 + (g if v > 0 else 0)
+        if X % 7 < 1.1:
+            return None
+        return _GL_GOLD + (3,) if u >= .2 and v < 0 and math.floor(X / 7) == -1 else _GL_WHITE
+    return teeth, None
+
+
+def _gl_fingers(t, u):
+    # they drum on the desk, faster and faster
+    one, sin, hyp, seg = _px_one, math.sin, math.hypot, _gl_seg
+    if u >= .12:
+        pop = 1 + .25 * sin(math.pi * one((u - .12) / .25))
+
+        def thumb(x, y):
+            x, y = x / pop, (y - 5.5) / pop + 5.5
+            if 11 < x < 20 and y > -.8:
+                return _GL_RED + (1,)
+            if seg(x, y, -2, 1, -3.5, -3.6) < 2.4:
+                return _GL_WHITE
+            if -6 < x < 10 and -.8 < y < 6:
+                return None if (abs(y - 1.6) < .5 or abs(y - 3.7) < .5) and x < 4 else _GL_WHITE
+            return None
+        return thumb, None
+    a, four = 5 * t + .42 * t * t, []
+    for i, X in enumerate((-21, -8, 5, 18)):
+        w = sin(a - i * .8)
+        L = max(0, w) ** .7 * 5.4
+        four.append((X, X + 3, -1.2 - L * .5, X - 1.5 - L * .5, 3.7 - L, -.5 < w < 0))
+
+    def fingers(x, y):
+        c = None
+        for X, mx, my, ex, ey, hit in four:
+            if hyp(x - X, y + 5) < 2.2 or hyp(x - mx, y - my) < 1.75 or min(seg(x, y, X, -5, mx, my), seg(x, y, mx, my, ex, ey)) < 1.45:
+                c = c or _GL_WHITE
+            if hyp(x - ex, y - ey) < 1.5:
+                c = _GL_RED + (3,)
+            if hit and 1.6 < y < 4.4 and abs(abs(x - ex) - 3.6 - (4 - y) * .5) < .6:
+                return _GL_RED + (2,)
+        if c:
+            return c
+        if y < -4.4 and x > -21:
+            return _GL_WHITE
+        return _GL_GRAY + (0,) if y > 5 else None
+    return fingers, None
+
+
+def _gl_fly(t, u):
+    # around and around, and then onto the words, to rub its hands
+    one, ease, sin, hyp, seg = _px_one, _gl_ease, math.sin, math.hypot, _gl_seg
+
+    def at(s):
+        q = s % 3
+        p = 0 if q < 1.9 else ease((q - 1.9) / .2) if q < 2.1 else 1 if q < 2.8 else 1 - ease((q - 2.8) / .2)
+        f = (16 * sin(s * 3.1) + 4 * sin(s * 9.7), 3.4 * sin(s * 5.3 + 1) + 1.1 * sin(s * 13), 1.45)
+        return [v + ((46, -3.7, 1)[i] - v) * p for i, v in enumerate(f)] + [p]
+    m = at(t)
+    if u >= 0:
+        f, p = at(t - u), ease(one(u / .14))
+        m = [f[0] * (1 - p), f[1] * (1 - p), f[2] + (1.45 - f[2]) * p, 0]
+    fx, fy, S, down = m
+    way = 1 if u >= 0 or at(t + .03)[0] >= fx or down > .9 else -1
+    flap, rub = math.floor(t * 24) % 2 and down < .9, sin(t * 34)
+    old = [at(t - k * .05) for k in range(2, 9)] if u < 0 and down < .5 else []
+    slam = 1 + .5 * (1 - one((u - .14) / .08))
+
+    def fly(x, y):
+        if u >= .14:
+            a = math.atan2(y, x)
+            if hyp(x, y * 1.05) < 3.4 + 2.6 * max(0, sin(a * 7 + 1)) * _el_rnd(math.floor((a + 4) * 3)):
+                return _GL_RED + (3,)
+            px, py = x / slam, y / slam
+            if abs(px) < 11 and abs(py) < 6:
+                return _GL_WHITE if abs(px) > 10 or abs(py) > 5 or _tc_near(px - .5) % 3 == 0 or _tc_near(py - .5) % 3 == 0 else None
+            return _GL_GOLD + (1,) if 11 <= px < 29.5 and abs(py) < 1.1 else None
+        a, b = (x - fx) / S * way, (y - fy) / S
+        if hyp(a - 3.4, b) < 1.75:
+            return _GL_RED + (3,)
+        if (a / 3.6) ** 2 + (b / 1.9) ** 2 < 1:
+            return _GL_WHITE + (2,)
+        if down > .9:
+            if .8 < b < 3 and abs((a + 3) % 2.4 - 1) < .45 and abs(a) < 3:
+                return _GL_GRAY + (1,)
+            if seg(a, b, 4, 1, 6.6, .4 + rub) < .6 or seg(a, b, 4, 1, 6.6, .4 - rub) < .6:
+                return _GL_WHITE + (2,)
+        if seg(a, b, -.5, -1.4, -2.5 if flap else -6.4, -5.6 if flap else -2.6) < 1.5:
+            return _GL_GRAY + (1,)
+        for p in old:
+            if hyp(x - p[0], y - p[1]) < .55:
+                return _GL_GRAY + (0,)
+        return None
+    return fly, None
+
+
+def _gl_wires(t, u):
+    # two cut ends jump at each other
+    one, sin, hyp, rnd = _px_one, math.sin, math.hypot, _el_rnd
+    p, T = 0 if u < 0 else _gl_ease(one(u / .2)), math.floor(t * 12)
+    lx, rx = (-8 + 2.2 * sin(t * 7.3)) * (1 - p), (8 + 2.2 * sin(t * 8.9 + 1)) * (1 - p)
+
+    def wave(x, s):
+        return (sin(x * .2 * s + t * 9 * s) * 3.1 * (1 - abs(x) / 31) + (1 if s > 0 else -1) * .8) * (1 - p)
+    ly, ry, arc, bits = wave(lx, 1), wave(rx, -1), u < 0 and T % 5 != 0, []
+    bend = [0 if i in (0, 6) else (rnd(T, i) - .5) * 9 for i in range(7)] + [0]
+    for i in range(5 if u < 0 else 0):
+        a = t * 1.9 + i / 5
+        k = math.floor(a)
+        m = a - k
+        bits.append(((rnd(k, i) - .5) * 30 * m, -5 * m * rnd(k, i + 5) + 11 * m * m - 1))
+
+    def wires(x, y):
+        if u >= .2:
+            run = (u - .2) * 90
+            if abs(y) < (2.6 if abs(x) < 3 else 1.5):
+                return _GL_WHITE + (3,) if abs(abs(x) - run) < 5 else _GL_GREEN + (2,) if abs(x) < run else _GL_RED if x < 0 else _GL_CYAN
+            return _GL_GOLD + (1,) if u < .6 and abs(hyp(x, y * 1.6) - run * .5) < .8 and rnd(_tc_near(x), T) < .6 else None
+        if arc and lx < x < rx:
+            f = (x - lx) / (rx - lx or 1)
+            k = math.floor(f * 6)
+            if abs(y - (ly + (ry - ly) * f + bend[k] + (bend[k + 1] - bend[k]) * (f * 6 - k))) < 1:
+                return _GL_WHITE + (4,)
+        for sx, sy in bits:
+            if hyp(x - sx, y - sy) < .75:
+                return _GL_GOLD + (3,)
+        s, end = (1, lx) if x < 0 else (-1, rx)
+        d = s * (end - x)
+        if d < 0:
+            return None
+        w = y - wave(x, s)
+        if d < 5:
+            return _GL_GOLD + (2,) if min(abs(w), abs(w - (5 - d) * .5), abs(w + (5 - d) * .5)) < .55 else None
+        return (_GL_RED if x < 0 else _GL_CYAN) if abs(w) < 1.6 else None
+    return wires, None
+
+
+def _gl_call(t, u):
+    # it rings, and rings
+    one, sin, hyp, q = _px_one, math.sin, math.hypot, t % 1.5
+    on = sin(math.pi * one(q / .1) * .5) * one((1 - q) / .08) if u < 0 and q < 1 else 0
+    jx, jy, p = sin(t * 41) * 1.5 * on, -abs(sin(t * 27)) * 1.9 * on, 0 if u < 0 else _gl_ease(one(u / .35))
+    turn, far = sin(t * 33) * .1 * on - p * .3, 16 + t * 26 % 6
+    ca, sa = math.cos(turn), sin(turn)
+
+    def call(x, y):
+        X, Y = x - jx - p * 4, y - jy + 2.4 - p * .9
+        a, b = X * ca + Y * sa, Y * ca - X * sa
+        if (abs(a) < 13 and -2.2 < b < .2) or (abs(abs(a) - 11) < 2.9 and -1.6 < b < 2.8):
+            return _GL_WHITE + (2,)
+        bx = x - jx * .4
+        if y > .6 and abs(bx) < 6.5 + (y - .6) * 1.05:
+            return None if 1 < hyp(bx, (y - 3.6) * 1.1) < 2.5 else _GL_RED + (1,)
+        r = hyp(x, y * 1.5)
+        return _GL_GOLD + (1,) if on > .3 and abs(y) < abs(x) * .27 and 16 < r < 29 and (r - far) % 6 < 1.7 else None
+    return call, None
+
+
+_GL_KINDS = {'eyes': (_gl_eyes, 'Reading it all', 'Read it'), 'teeth': (_gl_teeth, 'Debugging', 'Fixed'), 'fingers': (_gl_fingers, 'Waiting on CI', 'CI passed'), 'fly': (_gl_fly, 'Finding the bug', 'Got it'), 'wires': (_gl_wires, 'Connecting', 'Connected'), 'call': (_gl_call, 'Calling the API', 'It picked up')}
+GLITCHES = list(_GL_KINDS)
+
+
+def _gl_put(s, row, oy, kind, t, end=None, text=None, said=None):
+    draw, busy, done = _GL_KINDS[kind]
+    u, i, rnd = t - end if end is not None and t >= end else -1, GLITCHES.index(kind), _el_rnd
+    fn, look = draw(t, u)
+    T, B, iris = math.floor(t * 12), math.floor(t * 9), set()
+    torn = u < .16 if u >= 0 else (T + i * 5) % 17 < 2
+    # the irises are solid pixels, so they sit on whole characters
+    for mid in (7, 22) if look is not None else ():
+        for j, line in enumerate(('.rrrr.', 'rrkkrr', 'rrkkrr', '.rrrr.')):
+            for k, ch in enumerate(line):
+                x, y = mid + (min(1, look) if mid < 15 else max(-1, look)) + k - 2, row * 2 + 2 + j
+                if fn(x * 2 + 1 - 30, j * 2 - 3):
+                    iris.add((y >> 1, x))
+                    if ch == 'r':
+                        s.px(x, y, _GL_RED)
+    for y in range(12):
+        off = _tc_near((rnd(T, y // 3 + i * 8) - .5) * 13) if torn else 0
+        shake, Y = (rnd(B, y + i * 20) - .5) * .9, y - 5.5  # lines are redrawn 9 times a second, a hair off
+        for x in range(94 if kind == 'fly' else 60):
+            X = x - 29.5 - off + shake
+            k = fn(X, Y)
+            if not k and torn:
+                k = _GL_RED + (-1,) if fn(X + 3, Y) else _GL_CYAN + (-1,) if fn(X - 3, Y) else None
+            if k and (row + ((oy * 2 + y) >> 2), x >> 1) not in iris:
+                s.dot(x, (row * 2 + oy) * 2 + y, k, k[3] if len(k) > 3 else 0)
+    if u >= _GL_DONE:
+        s.say(_GL_AT, row + 1, '✔', _GL_GREEN)
+        s.say(_GL_AT + 2, row + 1, said or done, _GL_WHITE)
+    else:
+        s.say(_GL_AT, row + 1, text or busy, _GL_WHITE)
+
+
+def glitch_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """One glitch spinner, t seconds in: three lines, 47 wide. kind is one of GLITCHES, and end is when the job was done."""
+    s = _Sheet(47, 3)
+    _gl_put(s, 0, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+def glitch_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All six, one under the other, each with its name on top."""
+    s = _Sheet(47, 30 if tall else 23)
+    for i, k in enumerate(GLITCHES):
+        if tall:
+            s.say(0, i * 5, {'wires': 'live wires', 'call': 'missed call'}.get(k, k), _GL_WHITE)
+        _gl_put(s, i * 5 + 1 if tall else i * 4, 1 if tall else 0, k, t, _GL_FULL)
+    return s.lines(bg, color)
+
+
+def _glitch_main(args):
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('Six glitch spinners: {}.\n\n  cli-kit glitch                      all six\n  cli-kit glitch eyes npm test        runs it, and the eyes shut when it is done'.format(', '.join(GLITCHES)))
+        return 0
+    if not args:
+        tall = _tc_size()[1] > 30
+        return _sheet_run('glitch', [], 30 if tall else 23, 47, 0, 8, lambda t, p, end, ok, bg, color: glitch_all(t, bg, color, tall))
+    kind, cmd = args[0], args[1:]
+    if kind not in _GL_KINDS:
+        print('No glitch spinner called "{}". Try one of these: {}'.format(kind, ', '.join(GLITCHES)), file=sys.stderr)
+        return 1
+    return _sheet_run('glitch', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: glitch_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, None, None, bg, color), False)
+
+
 # elevator: opens on the wrong floor until your command is done
 
 _EL_LAP, _EL_GO, _EL_OVER, _EL_WHITE, _EL_RED, _EL_GOLD, _EL_INK = 2.2, 1.64, 5.9, (255, 255, 255), (255, 34, 46), (255, 214, 40), (14, 12, 18)
@@ -12993,6 +13276,8 @@ def main():
         return _unzip_main(args[1:])
     if args[:1] == ['upload']:
         return _upload_main(args[1:])
+    if args[:1] == ['glitch']:
+        return _glitch_main(args[1:])
     if args[:1] == ['elevator']:
         return _elevator_main(args[1:])
     if args[:1] == ['action']:

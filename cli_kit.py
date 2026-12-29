@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['ACTIONS', 'action_lines', 'action_all', 'action_spin', 'CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -12496,6 +12496,274 @@ def _chrome_main(args):
     return code
 
 
+# action: six action spinners, three rows each
+
+_AC_WIDE, _AC_DONE, _AC_FULL, _AC_TAU = 17, .6, 4.6, math.pi * 2
+_AC_WHITE, _AC_RED, _AC_BLUE, _AC_ORANGE, _AC_GREEN, _AC_GOLD = (255, 255, 255), (255, 46, 52), (40, 120, 255), (255, 150, 44), (48, 209, 88), (255, 205, 66)
+_AC_INK = {'#': (244, 240, 228), 'r': _AC_RED, 'g': _AC_GREEN, 'k': (24, 22, 26), 'b': (70, 150, 255)}
+_AC_REELS = (('.###.', '#k#k#', '#####', '.###.', '.#.#.'), ('..g..', '.ggg.', '.g...', '...g.', '.ggg.'), ('rrrrr', '...rr', '..rr.', '.rr..', '.rr..'), ('.....', '.###.', '##b##', '.###.', '.....'))
+
+
+def _ac_plot(s, oy, fn):
+    """A picture made of dots. A fourth number says which dots win when a character has more than one color."""
+    for y in range(12):
+        for x in range(_AC_WIDE * 2):
+            k = fn(x - 16.5, y - 5.5)
+            if k:
+                s.dot(x, oy * 2 + y, k, k[3] if len(k) > 3 else 0)
+
+
+def _ac_halves(s, oy, g):
+    for i, c in enumerate(g):
+        if c:
+            s.px(i % _AC_WIDE, oy + i // _AC_WIDE, c)
+
+
+def _ac_plane(s, oy, t, u):
+    # it flies at the cloud, bounces off, and tumbles. When the upload is done, it goes in
+    one, mix, lap, hit, hyp = _px_one, _px_mix, 2, 1.05, math.hypot
+
+    def where(s):
+        q = s % lap
+        if q < hit:
+            p = q / hit
+            return -21 + 19 * p * (.6 + .4 * p), _tc_near(2 - math.sin(p * 2.2) * 2.6) + .5, 0
+        v = (q - hit) / (lap - hit)
+        return -2 - 11 * v, .5 - 5 * v + 15 * v * v, -7 * v
+    q, m, home = t % lap, where(t), 0
+    bump = one(1 - (q - hit) / .35) if u < 0 and q >= hit else 0
+    if u >= 0:
+        f, home = where(t - u), _px_ease(one(u / .5))
+        m = f[0] + (9 - f[0]) * home, _tc_near(f[1] - .5 + (.5 - f[1]) * home) + .5, f[2] * (1 - home)
+    ca, sa, push = math.cos(m[2]), math.sin(m[2]), bump * 1.1 * math.cos(bump * 5)
+    sky = mix((196, 202, 216), _AC_RED, bump) if u < 0 else mix((196, 202, 216), _AC_GREEN, one((u - .35) / .2))
+
+    def dot(x, y):
+        cx = x - push
+        if (5 < cx < 14.4 and 1 < y < 4.8) or hyp(cx - 5, y - 2.4) < 2.5 or hyp(cx - 9, y + 1) < 3.85 or hyp(cx - 13.6, y - 1.5) < 3.4:
+            return tuple(sky) + (1,)
+        if u >= .5:
+            return None
+        dx, dy = x - m[0], y - m[1]
+        a, b = dx * ca + dy * sa, abs(dy * ca - dx * sa)
+        if -4 < a < 4.2 and b < (4.4 - a) * .44:
+            return None if a < .6 and b < .55 else _AC_WHITE + (2,)
+        return (118, 118, 126) if u < 0 and q < hit and -13 < a < -5 and b < .5 and math.floor(x + t * 30) % 4 < 2 else None
+    _ac_plot(s, oy, dot)
+
+
+def _ac_coin(s, oy, t, u):
+    # it turns over and over, and lands on whatever it likes: no, no, yes, no. When the test is done, it lands on yes
+    one, lap = _px_one, 2
+
+    def land(n):
+        return n * 4 + (1 if n % 4 == 2 else 0)
+
+    def out(v):
+        return 1 - (1 - v) * (1 - v)
+
+    def turn(s):
+        n = math.floor(s / lap)
+        return land(n - 1) + (land(n) - land(n - 1)) * out(one((s - n * lap) / 1.3))
+    q = t % lap
+    h, here = turn(t), 1 - q / .15 if q < .15 and t > lap else one((q - 1.05) / .2)
+    if u >= 0:
+        start = turn(t - u)
+        h, here = start + (math.ceil((start + 1) / 2) * 2 + 1 - start) * out(one(u / .6)), one((u - .35) / .2)
+    yes, c = _tc_near(h) % 2 == 1, math.cos(h * math.pi)
+    wide, k = max(.2, abs(c)), _px_mix(_AC_GOLD, _AC_GREEN if yes else _AC_RED, here)
+
+    def dash(a, y, x0, y0, x1, y1):
+        p = one(((a - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2))
+        return math.hypot(a - x0 - (x1 - x0) * p, y - y0 - (y1 - y0) * p)
+
+    def dot(x, y):
+        a = x / wide
+        if math.hypot(a, y) > 5.95:
+            return None
+        if here > .5 and (min(dash(a, y, -2.6, .4, -.8, 2.2), dash(a, y, -.8, 2.2, 2.8, -2)) < .75 if yes else min(dash(a, y, -2.5, -2.5, 2.5, 2.5), dash(a, y, 2.5, -2.5, -2.5, 2.5)) < .5):
+            return None
+        return _px_mix(k, _AC_WHITE, one(1 - abs(a + y * .7 - c * 9) / 2.4) * .8 * (1 - here))
+    _ac_plot(s, oy, dot)
+
+
+def _ac_hypnosis(s, oy, t, u):
+    q = t % 2.6
+    split, shut = math.sin(q / .22 * math.pi) if u < 0 and t > 2 and q < .22 else 0, 1 if u < 0 else 1 - _px_ease(_px_one(u / .6))
+
+    def on(x, y):
+        return math.sin(math.atan2(y * 1.25, x) + math.hypot(x, y * 1.25) * 1.02 - t * 6.5) > .1
+
+    def dot(x, y):
+        if math.hypot(x / 17, y / 6.1) > max(.09, shut):
+            return None
+        if shut <= .09:
+            return _AC_WHITE
+        if split > .15:
+            a, b = on(x - 2 * split, y), on(x + 2 * split, y)
+            return _AC_WHITE if a and b else _AC_RED if a else _AC_BLUE if b else None
+        return _AC_WHITE if on(x, y) else None
+    _ac_plot(s, oy, dot)
+
+
+def _ac_slots(s, oy, t, u):
+    mix, one, w = _px_mix, _px_one, _AC_WIDE
+    n = math.floor(t / 2.4)
+    q, g, flash = t - n * 2.4, [None] * (w * 6), one(1 - (u - _AC_DONE) / .5) if u >= _AC_DONE else 0
+
+    def spin(q, end, to):
+        if q < end:
+            return to - (end - q) * 13
+        return to + (math.sin((q - end) / .22 * math.pi) * -.16 if q - end < .22 else 0)
+
+    def ink(v, x):
+        r = v % 6
+        ch = _AC_REELS[v // 6 % 4][r][x] if r < 5 else '.'
+        return None if ch == '.' else _AC_INK[ch]
+    for i, stop in enumerate((.8, 1.15, 1.6)):
+        if u < 0:
+            hit = (n * 3 + 1) % 4
+            pos = spin(q, stop, 40 + (hit if i < 2 else hit + 1))
+            if q > 2.1:
+                pos += ((q - 2.1) / .3) ** 2 * .3
+        else:
+            pos = spin(u, .2 + i * .18, 40)
+        for y in range(6):
+            a = math.floor(pos * 6 + y)
+            plate = mix(mix((66, 66, 72), (44, 44, 48), abs(y - 2.5) / 2.5), _AC_GOLD, flash * .75)
+            for x in range(5):
+                g[y * w + i * 6 + x] = mix(ink(a, x) or plate, ink(a + 1, x) or plate, pos * 6 + y - a)
+    _ac_halves(s, oy, g)
+
+
+def _ac_light(x, y, t, u):
+    """The siren's light at a pixel: a cone on each side that opens as it goes, one red and one blue."""
+    face, far = math.cos(t * 3.9) * (1 if x > 8 else -1), abs(x - 8)
+    if u > .4 or far < 2.5:
+        return None
+    k = abs(face) ** 1.3 * math.exp(-far / 17) * _px_one(1.3 + far * .16 - abs(y - 2) * .62) * .72 * (1 if u < 0 else 1 - u / .4)
+    return None if k < .03 else (_AC_RED if face > 0 else _AC_BLUE, k)
+
+
+def _ac_siren(s, oy, t, u):
+    mix, w, g = _px_mix, _AC_WIDE, []
+    ok, a = 0 if u < 0 else _px_ease(_px_one(u / .4)), t * 3.9
+    front = mix(mix(_AC_BLUE, _AC_RED, .5 + .5 * math.sin(a)), _AC_GREEN, ok)
+    for y in range(6):
+        for x in range(s.cols):
+            c = _ac_light(x, y, t, u)
+            if c:
+                s.px(x, oy + y, *c)
+    for y in range(6):
+        for x in range(w):
+            dx = x - 8
+            if y < 4 and abs(dx) <= (2 if y else 1):
+                g.append(mix(front, _AC_WHITE, _px_one(1 - math.hypot(dx - math.cos(a) * 1.6 * (1 - ok), y - 2) / 1.7) * .85))
+            elif y > 3 and abs(dx) <= 3:
+                g.append((196, 198, 206) if y == 4 else (120, 122, 132))
+            else:
+                g.append(None)
+    _ac_halves(s, oy, g)
+
+
+def _ac_chair(s, oy, t, u):
+    one = _px_one
+    turn, go = t * 7 if u < 0 else (t - u) * 7 + 7 * .4 * (1 - (1 - one(u / .6)) ** 2), 1 if u < 0 else 1 - one(u / .6)
+    hop, seat = max(0, math.sin(t * 14)) * 1.1 * go, _AC_ORANGE + (2,)
+
+    def dot(x, y):
+        r = math.hypot(x / 9.6, y / 6)
+        if .83 < r <= 1.01:
+            return None if (math.atan2(y / 6, x / 9.6) + turn) % (_AC_TAU / 10) < .17 else (150, 152, 164)
+        if y > 4.4 and abs(abs(x) - 10.6 - (y - 4.4) * .6) < 1:
+            return 110, 112, 122
+        if r > .83:
+            return None
+        cy = y + hop - .1 + x * .06 * go
+        if (-5 < x < -3 and -3.6 < cy < 1.2) or (-3 <= x < 3.4 and -.2 < cy < 1.7) or (1 < x < 3 and -2.4 < cy < -1.2):
+            return seat
+        return _AC_WHITE + (1,) if (abs(x + .5) < .8 and 1.7 <= cy < 3) or (abs(x + .5) < 3.1 and 3 <= cy < 4) else None
+    _ac_plot(s, oy, dot)
+
+
+_AC_DRAW = dict(plane=_ac_plane, coin=_ac_coin, hypnosis=_ac_hypnosis, slots=_ac_slots, siren=_ac_siren, chair=_ac_chair)
+_AC_TEXT = dict(plane=('Retrying the upload', 'Uploaded'), coin=('Running the flaky test', 'It passed'), hypnosis=('Thinking', 'Got it'), slots=('Coding', 'It works'), siren=('Production is down', 'Back up'), chair=('Refactoring', 'Never mind'))
+_AC_NAMES = dict(plane='paper plane', coin='coin toss', chair='office chair')
+ACTIONS = list(_AC_DRAW)
+
+
+def _ac_put(s, row, oy, kind, t, text=None, said=None, end=None):
+    u = t - end if end is not None and t >= end else -1
+    _AC_DRAW[kind](s, row * 2 + oy, t, u)
+    if u >= _AC_DONE:
+        s.say(22, row + 1, '✔', _AC_GREEN)
+        s.say(24, row + 1, _AC_TEXT[kind][1] if said is None else said, _AC_WHITE)
+    else:
+        s.say(22, row + 1, _AC_TEXT[kind][0] if text is None else text, _AC_WHITE)
+
+
+def action_lines(kind, t, text=None, said=None, end=None, bg=(40, 40, 40), color=True):
+    """One action spinner as three lines, 47 wide, t seconds in. end is when the job was done, and said is what it says then."""
+    s = _Sheet(47, 3)
+    _ac_put(s, 0, 0, kind, t, text, said, end)
+    return s.lines(bg, color)
+
+
+def action_all(t, tall=True, bg=(40, 40, 40), color=True):
+    """All six, one under the other, each with its name on top. They run together, and they are done together."""
+    s = _Sheet(47, 30 if tall else 23)
+    for i, k in enumerate(ACTIONS):
+        if tall:
+            s.say(0, i * 5, _AC_NAMES.get(k, k), _AC_WHITE)
+        _ac_put(s, i * (5 if tall else 4) + (1 if tall else 0), 1 if tall else 0, k, t, None, None, _AC_FULL)
+    return s.lines(bg, color)
+
+
+def action_spin(kind, text=None, **o):
+    """Starts one, and gives back a function that stops it: stop('Back up')."""
+    if kind not in _AC_DRAW:
+        raise ValueError('No action spinner called "{}". Try one of these: {}'.format(kind, ', '.join(ACTIONS)))
+    if not sys.stdout.isatty() or _tc_size()[0] < 47:
+        print(text or _AC_TEXT[kind][0])
+        return lambda said=None: print(said or _AC_TEXT[kind][1])
+    t0, state, st = time.time(), dict(end=None, said=None), _PxStrip(3)
+    o = dict(dict(color=_tc_mode()), **o)
+    st.__enter__()
+
+    def run():
+        while True:
+            t = time.time() - t0
+            st.draw(action_lines(kind, t, text, state['said'], state['end'], **o))
+            if state['end'] is not None and t > state['end'] + 1.6:
+                return
+            time.sleep(1 / 30)
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+
+    def stop(said=None):
+        state['said'] = said
+        state['end'] = time.time() - t0
+        th.join()
+        st.__exit__()
+    return stop
+
+
+def _action_main(args):
+    kind, cmd = args[0] if args else None, args[1:]
+    if kind in ('--help', '-h'):
+        print('Six action spinners: {}.\n\n  cli-kit action                      all six\n  cli-kit action slots npm test       runs it, and the reels line up when it is done'.format(', '.join(ACTIONS)))
+        return 0
+    if not kind:
+        tall = _tc_size()[1] > 30
+        return _sheet_run('action', [], 30 if tall else 23, 47, 0, 7.4, lambda t, p, end, ok, bg, color: action_all(t, tall, bg, color))
+    if kind not in _AC_DRAW:
+        print('No action spinner called "{}". Try one of these: {}'.format(kind, ', '.join(ACTIONS)), file=sys.stderr)
+        return 1
+    if not cmd:
+        return _sheet_run('action', [], 3, 47, 0, 7.4, lambda t, p, end, ok, bg, color: action_lines(kind, t, None, None, _AC_FULL, bg, color))
+    return _sheet_run('action', cmd, 3, 47, 1.8, None, lambda t, p, end, ok, bg, color: action_lines(kind, t, None, None, end if ok else None, bg, color))
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -12567,6 +12835,8 @@ def main():
         return _unzip_main(args[1:])
     if args[:1] == ['upload']:
         return _upload_main(args[1:])
+    if args[:1] == ['action']:
+        return _action_main(args[1:])
     if args[:1] == ['chrome']:
         return _chrome_main(args[1:])
     if args[:1] == ['download']:

@@ -234,6 +234,12 @@ export function zipList(files: [string, number][], cols?: number, rows?: number)
 export function zipNear(pull: number, x: number, y: number, options?: { cols?: number; rows?: number }): boolean;
 /** The files in the sample. */
 export function zipSample(): [string, number][];
+/** The names of the six upload states. */
+export const UPLOADS: string[];
+/** One upload state: 3 lines, 47 wide. t is seconds, p is 0 to 1, and end is when it finished. */
+export function uploadLines(kind: string, t: number, p: number, options?: { name?: string; end?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other, t seconds in. 29 lines, or 23 if tall is false. */
+export function uploadAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** Sunrise and sunset for a date and a place, in minutes after midnight UTC. */
 export function sunTimes(year: number, month: number, day: number, lat: number, lon: number): { rise: number; set: number };
 /** The phase and the background color for a minute of the day, given sunrise and sunset on the same clock and your own background. */

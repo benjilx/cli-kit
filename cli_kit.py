@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -10856,7 +10856,7 @@ def _px_window():
     return 40, 40, 40
 
 
-class _Strip:
+class _PxStrip:
     """A strip of the window that is drawn over and over, without the mouse."""
 
     def __init__(self, rows):
@@ -11040,7 +11040,7 @@ def _toast_main(args):
             kid.send_signal(signal.SIGINT)
     before = signal.signal(signal.SIGINT, on_int)
     try:
-        with _Strip(_TO_ROWS + 3) as st:
+        with _PxStrip(_TO_ROWS + 3) as st:
             tick = time.time()
             while True:
                 t, end = time.time() - t0, state['end']
@@ -11217,6 +11217,437 @@ def _unzip_main(args):
     return code
 
 
+# ---- a sheet to draw on: pixels, dots, and words together ----
+
+class _Sheet:
+    """A character is one pixel across and two down, or two dots across and four down. Words go over dots, and dots over pixels."""
+
+    def __init__(self, cols, rows):
+        self.cols, self.rows, self.top, self.low = cols, rows, 0, rows * 2
+        self.p, self.d, self.t = [None] * (cols * rows * 2), [None] * (cols * rows), [None] * (cols * rows)
+
+    def px(self, x, y, c, a=1):
+        x, y = math.floor(x), math.floor(y)
+        if not c or a <= .02 or x < 0 or y < self.top or y >= self.low or x >= self.cols:
+            return
+        i, a = y * self.cols + x, min(1, a)
+        q = self.p[i]
+        if not q or a >= 1:
+            self.p[i] = (c[0], c[1], c[2], a)
+            return
+        o = q[3] * (1 - a)
+        n = a + o
+        self.p[i] = ((c[0] * a + q[0] * o) / n, (c[1] * a + q[1] * o) / n, (c[2] * a + q[2] * o) / n, n)
+
+    def say(self, x, y, text, c=None):
+        for i, ch in enumerate(text):
+            if ch != ' ' and 0 <= x + i < self.cols and 0 <= y < self.rows:
+                self.t[y * self.cols + x + i] = (ch, c)
+
+    def lines(self, bg=(40, 40, 40), color=True):
+        w, out = self.cols, []
+
+        def at(i):
+            q = self.p[i]
+            return _px_mix(bg, q, q[3]) if q and q[3] >= .05 else None
+
+        def lit(c):
+            return bool(c and c[0] * .3 + c[1] * .59 + c[2] * .11 > 100)
+
+        def code(c, k):
+            return _px_code(tuple(_tc_near(v) for v in c), k, color)
+        for r in range(self.rows):
+            o, f = '', ''
+            for x in range(w):
+                a, b, t = at(r * 2 * w + x), at((r * 2 + 1) * w + x), self.t[r * w + x]
+                ch, want = ' ', ''
+                if t:
+                    ch = t[0]
+                    if color:
+                        want = ';'.join(([code(t[1], 38)] if t[1] else []) + ([code(_px_mix(a or bg, b or bg, .5), 48)] if a or b else []))
+                elif not color:
+                    ch = ('█' if lit(b) else '▀') if lit(a) else '▄' if lit(b) else ' '
+                elif a and not b:
+                    ch, want = '▀', code(a, 38)
+                elif b:
+                    ch, want = '▄', code(b, 38) + (';' + code(a, 48) if a else '')
+                if want != f:
+                    o += ('\x1b[0m' if f else '') + ('\x1b[' + want + 'm' if want else '')
+                    f = want
+                o += ch
+            out.append(o + '\x1b[0m' if f else o.rstrip(' '))
+        return out
+
+
+_SHEET_TALL = 29
+
+
+def _sheet_stack(names, tall, draw):
+    """Several pieces, one under the other, each with its name on top. If the window is short, the name goes beside it."""
+    s = _Sheet(47, _SHEET_TALL if tall else 23)
+    for i, n in enumerate(names):
+        y = i * (5 if tall else 4)
+        s.say(0 if tall else 30, y, n, (255, 255, 255) if tall else (150, 150, 150))
+        y += 1 if tall else 0
+        s.top, s.low = y * 2, min(s.rows * 2, y * 2 + (7 if tall else 8))
+        draw(s, y, n, i)
+    return s
+
+
+def _sheet_percent(text):
+    p = None
+    for m in re.finditer(r'([0-9]{1,3}(?:\.[0-9]+)?)\s?%|\[\s*([0-9]{1,6})/([0-9]{1,6})\]', text):
+        v = float(m.group(1)) / 100 if m.group(1) is not None else int(m.group(2)) / int(m.group(3)) if int(m.group(3)) else 0
+        if v <= 1:
+            p = v
+    return p
+
+
+def _sheet_run(name, args, rows, cols, hold, seconds, draw):
+    """Runs a command and draws while it runs. draw(t, p, end, ok, bg, color) gives the lines. p follows the percent the command prints."""
+    size = _tc_size()
+    if not sys.stdout.isatty() or size[0] < cols or size[1] <= rows:
+        if not args:
+            print('cli-kit {} needs a terminal, at least {} columns wide and {} lines tall.'.format(name, cols, rows + 1), file=sys.stderr)
+            return 1
+        try:
+            code = subprocess.call(args)
+        except OSError as e:
+            print('cli-kit {} could not run it: {}'.format(name, e), file=sys.stderr)
+            return 127
+        return 1 if code < 0 else code
+    bg, color, kid, st = _px_window(), _tc_mode(), None, dict(text='', p=None, end=None, code=0)
+    t0 = time.time()
+    if args:
+        try:
+            kid = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONUNBUFFERED='1'))
+        except OSError as e:
+            print('cli-kit {} could not run it: {}'.format(name, e), file=sys.stderr)
+            return 127
+
+        def read():
+            import codecs
+            dec = codecs.getincrementaldecoder('utf-8')('replace')
+            while True:
+                d = os.read(kid.stdout.fileno(), 65536)
+                if not d:
+                    break
+                st['text'] = (st['text'] + dec.decode(d))[-200000:]
+                v = _sheet_percent(re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', st['text'][-4000:]))
+                if v is not None:
+                    st['p'] = max(st['p'] or 0, v)
+            code = kid.wait()
+            st['code'] = 130 if code < 0 else code
+            st['end'] = max(.5, time.time() - t0)
+        threading.Thread(target=read, daemon=True).start()
+    stop, soft = [], 0
+
+    def on_int(*_):
+        stop.append(1)
+        if kid and kid.poll() is None:
+            kid.send_signal(signal.SIGINT)
+    before = signal.signal(signal.SIGINT, on_int)
+    try:
+        with _PxStrip(rows) as strip:
+            tick = time.time()
+            while True:
+                t, end = time.time() - t0, st['end']
+                go = .9 * (1 - math.exp(-t / 8)) if st['p'] is None else st['p']
+                soft = min(1, soft + .08) if end is not None and not st['code'] else soft + (max(soft, go) - soft) * .2
+                strip.draw(draw(t, soft, end, not st['code'], bg, color))
+                if (end is not None and t >= end + hold) if kid else (stop or t >= seconds):
+                    break
+                tick = max(time.time(), tick + 1 / 30)
+                time.sleep(max(0, tick - time.time()))
+    finally:
+        signal.signal(signal.SIGINT, before)
+    if not kid:
+        return 130 if stop else 0
+    if st['code'] and not stop:
+        sys.stdout.write(st['text'] + ('' if st['text'].endswith('\n') else '\n'))
+    return st['code']
+
+
+# upload: six upload states
+
+_UP_WHITE, _UP_RED, _UP_BLUE, _UP_ORANGE, _UP_YELLOW = (255, 255, 255), (255, 76, 70), (64, 156, 255), (255, 146, 40), (255, 226, 110)
+
+
+def _up_rnd(n):
+    v = math.sin(n * 127.1 + 311.7) * 43758.5453
+    return v - math.floor(v)
+
+
+def _up_smoke(g, x, y, v, n, wide):
+    for i in range(n):
+        a, r = _up_rnd(i) * 6.3, v * wide * (.4 + .6 * _up_rnd(i + 20))
+        for dx, dy in ((0, 0), (1, 0), (0, 1)):
+            g(x + math.cos(a) * r + dx, y + math.sin(a) * r * .5 + dy - v, (206, 206, 212), .85 * (1 - v))
+
+
+def _up_down(g):
+    return lambda x, y, c, a=1: g(x, y + 1, c, a)
+
+
+# every one draws in 24 pixels by 6, and leaves past the right edge. g(x, y, color, a) sets a pixel. u is seconds since it finished, or -1
+def _up_rocket(g, t, p, u):
+    go, mix, one = 0 if u < .3 else 74 * (u - .3) ** 2, _px_mix, _px_one
+    x0 = _tc_near(4 + go)
+    for x in range(2, 23):
+        g(x, 5, (84, 86, 96) if x % 3 else (120, 122, 134))
+    g = _up_down(g)
+    if u >= 0:
+        f = one(u / .3) * (4 + math.sin(t * 41) * 1.3 + one(go / 12) * 9)
+        i = 0
+        while i < f:
+            k = i / f
+            for y in range(1, 4) if k < .4 else (2,):
+                g(x0 - 1 - i, y, _UP_WHITE if k < .3 else mix(_UP_YELLOW, (255, 90, 30), (k - .3) / .7), 1 - k * .3)
+            i += 1
+        if u < 1.3:
+            _up_smoke(g, 3, 4, one(u / 1.3), 9, 6)
+    for x in range(15):
+        for y in range(5):
+            d, c = abs(y - 2), None
+            if x < 3 and d == 2:
+                c = _UP_RED if x < 2 else (214, 50, 50)
+            elif x == 0 and d < 2:
+                c = (96, 98, 110)
+            elif d <= (1 if x < 13 else 0):
+                c = _UP_RED if x >= 11 else (246, 248, 252) if y == 1 else (170, 176, 192) if y == 3 else (222, 226, 236)
+            elif x == 3 and d == 2:
+                c = _UP_RED
+            if 1 < x < 8 and d == 0:
+                c = mix((46, 50, 62), _UP_ORANGE, one(p * 6 - (x - 2)))
+            if x == 9 and d == 0:
+                c = (90, 190, 255)
+            if c:
+                g(x0 + x, y, c)
+
+
+def _up_tube(g, t, p, u):
+    go, back = 0 if u < .3 else 90 * (u - .3) ** 2, -math.sin(u / .3 * math.pi) * 1.2 if 0 <= u < .3 else 0
+    x0, page = _tc_near(3 + go + back), (240, 242, 248)
+    for x in range(24):
+        for y in range(2, 5):
+            g(x, y, (120, 170, 210), .15)
+        g(x, 1, (176, 202, 224), .8)
+        g(x, 5, (130, 156, 180), .8)
+    for x in (1, 12, 22):
+        for y in (1, 5):
+            g(x, y, _UP_WHITE)
+    for i in range(7):
+        v, n = (t * (2.6 if u >= 0 else .5) + i / 7) % 1, 4 if u >= 0 else 2
+        for j in range(n):
+            g(v * 24 - j, 2 + i % 3, (206, 232, 255), (.6 if u >= 0 else .26) * (1 - j / n))
+    if x0 < 23:
+        for x in range(11):
+            for y in range(2, 5):
+                if x in (0, 10):
+                    g(x0 + x, y, (255, 120, 112) if y == 2 else _UP_RED)
+                else:
+                    g(x0 + x, y, _px_mix((44, 48, 60), page if y != 3 or x % 4 == 0 else _UP_BLUE, _px_one(p * 9 - (x - 1))))
+
+
+def _up_truck(g, t, p, u):
+    go, side = 0 if u < .35 else 30 * (u - .35) ** 2, (222, 226, 236)
+    x0, n, shut = _tc_near(3 + go), p * 5, u >= .1
+    for x in range(24):
+        g(x, 5, (92, 92, 98) if (x + 99) % 5 < 3 else (66, 66, 72))
+    g = _up_down(g)
+    for x in range(11):
+        for y in range(4):
+            g(x0 + x, y, ((250, 250, 252) if y == 0 else (186, 190, 202) if x == 0 else side) if shut else side if y in (0, 3) or x == 10 else (40, 42, 50))
+    if not shut:
+        for i, k in enumerate(((255, 205, 66), (255, 92, 88), (48, 209, 88), (186, 130, 255), (255, 150, 44))):
+            f = _px_one(n - i)
+            x = -3 + (12 - i * 2) * _px_ease(f) if f < 1 else 9 - i * 2 - 1
+            if f > 0:
+                for a in range(2):
+                    for y in (1, 2):
+                        g(_tc_near(x) + a if f < 1 else x0 - 3 + x + a + 1, y, _px_mix(k, _UP_WHITE, .35) if y == 1 else k)
+    else:
+        for x in range(3, 8):
+            g(x0 + x, 2, _UP_BLUE)
+    for x in range(12, 17):
+        for y in range(1, 4):
+            if not (x == 16 and y == 1):
+                g(x0 + x, y, (150, 214, 255) if x > 13 and y == 1 else (96, 176, 255) if y == 1 else _UP_BLUE if y == 2 else (44, 118, 214))
+    g(x0 + 11, 3, (90, 92, 102))
+    g(x0 + 16, 3, _UP_YELLOW)
+    for w in (2, 8, 13):
+        for a in range(2):
+            g(x0 + w + a, 4, (150, 152, 164) if a == math.floor(t * (12 if go else 0)) % 2 else (24, 24, 28))
+    if go > 0 and u < 2:
+        for i in range(4):
+            v = (t * 2.4 + i / 4) % 1
+            g(x0 - 1 - v * 5, 3 - v * 1.5, (180, 180, 186), .6 * (1 - v))
+
+
+def _up_bottle(g, t, p, u):
+    one, mix, away = _px_one, _px_mix, 0 if u < 0 else _px_one((u - .1) / 1.9)
+    swell, crest = 0 if u < 0 else math.sin(one(u / 2) * math.pi) * 1.9, -3 + away * 50
+
+    def top(x):
+        return 4.4 + math.sin(x * .5 - t * 2.4) * .45 - swell * math.exp(-((x - crest) / 4) ** 2)
+    x0 = _tc_near(4 + away * away * 44)
+    y0 = _tc_near(top(x0 + 7) - 3.5 + math.sin(t * 2) * .2)
+    glass, deep, page = (104, 206, 164), (48, 134, 104), (252, 246, 226)
+    for x in range(15):
+        for y in range(4):
+            c = None
+            if x < 9:
+                if x == 0 and y in (0, 3):
+                    c = None
+                elif y == 0:
+                    c = (186, 248, 220)
+                elif y == 3:
+                    c = deep
+                elif x == 0:
+                    c = glass
+                else:
+                    c = mix((44, 74, 70), page if y == 1 or x % 3 == 0 else _UP_BLUE, one(p * 7 - (x - 1)) * (1 if x < 8 else 0))
+            elif x == 9 and y > 0:
+                c = glass
+            elif 9 < x < 13 and y in (1, 2):
+                c = (160, 236, 202) if y == 1 else glass
+            elif x >= 13 and y in (1, 2):
+                c = (222, 166, 108) if y == 1 else (186, 130, 80)
+            if c:
+                g(x0 + x, y0 + y, c)
+    for x in range(24):
+        w = top(x + .5)
+        for y in range(6):
+            c, foam = one(y + 1 - w), y < w + .5
+            if c > 0:
+                g(x, y, (168, 220, 255) if foam else mix((46, 134, 236), (18, 62, 146), one((y - w) / 3)), c * (.8 if foam else .9))
+
+
+def _up_airship(g, t, p, u):
+    one, mix = _px_one, _px_mix
+    go, bob, full = 0 if u < .2 else 13 * (u - .2) ** 2 + 3 * (u - .2), math.sin(t * 2.4) * .2, .5 + .5 * _px_ease(one(p))
+    cx, rx, ry = 11 + go, 5 + full * 5.4, 1.95 * full
+    for y in range(5):
+        x = math.floor(cx - rx) - 3
+        while x < cx + rx + 2:
+            dx, dy = (x + .5 - cx) / rx, (y + .5 - 2.8 - bob * (1 if p > .8 else 0)) / ry
+            d = (math.hypot(dx, dy) - 1) * ry
+            if d < .5:
+                g(x, y, mix(mix((255, 206, 70) if abs(dy) < .32 else _UP_RED, _UP_WHITE, one(-dy - .15) * .55), (0, 0, 0), one(dy) * .25), one(.8 - d * 1.6))
+            x += 1
+    tail, c = _tc_near(cx - rx), _tc_near(cx)
+    for a, b in ((-2, 1), (-1, 1), (-2, 2), (-1, 4), (-2, 4)):
+        if full > .8 or b == 2:
+            g(tail + a + 1, b, (214, 160, 40))
+    for i in range(-2, 3):
+        g(c + i, 4, (150, 214, 255) if i == 2 else (96, 98, 112))
+    for i in range(-1, 2):
+        g(c + i, 5, _UP_WHITE if i == 0 else _UP_BLUE, .35 if u < 0 and p < .15 else 1)
+    if math.floor(t * 12) % 2:
+        g(c - 3, 4, _UP_WHITE, .8)
+    else:
+        g(c - 3, 3, _UP_WHITE, .5)
+        g(c - 3, 5, _UP_WHITE, .5)
+
+
+def _up_cannon(g, t, p, u):
+    one, mix = _px_one, _px_mix
+    kick, v = 0 if u < 0 else 2.4 * math.exp(-u * 5) * (u / .05 if u < .05 else 1), 0 if u < 0 else u * 24
+    x0, light, low = _tc_near(5 - kick), (150, 158, 178), (60, 64, 78)
+    for x in range(24):
+        g(x, 5, (86, 120, 78))
+    g = _up_down(g)
+    if 0 <= u < 1.6:
+        fx, fy = 17 + v, _tc_near(1.4 - math.sin(one(v / 30) * math.pi) * 1.2)
+        for a in range(4):
+            for b in range(3):
+                g(fx + a, fy + b, _UP_BLUE if b == 1 and a < 3 else (244, 244, 248))
+        for i in range(1, 9):
+            g(fx - i, fy + 1, (255, 226, 160), .7 * (1 - i / 9))
+    for x in range(13):
+        for y in range(1, 4):
+            if x or y == 2:
+                g(x0 + x, y, mix(light if y == 1 else (92, 98, 116) if y == 2 else low, _UP_ORANGE, one(.6 - u) if u >= 0 and x > 8 else 0))
+    g(x0 + 12, 0, light)
+    g(x0 + 12, 4, low)
+    g(x0 + 11, 0, light)
+    for a, b in ((4, 3), (5, 3), (3, 4), (6, 4), (4, 5), (5, 5), (3, 5), (6, 5)):
+        g(x0 + a, b, (186, 130, 76))
+    g(x0 + 4, 4, (120, 80, 46))
+    g(x0 + 5, 4, (120, 80, 46))
+    if u < 0:
+        left = (1 - p) * 5
+        for i in range(math.ceil(left)):
+            g(x0 + 2 - (i - 1 if i > 1 else 0), 0, (206, 190, 160))
+        a = max(0, math.ceil(left) - 1)
+        sx = x0 + 2 - (a - 1 if a > 1 else 0)
+        g(sx, 0, _UP_WHITE if math.sin(t * 40) > 0 else _UP_YELLOW)
+        g(sx - 1, math.floor(t * 20) % 2, _UP_YELLOW, .75)
+        g(sx + (1 if math.floor(t * 14) % 2 else -1), 1 - math.floor(t * 17) % 2, _UP_ORANGE, .6)
+        return
+    if u < .22:
+        k = u / .22
+        for x in range(9):
+            for y in range(6):
+                d = math.hypot(x - 1, (y - 2) * 1.3)
+                if d < 1.6 + k * 1.6:
+                    g(18 + x, y, mix(_UP_WHITE, _UP_ORANGE, one(d / 4 + k * .4)), 1 - k * .7)
+    if u < 1.5:
+        _up_smoke(g, 20, 2.6, one(u / 1.5), 10, 6)
+
+
+_UP_DRAW = {'rocket': (_up_rocket, 'app.js'), 'tube': (_up_tube, 'data.csv'), 'truck': (_up_truck, 'site.zip'), 'bottle': (_up_bottle, 'notes.md'), 'airship': (_up_airship, 'logo.svg'), 'cannon': (_up_cannon, 'demo.mov')}
+UPLOADS, _UP_FULL = list(_UP_DRAW), 4.2
+
+
+def _up_put(s, row, kind, t, p, name=None, end=None):
+    u, name = t - end if end is not None and t >= end else -1, name or _UP_DRAW[kind][1]
+    p = 1 if u >= 0 else _px_one(p)
+
+    def g(x, y, c, a=1):
+        x, y = math.floor(x), math.floor(y)
+        if 0 <= x < 24 and 0 <= y < 6:
+            s.px(x, row * 2 + y, c, a)
+    _UP_DRAW[kind][0](g, t, p, u)
+    if u >= 0:
+        s.say(30, row + 1, '✔', (48, 209, 88))
+        s.say(32, row + 1, name[:15], _UP_WHITE)
+        return
+    n = '{}%'.format(math.floor(p * 100))
+    w = name[:16 - len(n)]
+    s.say(30, row + 1, w)
+    s.say(31 + len(w), row + 1, n, (150, 150, 150))
+
+
+def upload_lines(kind, t, p, name=None, end=None, bg=(40, 40, 40), color=True):
+    """One upload state: 3 lines, 47 wide. kind is one of UPLOADS, t is seconds, p is 0 to 1, and end is when it finished."""
+    s = _Sheet(47, 3)
+    _up_put(s, 0, kind, t, p, name, end)
+    return s.lines(bg, color)
+
+
+def upload_all(t, tall=True, bg=(40, 40, 40), color=True):
+    """All six, one under the other, t seconds in. They fill up together, and leave together. 29 lines, or 23 if tall is False."""
+    return _sheet_stack(UPLOADS, tall, lambda s, row, k, i: _up_put(s, row, k, t, t / _UP_FULL, None, _UP_FULL)).lines(bg, color)
+
+
+def _upload_main(args):
+    kind, cmd = args[0] if args else None, args[1:]
+    if kind in ('--help', '-h'):
+        print('Six upload states: {}.\n\n  cli-kit upload                                 all six\n  cli-kit upload rocket aws s3 cp app.js s3://me    runs it. The rocket fuels up with the percent it prints'.format(', '.join(UPLOADS)))
+        return 0
+    if not kind:
+        tall = _tc_size()[1] > _SHEET_TALL
+        return _sheet_run('upload', [], _SHEET_TALL if tall else 23, 47, 0, 7.7, lambda t, p, end, ok, bg, color: upload_all(t, tall, bg, color))
+    if kind not in _UP_DRAW:
+        print('No upload state called "{}". Try one of these: {}'.format(kind, ', '.join(UPLOADS)), file=sys.stderr)
+        return 1
+    if not cmd:
+        return _sheet_run('upload', [], 3, 47, 0, 7, lambda t, p, end, ok, bg, color: upload_lines(kind, t, t / 5, None, 5, bg, color))
+    name = next((os.path.basename(v) for v in cmd[1:] if os.path.isfile(v)), cmd[0])  # the first file it was given
+    return _sheet_run('upload', cmd, 3, 47, 2, None, lambda t, p, end, ok, bg, color: upload_lines(kind, t, p, name, end if ok else None, bg, color))
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -11286,6 +11717,8 @@ def main():
         return _toast_main(args[1:])
     if args[:1] == ['unzip']:
         return _unzip_main(args[1:])
+    if args[:1] == ['upload']:
+        return _upload_main(args[1:])
     if args[:1] == ['pair']:
         return _pair(args[1:])
     if args[:1] == ['toss']:

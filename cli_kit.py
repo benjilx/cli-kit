@@ -11389,9 +11389,23 @@ def _up_down(g):
     return lambda x, y, c, a=1: g(x, y + 1, c, a)
 
 
+# they all leave .3 seconds after the last byte, are out of sight .8 later, and everything is still by 1.5
+def _up_leave(u):
+    return 0 if u < .3 else ((u - .3) / .8) ** 2
+
+
+def _up_calm(u):
+    return _px_one((u - 1.1) / .4)
+
+
+def _up_flow(u):
+    v = _up_calm(u)
+    return min(u, 1.1) + (v - v * v / 2) * .4
+
+
 # every one draws in 24 pixels by 6, and leaves past the right edge. g(x, y, color, a) sets a pixel. u is seconds since it finished, or -1
 def _up_rocket(g, t, p, u):
-    go, mix, one = 0 if u < .3 else 74 * (u - .3) ** 2, _px_mix, _px_one
+    go, mix, one = 20 * _up_leave(u), _px_mix, _px_one
     x0 = _tc_near(4 + go)
     for x in range(2, 23):
         g(x, 5, (84, 86, 96) if x % 3 else (120, 122, 134))
@@ -11404,8 +11418,8 @@ def _up_rocket(g, t, p, u):
             for y in range(1, 4) if k < .4 else (2,):
                 g(x0 - 1 - i, y, _UP_WHITE if k < .3 else mix(_UP_YELLOW, (255, 90, 30), (k - .3) / .7), 1 - k * .3)
             i += 1
-        if u < 1.3:
-            _up_smoke(g, 3, 4, one(u / 1.3), 9, 6)
+        if u < 1.5:
+            _up_smoke(g, 3, 4, one(u / 1.5), 9, 6)
     for x in range(15):
         for y in range(5):
             d, c = abs(y - 2), None
@@ -11426,7 +11440,8 @@ def _up_rocket(g, t, p, u):
 
 
 def _up_tube(g, t, p, u):
-    go, back = 0 if u < .3 else 90 * (u - .3) ** 2, -math.sin(u / .3 * math.pi) * 1.2 if 0 <= u < .3 else 0
+    air, still = t * .5 if u < 0 else (t - u) * .5 + _up_flow(u) * 2.6, _up_calm(u)
+    go, back = 21 * _up_leave(u), -math.sin(u / .3 * math.pi) * 1.2 if 0 <= u < .3 else 0
     x0, page = _tc_near(3 + go + back), (240, 242, 248)
     for x in range(24):
         for y in range(2, 5):
@@ -11437,9 +11452,9 @@ def _up_tube(g, t, p, u):
         for y in (1, 5):
             g(x, y, _UP_WHITE)
     for i in range(7):
-        v, n = (t * (2.6 if u >= 0 else .5) + i / 7) % 1, 4 if u >= 0 else 2
+        v, n = (air + i / 7) % 1, 4 if u >= 0 else 2
         for j in range(n):
-            g(v * 24 - j, 2 + i % 3, (206, 232, 255), (.6 if u >= 0 else .26) * (1 - j / n))
+            g(v * 24 - j, 2 + i % 3, (206, 232, 255), (.6 if u >= 0 else .26) * (1 - still) * (1 - j / n))
     if x0 < 23:
         for x in range(11):
             for y in range(2, 5):
@@ -11450,7 +11465,7 @@ def _up_tube(g, t, p, u):
 
 
 def _up_truck(g, t, p, u):
-    go, side = 0 if u < .35 else 30 * (u - .35) ** 2, (222, 226, 236)
+    go, side = 21 * _up_leave(u), (222, 226, 236)
     x0, n, shut = _tc_near(3 + go), p * 5, u >= .1
     for x in range(24):
         g(x, 5, (92, 92, 98) if (x + 99) % 5 < 3 else (66, 66, 72))
@@ -11485,13 +11500,14 @@ def _up_truck(g, t, p, u):
 
 
 def _up_bottle(g, t, p, u):
-    one, mix, away = _px_one, _px_mix, 0 if u < 0 else _px_one((u - .1) / 1.9)
-    swell, crest = 0 if u < 0 else math.sin(one(u / 2) * math.pi) * 1.9, -3 + away * 50
+    one, mix, go = _px_one, _px_mix, 20 * _up_leave(u)
+    swell, crest = 0 if u < 0 else math.sin(one(u / 1.5) * math.pi) * 1.9, -3 + max(0, u) / .3 * 7 if u < .3 else 4 + go
+    now, still = t if u < 0 else t - u + _up_flow(u), _up_calm(u)
 
     def top(x):
-        return 4.4 + math.sin(x * .5 - t * 2.4) * .45 - swell * math.exp(-((x - crest) / 4) ** 2)
-    x0 = _tc_near(4 + away * away * 44)
-    y0 = _tc_near(top(x0 + 7) - 3.5 + math.sin(t * 2) * .2)
+        return 4.4 + math.sin(x * .5 - now * 2.4) * .45 * (1 - still) - swell * math.exp(-((x - crest) / 4) ** 2)
+    x0 = _tc_near(4 + go)
+    y0 = _tc_near(top(x0 + 7) - 3.5 + math.sin(now * 2) * .2)
     glass, deep, page = (104, 206, 164), (48, 134, 104), (252, 246, 226)
     for x in range(15):
         for y in range(4):
@@ -11525,7 +11541,7 @@ def _up_bottle(g, t, p, u):
 
 def _up_airship(g, t, p, u):
     one, mix = _px_one, _px_mix
-    go, bob, full = 0 if u < .2 else 13 * (u - .2) ** 2 + 3 * (u - .2), math.sin(t * 2.4) * .2, .5 + .5 * _px_ease(one(p))
+    go, bob, full = 25 * _up_leave(u), math.sin(t * 2.4) * .2, .5 + .5 * _px_ease(one(p))
     cx, rx, ry = 11 + go, 5 + full * 5.4, 1.95 * full
     for y in range(5):
         x = math.floor(cx - rx) - 3
@@ -11552,6 +11568,8 @@ def _up_airship(g, t, p, u):
 
 def _up_cannon(g, t, p, u):
     one, mix = _px_one, _px_mix
+    if u >= 0:
+        u -= .3  # the last of the fuse
     kick, v = 0 if u < 0 else 2.4 * math.exp(-u * 5) * (u / .05 if u < .05 else 1), 0 if u < 0 else u * 24
     x0, light, low = _tc_near(5 - kick), (150, 158, 178), (60, 64, 78)
     for x in range(24):
@@ -11592,8 +11610,8 @@ def _up_cannon(g, t, p, u):
                 d = math.hypot(x - 1, (y - 2) * 1.3)
                 if d < 1.6 + k * 1.6:
                     g(18 + x, y, mix(_UP_WHITE, _UP_ORANGE, one(d / 4 + k * .4)), 1 - k * .7)
-    if u < 1.5:
-        _up_smoke(g, 20, 2.6, one(u / 1.5), 10, 6)
+    if u < 1.2:
+        _up_smoke(g, 20, 2.6, one(u / 1.2), 10, 6)
 
 
 _UP_DRAW = {'rocket': (_up_rocket, 'app.js'), 'tube': (_up_tube, 'data.csv'), 'truck': (_up_truck, 'site.zip'), 'bottle': (_up_bottle, 'notes.md'), 'airship': (_up_airship, 'logo.svg'), 'cannon': (_up_cannon, 'demo.mov')}

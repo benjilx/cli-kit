@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -12181,6 +12181,320 @@ def _download_main(args):
     name = cmd[-1].split('/')[-1] or cmd[0]
     return _sheet_run('download', cmd, 3, 47, 1.6, None, lambda t, p, end, ok, bg, color: download_lines(kind, t, p, name, '', end if ok else None, None, bg, color))
 
+# chrome: six controls made of liquid metal
+
+_CH_WHITE, _CH_DIM, _CH_GREEN, _CH_INK, _CH_WELL = (255, 255, 255), (150, 150, 150), (48, 209, 88), (18, 20, 26), (26, 26, 30)
+_CH_TABS, _CH_TABX, _CH_TABW = ('Day', 'Week', 'Year'), (3.5, 11.5, 20), (3, 3.5, 3.5)
+CHROME = ['switch', 'slider', 'button', 'tabs', 'stepper', 'passcode']
+# what the metal reflects, from straight up to straight down: a bright sky, a dark horizon, and a pale floor
+_CH_SKY = [(-1, (255, 255, 255)), (-.5, (206, 216, 232)), (-.12, (126, 138, 160)), (.06, (30, 34, 46)), (.3, (74, 82, 102)), (.62, (170, 178, 196)), (1, (240, 244, 252))]
+
+
+def _ch_sky(v):
+    v, i = max(-1, min(1, v)), 0
+    while i < len(_CH_SKY) - 2 and v > _CH_SKY[i + 1][0]:
+        i += 1
+    a, b = _CH_SKY[i], _CH_SKY[i + 1]
+    return _px_mix(a[1], b[1], _px_one((v - a[0]) / (b[0] - a[0])))
+
+
+# distances: a ball, a line with round ends, and two shapes that run together like drops do
+def _ch_ball(x, y, cx, cy, r):
+    return math.hypot(x - cx, y - cy) - r
+
+
+def _ch_rod(x, y, a, b, c, d, r):
+    size = (c - a) ** 2 + (d - b) ** 2 or 1e-9
+    p = _px_one(((x - a) * (c - a) + (y - b) * (d - b)) / size)
+    return math.hypot(x - a - (c - a) * p, y - b - (d - b) * p) - r
+
+
+def _ch_join(a, b, k):
+    h = max(0, k - abs(a - b)) / k
+    return min(a, b) - h * h * k * .25
+
+
+def _ch_flat(y):
+    # a little flatter than it is wide, so it keeps clear of the name above it
+    return 3 + (y - 3) * 1.3
+
+
+def _ch_metal(s, oy, t, shape, thick=2.4, wave=None, pale=None):
+    """Paints the metal in a shape. thick is how far in from the edge it curves, wave bends what it reflects, and pale calms it down behind a word."""
+    def fn(x, y):
+        return shape(x, _ch_flat(y))
+
+    def ink(x, y):
+        d, e = fn(x, y), .25
+        if d > .5:
+            return None
+        gx, gy = fn(x + e, y) - fn(x - e, y), fn(x, y + e) - fn(x, y - e)
+        g, tip = math.hypot(gx, gy) or 1, _px_one(1 + d / thick)
+        v = gy / g * tip + gx / g * tip * .22 + math.sin(x * .33 - t * 1.7 + y * .12) * .17 + (wave(x, y) if wave else 0)
+        shine = _px_one(1 - abs((x + (6 - y) * .8 + oy * .45) - (math.fmod(t * 20, 90) - 12)) / 4) ** 2 * .75
+        return (*_px_mix(_px_mix(_ch_sky(v), (206, 214, 230), pale(x) if pale and abs(y - 3) < 1.1 else 0), _CH_WHITE, shine), _px_one(.5 - d))
+    s.box(0, oy, 24, 6, ink)
+
+
+def _ch_well(g, oy, fn, c):
+    def ink(x, y):
+        d = fn(x, _ch_flat(y))
+        return None if d > .5 else (*(c(x, y, d) if callable(c) else c), _px_one(.5 - d))
+    g.box(0, oy, 24, 6, ink)
+
+
+def _ch_spring(q, to, k, c, dt):
+    q[1] += ((to - q[0]) * k - q[1] * c) * dt
+    q[0] += q[1] * dt
+
+
+def chrome_start(on=False, volume=.3, tab=0, count=1, code=0, tall=True):
+    """A set of liquid metal controls, set the way you want them."""
+    x, w = _CH_TABX[tab], _CH_TABW[tab]
+    return dict(t=0, tall=tall, on=on, volume=volume, tab=tab, count=count, code=code, held=None, saved=0, press=None, a=[1 if on else 0, 0], b=[1 if on else 0, 0], v=[volume, 0], lag=[volume, 0],
+                dent=[0, 0], l=[x - w, 0], r=[x + w, 0], n=[[1 if i < count else 0, 0] for i in range(4)], mid=[count, 0], pin=[1 if i < code else 0 for i in range(4)], fuse=1 if code > 3 else 0, beat=None)
+
+
+def chrome_step(s, dt):
+    """Moves the metal along, dt seconds."""
+    left = min(dt, .2)
+    while left > 1e-6:
+        h = min(left, 1 / 120)
+        left -= 1 / 120
+        s['t'] += h
+        go = 1 if s['on'] else 0
+        _ch_spring(s['a'], go, 620, 36, h)
+        _ch_spring(s['b'], go, 210, 19, h)
+        _ch_spring(s['v'], s['volume'], 700, 40, h)
+        _ch_spring(s['lag'], s['volume'], 150, 13, h)
+        _ch_spring(s['dent'], 1 if s['held'] == 'button' else 0, 520, 19, h)
+        x, w = _CH_TABX[s['tab']], _CH_TABW[s['tab']]
+        right = x - w > s['l'][0]
+        _ch_spring(s['l'], x - w, *((170, 20) if right else (620, 38)), h)
+        _ch_spring(s['r'], x + w, *((620, 38) if right else (170, 20)), h)
+        for i, q in enumerate(s['n']):
+            _ch_spring(q, 1 if i < s['count'] else 0, 130, 15, h)
+        _ch_spring(s['mid'], s['count'], 130, 17, h)
+        s['pin'] = [_px_one(v + (h / .5 if i < s['code'] else -h / .25)) for i, v in enumerate(s['pin'])]
+        s['fuse'] = _px_one(s['fuse'] + (h / .8 if s['code'] > 3 and s['pin'][3] >= 1 else -h / .25))
+    return s
+
+
+def _ch_press(s, k, x):
+    if k == 'switch':
+        s['on'] = not s['on']
+    elif k == 'slider':
+        s['volume'] = _px_one((x - 3) / 18)
+    elif k == 'button':
+        s['press'] = s['t']
+        s['saved'] += 1
+    elif k == 'tabs':
+        s['tab'] = 0 if x < 7.3 else 1 if x < 15.8 else 2
+    elif k == 'stepper':
+        if x > 17:
+            s['count'] = min(4, s['count'] + 1)
+        elif x < 5:
+            s['count'] = max(1, s['count'] - 1)
+    elif k == 'passcode':
+        s['code'] = 0 if s['code'] > 3 else s['code'] + 1
+
+
+def chrome_down(s, x, y):
+    """The mouse went down, x and y in characters from the top left. Gives back the name of the control under it, or None."""
+    n = 5 if s['tall'] else 4
+    r = math.floor(y / n)
+    row = y - r * n - (1 if s['tall'] else 0)
+    if x < 0 or x >= 24 or y < 0 or r > 5 or row < 0 or row > 2:
+        return None
+    s['held'] = CHROME[r]
+    _ch_press(s, CHROME[r], x)
+    return CHROME[r]
+
+
+def chrome_drag(s, x):
+    """The mouse moved while it was down."""
+    if s['held'] == 'slider':
+        s['volume'] = _px_one((x - 3) / 18)
+
+
+def chrome_up(s):
+    """The mouse was let go."""
+    s['held'] = None
+
+
+# all six at once, on the same beats, over and over
+_CH_BEATS = (0, .5, 2, 3.5, 5)
+_CH_AUTO = dict(on=(True, False, True, False, True), volume=(.3, .85, .45, 1, .7), tab=(0, 1, 2, 1, 2), count=(1, 2, 3, 4, 3), code=(0, 1, 2, 3, 4))
+
+
+def chrome_auto(s, t):
+    """Plays all six together, an 8 second loop, t seconds in."""
+    v = math.fmod(t, 8)
+    n = sum(b <= v for b in _CH_BEATS) - 1
+    was, beat = _CH_AUTO['volume'][n - 1], math.floor(t / 8) * 5 + n
+    if beat != s['beat']:
+        s['beat'] = beat
+        for k in ('on', 'tab', 'count', 'code'):
+            s[k] = _CH_AUTO[k][n]
+        s['press'] = s['t'] if n else None
+        s['saved'] += 1 if n else 0
+    s['held'] = 'button' if n and v - _CH_BEATS[n] < .14 else None
+    e = _px_one((v - _CH_BEATS[n]) / 1.1)
+    s['volume'] = was + (_CH_AUTO['volume'][n] - was) * e * e * (3 - 2 * e)
+    return s
+
+
+# each one draws in 24 pixels by 6, from line oy down, and gives back its name and what it is set to
+def _ch_switch(g, oy, s):
+    lit, w, a, b = _px_one(s['a'][0]), abs(s['a'][0] - s['b'][0]), 3 + s['a'][0] * 9, 3 + s['b'][0] * 9
+    _ch_well(g, oy, lambda x, y: _ch_rod(x, y, 2.5, 3, 12.5, 3, 2.5), lambda x, y, d: _px_mix(_px_mix(_CH_WELL, _px_mix((24, 120, 56), _CH_GREEN, y / 6), lit), (0, 0, 0), _px_one(1 + d) * .3))
+    _ch_metal(g, oy, s['t'], lambda x, y: _ch_join(_ch_ball(x, y, a, 3, 2 - min(.5, w * .9)), _ch_ball(x, y, b, 3, 2 - min(1, w * 1.7)), 4))
+    return 'Dark mode', 'On' if s['on'] else 'Off'
+
+
+def _ch_slider(g, oy, s):
+    h, w = 3 + s['v'][0] * 18, max(-5, min(5, (s['v'][0] - s['lag'][0]) * 18))
+    _ch_well(g, oy, lambda x, y: _ch_rod(x, y, 1.2, 3, 22.8, 3, .9), (66, 66, 72))
+    _ch_metal(g, oy, s['t'], lambda x, y: _ch_join(_ch_rod(x, y, 1.2, 3, h, 3, .95), _ch_join(_ch_ball(x, y, h, 3, 2.1 - abs(w) * .1), _ch_ball(x, y, h - w, 3, 1.4 - abs(w) * .1), 3), 2.6))
+    return 'Volume', '{}%'.format(_tc_near(s['volume'] * 100))
+
+
+def _ch_button(g, oy, s):
+    d, u = s['dent'][0], 9 if s['press'] is None else s['t'] - s['press']
+
+    def wave(x, y):
+        r = math.hypot(x - 12, (y - 3) * 1.4)
+        return math.sin(r * 1.1 - u * 17) * .8 * math.exp(-u * 2.3) * _px_one(u * 18 - r + 2) if u < 1.4 else 0
+    _ch_metal(g, oy, s['t'], lambda x, y: _ch_rod(x, y, 2.7 + d * .9, 3, 21.3 - d * .9, 3, 2.5 - d * .5), 2.7, wave, lambda x: _px_one((3.6 - abs(x - 12)) / 1.4) * .85)
+    g.say(10, oy // 2 + 1, 'Save', _CH_INK)
+    return 'Settings', 'Saved' if u < 9 else 'Not saved'
+
+
+def _ch_tabs(g, oy, s):
+    _ch_well(g, oy, lambda x, y: _ch_rod(x, y, 2.5, 3, 21.5, 3, 2.5), _CH_WELL)
+    a, b = s['l'][0], s['r'][0]
+    thin, L = 2.45 * max(.45, min(1, 6.4 / max(.1, b - a))), a + 2
+    R = max(L + .1, b - 2)
+    _ch_metal(g, oy, s['t'], lambda x, y: _ch_rod(x, y, L, 3, R, 3, 2.45 - (2.45 - thin) * math.sin(_px_one((x - L) / (R - L)) * math.pi)), 2.5, None, lambda x: .85 if a + .6 < x < b - .6 else 0)
+    for i, n in enumerate(_CH_TABS):
+        x = math.floor(_CH_TABX[i] - len(n) / 2 + .5)
+        g.say(x, oy // 2 + 1, n, _CH_INK if a < x + 1 and b > x + len(n) - 1 else (190, 190, 196))
+    return 'Range', _CH_TABS[s['tab']]
+
+
+def _ch_stepper(g, oy, s):
+    x0 = 12 - (s['mid'][0] - 1) * 2
+    on = [(x0 + (i - 1 + max(0, min(1.3, q[0])) if i else 0) * 4, q[0]) for i, q in enumerate(s['n'])]
+    on = [(cx, 2.2 * max(0, min(1.12, .35 + v * .65))) for i, (cx, v) in enumerate(on) if v >= .03 or not i]
+
+    def shape(x, y):
+        d = 99
+        for cx, r in on:
+            d = _ch_join(d, _ch_ball(x, y, cx, 3, r), 1.1)
+        return d
+    _ch_metal(g, oy, s['t'], shape, 2.3)
+    g.say(1, oy // 2 + 1, '−', _CH_WHITE if s['count'] > 1 else (96, 96, 100))
+    g.say(22, oy // 2 + 1, '+', _CH_WHITE if s['count'] < 4 else (96, 96, 100))
+    return 'Guests', str(s['count'])
+
+
+def _ch_passcode(g, oy, s):
+    # a drop lands in each ring. After the fourth they run together into one bar
+    X, f, drops = (3, 9, 15, 21), s['fuse'], []
+    e = f * f * (3 - 2 * f)
+    for i, cx in enumerate(X):
+        v = s['pin'][i]
+        if v < .5:
+            for y in range(12):
+                for x in range(10):
+                    if abs(math.hypot(x - 4.5, y - 5.5) - 3.9) < .5:
+                        g.dot(cx * 2 - 5 + x, oy * 2 + y, (142, 148, 164))
+        if v > 0:
+            w, z = _px_one(v / .55), _px_one((v - .55) / .45)
+            drops.append((cx, -2 + 5 * w * w, 1.5 if v < .55 else 1.5 + .6 * z + math.sin(z * math.pi) * .5))
+
+    def shape(x, y):
+        d = 99
+        for cx, cy, r in drops:
+            d = _ch_join(d, _ch_ball(x, y, cx, cy, r), .6 + e * 4)
+        return _ch_join(d, _ch_rod(x, y, 3, 3, 21, 3, 2.5 * e + math.sin(f * math.pi) * .2), 1.5) if f > 0 else d
+    if s['pin'][0] > 0:
+        _ch_metal(g, oy, s['t'], shape, 2.5, lambda x, y: math.sin(math.hypot(x - 12, y - 3) * 1.1 - f * 12) * .6 * (1 - f) if 0 < f < 1 else 0)
+    return 'Passcode', 'Unlocked' if f > .75 else '{} of 4'.format(s['code'])
+
+
+_CH_DRAW = dict(switch=_ch_switch, slider=_ch_slider, button=_ch_button, tabs=_ch_tabs, stepper=_ch_stepper, passcode=_ch_passcode)
+
+
+def chrome_lines(s, focus=None, bg=(40, 40, 40), color=True):
+    """The controls as they are now: 29 lines, 47 wide, or 23 lines if tall was False. focus is the number of the one to light up."""
+    def draw(g, y, n, i):
+        k = CHROME[i]
+        a, b = _CH_DRAW[k](g, y * 2, s)
+        done = (k == 'button' and s['press'] is not None) or (k == 'passcode' and s['fuse'] > .75)
+        g.say(30, y + 1, a, _CH_GREEN if focus == i else None)
+        g.say(31 + len(a), y + 1, '' if k == 'button' and s['press'] is None else b, _CH_GREEN if done else _CH_DIM)
+    return _sheet_stack(CHROME, s['tall'], draw).lines(bg, color)
+
+
+def _chrome_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Six controls made of liquid metal. They play until you touch one. Click them, and drag the slider.\n\n  cli-kit chrome\n\nKeys: tab picks a control, space presses it, the arrows change it, and q quits.')
+        return 0
+    if not _tc_ok('chrome', 47):
+        return 1
+    if _tc_size()[1] < 24:
+        print('cli-kit chrome needs a terminal at least 24 lines tall.', file=sys.stderr)
+        return 1
+    tall, color = _tc_size()[1] > _SHEET_TALL, _tc_mode()
+    with _TouchStage(_SHEET_TALL if tall else 23, colors=True) as st:
+        s, bg, focus, code, let = chrome_start(tall=tall), st.base['bg'] if st.base else (40, 40, 40), None, None, None
+        auto = last = tick = time.time()
+        while code is None:
+            now = time.time()
+            if auto:
+                chrome_auto(s, now - auto)
+            if let and now >= let:
+                let = chrome_up(s)
+            chrome_step(s, now - last)
+            last = now
+            st.draw(chrome_lines(s, focus, bg, color))
+            tick = max(time.time(), tick + 1 / 30)
+            for e in st.events(tick):
+                if auto and e['t'] in ('down', 'key'):
+                    auto = 0
+                    chrome_up(s)
+                if e['t'] == 'down':
+                    focus = None
+                    chrome_down(s, e['x'] + .5, e['y'])
+                elif e['t'] == 'drag':
+                    chrome_drag(s, e['x'] + .5)
+                elif e['t'] == 'up':
+                    chrome_up(s)
+                elif e['t'] == 'key':
+                    key, k = e['k'], None if focus is None else CHROME[focus]
+                    by = 1 if key in ('right', 'up') else -1
+                    if key in ('int', 'q', 'esc'):
+                        code = 130 if key == 'int' else 0
+                        break
+                    if key == '\t':
+                        focus = 0 if focus is None else (focus + 1) % 6
+                    elif k and key in ('space', 'enter'):
+                        if k == 'button':
+                            s['held'], let = 'button', time.time() + .12
+                        _ch_press(s, k, 3 + s['volume'] * 18 if k == 'slider' else (11, 20, 3)[s['tab']] if k == 'tabs' else 21 if k == 'stepper' else 10)
+                    elif k and key in ('left', 'right', 'up', 'down'):
+                        if k == 'slider':
+                            s['volume'] = _px_one(s['volume'] + by * .05)
+                        elif k == 'tabs':
+                            s['tab'] = max(0, min(2, s['tab'] + by))
+                        elif k == 'stepper':
+                            _ch_press(s, k, 21 if by > 0 else 0)
+                        elif k == 'switch':
+                            s['on'] = by > 0
+        st.last = chrome_lines(s, focus, bg, color)
+    return code
+
 
 def main():
     if os.name == 'nt':
@@ -12253,6 +12567,8 @@ def main():
         return _unzip_main(args[1:])
     if args[:1] == ['upload']:
         return _upload_main(args[1:])
+    if args[:1] == ['chrome']:
+        return _chrome_main(args[1:])
     if args[:1] == ['download']:
         return _download_main(args[1:])
     if args[:1] == ['fail']:

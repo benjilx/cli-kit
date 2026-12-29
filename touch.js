@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// The mouse, for things you can grab in the terminal. lamp and unzip are built on it.
+// The mouse, for things you can grab in the terminal. lamp, unzip, and chrome are built on it.
 //   touchParse(text)            { events, rest }: what the terminal sent, as events. rest is a piece still waiting for its other half
 //                               an event is { t: 'down' | 'drag' | 'move' | 'up' | 'wheel', x, y } in characters from the top left, or { t: 'key', k }
 //   touchStage({ rows })        a strip of the window to draw in: { cols, rows, draw(lines), on(fn), close(lines) }

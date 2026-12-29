@@ -234,6 +234,22 @@ export function zipList(files: [string, number][], cols?: number, rows?: number)
 export function zipNear(pull: number, x: number, y: number, options?: { cols?: number; rows?: number }): boolean;
 /** The files in the sample. */
 export function zipSample(): [string, number][];
+/** Six liquid metal controls: what each one is set to, and how the metal is moving. */
+export interface Chrome { on: boolean; volume: number; tab: number; count: number; code: number; held: string | null; tall: boolean; [key: string]: unknown }
+/** A set of liquid metal controls, set the way you want them. volume is 0 to 1, tab is 0 to 2, count is 1 to 4, and code is 0 to 4. */
+export function chromeStart(options?: { on?: boolean; volume?: number; tab?: number; count?: number; code?: number; tall?: boolean }): Chrome;
+/** Moves the metal along, in seconds. */
+export function chromeStep(s: Chrome, seconds: number): Chrome;
+/** The mouse went down, in characters from the top left. Gives back the name of the control under it, or null. */
+export function chromeDown(s: Chrome, x: number, y: number): string | null;
+/** The mouse moved while it was down. */
+export function chromeDrag(s: Chrome, x: number): void;
+/** The mouse was let go. */
+export function chromeUp(s: Chrome): void;
+/** Plays all six together, an 8 second loop. */
+export function chromeAuto(s: Chrome, seconds: number): Chrome;
+/** The controls as they are now: 29 lines, 47 wide, or 23 if tall is false. focus is the number of the one to light up. */
+export function chromeLines(s: Chrome, options?: { focus?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six download states. */
 export const DOWNLOADS: string[];
 /** One download state: 3 lines, 47 wide. t is seconds, p is 0 to 1, and end is when it finished. pic is your own picture for photo (24 by 6 colors in one list), and wave is your own waveform for song (48 numbers from 0 to 1). */

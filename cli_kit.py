@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-__all__ = ['UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -11239,6 +11239,14 @@ class _Sheet:
         n = a + o
         self.p[i] = ((c[0] * a + q[0] * o) / n, (c[1] * a + q[1] * o) / n, (c[2] * a + q[2] * o) / n, n)
 
+    def box(self, x, y, w, h, fn):
+        """Every pixel in a box, from fn(x, y): (r, g, b) or (r, g, b, a), or None. x and y are the middle of the pixel, from the corner of the box."""
+        for j in range(h):
+            for i in range(w):
+                c = fn(i + .5, j + .5)
+                if c:
+                    self.px(x + i, y + j, c, c[3] if len(c) > 3 else 1)
+
     def say(self, x, y, text, c=None):
         for i, ch in enumerate(text):
             if ch != ' ' and 0 <= x + i < self.cols and 0 <= y < self.rows:
@@ -11665,6 +11673,273 @@ def _upload_main(args):
     name = next((os.path.basename(v) for v in cmd[1:] if os.path.isfile(v)), cmd[0])  # the first file it was given
     return _sheet_run('upload', cmd, 3, 47, 2, None, lambda t, p, end, ok, bg, color: upload_lines(kind, t, p, name, end if ok else None, bg, color))
 
+# fail: six error states
+
+_FA_WIDE, _FA_GREEN, _FA_RED, _FA_ORANGE, _FA_YELLOW, _FA_WHITE, _FA_BLACK = 24, (48, 209, 88), (255, 69, 58), (255, 140, 36), (255, 226, 110), (255, 255, 255), (0, 0, 0)
+
+
+def _fa_bar(x, y, p, ink=_FA_GREEN):
+    """The bar itself, 24 pixels by 4. A lighter line on top, a darker one below, and round ends."""
+    if x < 0 or y < 0 or x >= _FA_WIDE or y >= 4:
+        return None
+    c = _px_mix((70, 70, 76), ink, _px_one(p * _FA_WIDE - math.floor(x)))
+    c = _px_mix(c, _FA_WHITE, .28) if y < 1 else _px_mix(c, _FA_BLACK, .22) if y >= 3 else c
+    return (*c, .45 if (x < 1 or x >= _FA_WIDE - 1) and (y < 1 or y >= 3) else 1)
+
+
+# each one runs, then everything in the air clears, and it is still 3 seconds after it failed
+def _fa_rest(u):
+    v = _px_one((u - 2.6) / .4)
+    return u if u < 2.6 else 2.6 + (v - v * v / 2) * .4
+
+
+def _fa_clear(u):
+    return _px_one((2.8 - u) / .5)
+
+
+def _fa_smoke(s, x, y, t, k, n=4):
+    for i in range(n):
+        v = (t * .75 + i / n) % 1
+        s.px(x + math.sin(v * 5 + i * 2) * 1.2 + i % 2, y - v * 5, (168, 164, 164), k * .5 * _fa_clear(t) * math.sin(v * math.pi))
+
+
+# u is seconds since it failed. oy is the top of the block, and the bar starts one pixel below it
+def _fa_crack(s, oy, u, p):
+    # six pieces, cut on a slant. The cracks run out from the end of the progress, and then the pieces drop and tip
+    cuts, at = ((4.2, .7), (8.1, -.9), (12.2, .5), (16, -.8), (19.8, .9)), p * _FA_WIDE
+    tip, slide, low = (.42, -.5, .46, -.4, .5, -.44), (-.2, -.5, .2, -.3, .5, .4), (1.8, .6, 2, .8, 1.9, 1)
+
+    def who(x, y):
+        return sum(1 for c, k in cuts if x + (y - 2) * k > c)
+    if u < .7:
+        far = _px_ease(_px_one(u / .45)) * 24
+        s.box(math.floor(u * 60) % 2 if u < .14 else 0, oy + 1, _FA_WIDE, 4, lambda x, y: (20, 24, 22) if abs(x - at) < far and who(x, y) != who(x + 1, y) else _fa_bar(x, y, p))
+        return
+    v = u - .7
+    mid = [((cuts[i - 1][0] if i else 0) + (cuts[i][0] if i < 5 else _FA_WIDE)) / 2 for i in range(6)]
+
+    def piece(x, y):
+        x -= 1
+        for i in range(6):
+            w = max(0, v - i % 3 * .05)
+            fall = min(1, 11 * w * w)
+            a, dx, dy = tip[i] * fall, x - mid[i] - slide[i] * fall, y - 3 - low[i] * fall
+            bx, by = dx * math.cos(a) + dy * math.sin(a) + mid[i], dy * math.cos(a) - dx * math.sin(a) + 2
+            if who(bx, by) != i or who(bx + 1, by) != i:
+                continue
+            c = _fa_bar(bx, by, p)
+            if c:
+                return (*_px_mix(c, _FA_BLACK, fall * .14), c[3])
+        return None
+    s.box(-1, oy, _FA_WIDE + 2, 8, piece)
+    for i in range(8):
+        y = 2 - (6 + _up_rnd(i + 5) * 9) * v + 32 * v * v
+        if -1 < y < 7:
+            s.px(at + (_up_rnd(i) - .5) * 26 * v, oy + y, _px_mix(_FA_GREEN, _FA_WHITE, .6), _px_one(1.6 - v * 2.4))
+    if v < .1:
+        s.box(0, oy + 1, _FA_WIDE, 4, lambda x, y: (*_FA_WHITE, .4 * (1 - v / .1)))
+
+
+def _fa_fuse(s, oy, u, p):
+    end, run, one, mix = math.ceil(p * _FA_WIDE), .75, _px_one, _px_mix
+    x0, dead = one(u / run) * end, u >= run
+
+    def ink(x, y):
+        c = _fa_bar(x, y, p)
+        if x >= end:
+            return (*mix(c, _FA_BLACK, .3 * one((u - run) * 4)), c[3]) if dead else c
+        hot = one(1 - (x0 - x) / 3)
+        return (*mix((92, 84, 84) if y < 1 else (68, 62, 62), _FA_RED, one(1 - (u - run) * 2.2) * hot if dead else hot), c[3]) if x < x0 else c
+    s.box(0, oy + 1, _FA_WIDE, 4, ink)
+    if not dead:
+        def spark(x, y):
+            r = math.hypot(x - 2.5, y - 3)
+            return (*mix(_FA_WHITE, _FA_YELLOW, one(r / 2)), one(1.5 - r / 2)) if r < 2.7 else None
+        s.box(_tc_near(x0) - 2, oy, 5, 6, spark)
+        for i in range(6):
+            v = (u * 4.2 + i / 6) % 1
+            a = _up_rnd(i + math.floor(u * 4.2 + i / 6) * 9) * 3.1 + 1.6
+            s.px(x0 + math.cos(a) * v * 5, oy + 3 - math.sin(a) * v * 4 + v * v * 3, _FA_YELLOW, 1 - v)
+        return
+    v = (u - run) / .35
+    if v < 1:
+        def blast(x, y):
+            r, k = math.hypot(x - 6.5, (y - 4) * 1.2), 1.5 + v * 5
+            return (*mix(_FA_WHITE, _FA_ORANGE, one(r / k + v * .4)), (1 - v) * 1.2) if r < k else None
+        s.box(_tc_near(end) - 6, oy - 1, 13, 9, blast)
+    _fa_smoke(s, _tc_near(end) - 1, oy + 1, u, one((u - run - .2) * 2) * 1.6)
+    if u > run + .6 and (u * 2.3) % 1 < .16:
+        s.px(_tc_near(end) - 1 + math.floor(u * 2.3) % 3, oy + 1, _FA_YELLOW, .9)
+
+
+def _fa_melt(s, oy, u, p):
+    one, mix, end = _px_one, _px_mix, p * _FA_WIDE
+    heat, go = _px_ease(one(u / .6)), one((u - .35) / 1.9)
+    for x in range(_FA_WIDE):
+        lit = x + .5 < end
+        wet = .35 + .65 * abs(math.sin(x * 1.05 + .6)) if lit else .12
+        top, low = 1 + _px_ease(go) * wet * 2.7, 5 + go ** 1.3 * (3 if lit and x % 4 == 1 else wet * 1.2)
+        ink = mix(_FA_GREEN, mix((255, 70, 40), _FA_ORANGE, .5 + .5 * math.sin(x * .8 + u * 3)), heat) if lit else _FA_GREEN
+        for y in range(8):
+            cover = one(min(y + 1, low) - max(y, top))
+            if cover <= 0:
+                continue
+            c = _fa_bar(x + .5, min(3.5, max(.5, (y + .5 - top) / max(1, low - top) * 4)), p, ink)
+            s.px(x, oy + y, mix(c, _FA_YELLOW, heat * one((y - top) / 9)) if lit else c, cover * (1 if 1 < y < 4 else c[3]))
+    for i in range(4):
+        x, v = 1 + 4 * ((i * 3 + 1) % max(1, math.floor(end / 4))), u * .9 + i * .27 - 1.1
+        if v > 0 and v % 1 < .5:
+            s.px(x, oy + 5 + v % 1 * 6, _FA_ORANGE, .95 * _fa_clear(u))
+
+
+def _fa_snap(s, oy, u, p):
+    at, v, mix = 13, u - .75, _px_mix
+    if v < 0:
+        bend = (u / .75) ** 1.6
+        for x in range(_FA_WIDE):
+            w = x + .5
+            k = 1 - ((w - at) / (at if w < at else _FA_WIDE - at)) ** 2
+            up = 1 + 1.4 - bend * 2.4 * k - 1.4 * (1 - bend) + (math.sin(u * 90) * .12 if bend > .6 else 0)
+            for y in range(-1, 8):
+                c = _px_one(min(y + 1, up + 4) - max(y, up))
+                if c > 0:
+                    q = _fa_bar(w, min(3.5, max(.5, y + .5 - up)), p)
+                    s.px(x, oy + y, mix(q, _FA_WHITE, bend * .5 * k * k), c * q[3])
+        return
+    a, low = .3 * (1 - math.exp(-v * 7) * math.cos(v * 16)), min(1, v * 6)
+
+    def half(x, y):
+        x, y = x - 1, y - 1
+        for left in (True, False):
+            px, th = 0 if left else _FA_WIDE, a if left else -a
+            dx, dy = x - px, y - 3 - low * .4
+            bx, by = dx * math.cos(th) + dy * math.sin(th) + px, dy * math.cos(th) - dx * math.sin(th) + 2
+            tooth = at + (.8 if math.floor(by * 1.3) % 2 else -.7)
+            if bx < tooth - .3 if left else bx > tooth + .5:
+                c = _fa_bar(bx, by, p)
+                if c:
+                    return (*mix(c, _FA_WHITE, .45), c[3]) if abs(bx - tooth) < 1.3 else c
+        return None
+    s.box(-1, oy - 1, _FA_WIDE + 2, 9, half)
+    for i in range(7):
+        y = 2 + (-10 - _up_rnd(i + 5) * 12) * v + 30 * v * v
+        if -1 < y < 7:
+            s.px(at + (_up_rnd(i) - .5) * 22 * v, oy + y, mix(_FA_GREEN, _FA_WHITE, .5), _px_one(1.6 - v * 2))
+
+
+def _fa_sink(s, oy, u, p):
+    one, ease = _px_one, _px_ease
+    rise, tilt, down = ease(one(u / .5)), .2 * ease(one((u - .3) / .8)), one((u - .4) / 2) ** 1.7 * 7.5
+
+    def top(x):
+        return 8 - rise * 4.2 + math.sin(x * .55 + u * 4) * .45 * rise * _fa_clear(u)
+
+    def ink(x, y):
+        x, y = x - 1, y - 1
+        dx, dy = x - 9, y - 3 - down
+        return _fa_bar(dx * math.cos(tilt) + dy * math.sin(tilt) + 9, dy * math.cos(tilt) - dx * math.sin(tilt) + 2, p) if y < 8 else None
+    s.box(-1, oy - 1, _FA_WIDE + 3, 9, ink)
+    for x in range(_FA_WIDE):
+        w = top(x)
+        for y in range(8):
+            c, foam = one(y + 1 - w), y < w + .5
+            if c > 0 and u > 0:
+                s.px(x, oy + y, (150, 214, 255) if foam else _px_mix((40, 128, 235), (16, 62, 140), one((y - w) / 4)), c * (.95 if foam else .74))
+    for i in range(6):
+        v = u * 1.1 - .9 - i * .33
+        if 0 < v < 1.1:
+            y = 8 - v * 4.2
+            if y > top(6 + i * 2.4) + .3:
+                s.px(5 + i * 7 % 13 + math.sin(v * 9) * .6, oy + y, (214, 240, 255), .9 * _fa_clear(u))
+
+
+def _fa_burn(s, oy, u, p):
+    one, mix, end = _px_one, _px_mix, math.ceil(p * _FA_WIDE)
+    front, out = end - one(u / 2.1) * (end + 1), one((u - 2.1) / .3)
+
+    def ink(x, y):
+        c = _fa_bar(x, y, p)
+        if x >= end:
+            return (*mix(c, _FA_BLACK, .2 * out), c[3])
+        if x < front:
+            return (*mix(c, _FA_ORANGE, one(1 - (front - x) / 4) * .7), c[3])
+        thin = 1.9 * one((x - front) / 7) * (.6 + .4 * _up_rnd(math.floor(x)))
+        if y < thin or y > 4 - thin * .3:
+            return None
+        return mix((84, 80, 80), _FA_ORANGE, one(one(1 - (x - front) / 3.5) * (1 - out) + one(math.sin(x * 2.7 + u * 5) - .72) * 1.6 * one(1.6 - out * 1.2)))
+    s.box(0, oy + 1, _FA_WIDE, 4, ink)
+    if out < 1:
+        def flame(x, y):
+            d, h = x - 3.5, (7 - y) / ((6.4 + math.sin(u * 23) * .9 + math.sin(u * 37) * .6) * (1 - out))
+            w, lean = 2.7 * math.sqrt(max(0, 1 - h)) * (.55 + .7 * min(1, h * 2.2)), math.sin(u * 15 + h * 2) * h * .8
+            if h < 0 or h > 1 or abs(d - lean) > w:
+                return None
+            k = (abs(d - lean) / w * .6 if w else 0) + h * .7
+            return mix(_FA_WHITE, _FA_YELLOW, k * 2.6) if k < .38 else mix(_FA_YELLOW, (255, 84, 24), one((k - .38) * 1.7))
+        s.box(_tc_near(front) - 3, oy - 1, 7, 8, flame)
+    _fa_smoke(s, _tc_near(max(1, front)) + 1, oy + 1, u, one((u - 2.1) * 2), 3)
+
+
+_FA_DRAW = {'crack': (_fa_crack, 'Building', 'Build broke', .9, .75), 'fuse': (_fa_fuse, 'Starting', 'Crashed', 1.6, .625), 'melt': (_fa_melt, 'Training', 'GPU too hot', 2.3, .875),
+            'snap': (_fa_snap, 'Connecting', 'No internet', 3, .75), 'sink': (_fa_sink, 'Saving', 'Disk full', 3.6, .917), 'burn': (_fa_burn, 'Waiting', 'Timed out', 4.1, .792)}
+FAILS = list(_FA_DRAW)
+
+
+def _fa_put(s, row, kind, t, p, text=None, said=None, end=None, ok=False):
+    draw, a, b = _FA_DRAW[kind][:3]
+    text, said, u, x = text or a, said or b, t - end if end is not None and t >= end else -1, _FA_WIDE + 6
+    if u >= 0 and not ok:
+        draw(s, row * 2, _fa_rest(u), p)
+        at, w = '{}%'.format(math.floor(p * 100)), said[:15]
+        s.say(x, row + 1, '✘', _FA_RED)
+        s.say(x + 2, row + 1, w)
+        if len(w) + len(at) < 15:  # and how far it got
+            s.say(x + 3 + len(w), row + 1, at, (150, 150, 150))
+        return
+    p, glint = 1 if u >= 0 else p, (t * 26) % 60
+
+    def ink(a, b):
+        c = _fa_bar(a, b, p)
+        return (*_px_mix(c, _FA_WHITE, _px_one(1 - abs(a - glint + b * .6) / 3) * .35), c[3]) if a < p * _FA_WIDE else c
+    s.box(0, row * 2 + 1, _FA_WIDE, 4, ink)
+    if u >= 0:
+        s.say(x, row + 1, '✔', _FA_GREEN)
+        s.say(x + 2, row + 1, text[:15])
+        return
+    s.say(x, row + 1, text[:12])
+    s.say(x + len(text[:12]) + 1, row + 1, '{}%'.format(math.floor(p * 100)), (150, 150, 150))
+
+
+def fail_lines(kind, t, p, text=None, said=None, end=None, ok=False, bg=(40, 40, 40), color=True):
+    """One error state: 4 lines, 47 wide. kind is one of FAILS, t is seconds, p is 0 to 1, and end is when it failed."""
+    s = _Sheet(47, 4)
+    _fa_put(s, 0, kind, t, p, text, said, end, ok)
+    return s.lines(bg, color)
+
+
+def fail_all(t, tall=True, bg=(40, 40, 40), color=True):
+    """All six, one under the other, t seconds in. Each stops at its own percent. 29 lines, or 23 if tall is False."""
+    def draw(s, row, k, i):
+        when, stop = _FA_DRAW[k][3:]
+        _fa_put(s, row, k, t, stop * (1 - (1 - _px_one((t + 1.2) / (when + 1.2))) ** 1.5), None, None, when)
+    return _sheet_stack(FAILS, tall, draw).lines(bg, color)
+
+
+def _fail_main(args):
+    kind, cmd = args[0] if args else None, args[1:]
+    if kind in ('--help', '-h'):
+        print('Six error states: {}.\n\n  cli-kit fail                    all six\n  cli-kit fail melt npm test      runs it. The bar follows the percent it prints, and if the command fails, it melts'.format(', '.join(FAILS)))
+        return 0
+    if not kind:
+        tall = _tc_size()[1] > _SHEET_TALL
+        return _sheet_run('fail', [], _SHEET_TALL if tall else 23, 47, 0, 8.2, lambda t, p, end, ok, bg, color: fail_all(t, tall, bg, color))
+    if kind not in _FA_DRAW:
+        print('No error state called "{}". Try one of these: {}'.format(kind, ', '.join(FAILS)), file=sys.stderr)
+        return 1
+    if not cmd:
+        return _sheet_run('fail', [], 4, 47, 0, 6, lambda t, p, end, ok, bg, color: fail_lines(kind, t, .8 * _px_one(t / 2), None, None, 2, False, bg, color))
+    return _sheet_run('fail', cmd, 4, 47, 2.8, None, lambda t, p, end, ok, bg, color: fail_lines(kind, t, p, ' '.join(cmd), 'It failed', end, ok, bg, color))
+
 
 def main():
     if os.name == 'nt':
@@ -11737,6 +12012,8 @@ def main():
         return _unzip_main(args[1:])
     if args[:1] == ['upload']:
         return _upload_main(args[1:])
+    if args[:1] == ['fail']:
+        return _fail_main(args[1:])
     if args[:1] == ['pair']:
         return _pair(args[1:])
     if args[:1] == ['toss']:

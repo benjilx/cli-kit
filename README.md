@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1150,6 +1150,22 @@ cli-kit upload rocket scp app.js me@example.com:
 - **`cli-kit upload` alone** plays all six. In a window under 30 lines tall, the names sit beside them.
 
 In code, `uploadLines('rocket', seconds, progress)` gives the three lines to draw. In Python it is `upload_lines`.
+
+## Error states
+
+One progress bar, and six ways to lose it: `crack`, `fuse`, `melt`, `snap`, `sink`, and `burn`.
+
+```bash
+cli-kit fail melt npm test
+```
+
+<p align="center"><img src="previews/fail.gif" width="560" alt="Six progress bars in a terminal, one under the other, each with its name on top. One cracks and shatters, a spark runs along one and it blows, one gets hot and drips, one bends until it snaps in two, one sinks under water, and one burns down like a match. Each says what went wrong and how far it got"></p>
+
+- **Put a name and then any command.** The bar follows the percent the command prints, and estimates if there is none.
+- **If it fails, so does the bar.** Then you see everything it printed, and the exit code is the command's own.
+- **If it works,** the bar fills up and nothing breaks.
+
+In code, `failLines('melt', seconds, progress, { end })` gives the four lines to draw. In Python it is `fail_lines`.
 
 ## Unzip, quite literally
 

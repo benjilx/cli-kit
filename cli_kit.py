@@ -12766,7 +12766,7 @@ def _action_main(args):
 
 # elevator: opens on the wrong floor until your command is done
 
-_EL_LAP, _EL_OVER, _EL_WHITE, _EL_RED, _EL_GOLD, _EL_INK = 2, 5.6, (255, 255, 255), (255, 34, 46), (255, 214, 40), (14, 12, 18)
+_EL_LAP, _EL_GO, _EL_OVER, _EL_WHITE, _EL_RED, _EL_GOLD, _EL_INK = 2.2, 1.64, 5.9, (255, 255, 255), (255, 34, 46), (255, 214, 40), (14, 12, 18)
 _EL_LIT = ((255, 130, 40), (60, 190, 220), (80, 170, 230))
 
 
@@ -12819,7 +12819,7 @@ def _el_sea(x, y, q, t):
 
 def _el_desk(x, y, q, t):
     y += 2.5
-    hyp, far, turned = math.hypot, abs(x - 16.5), q > .95
+    hyp, far, turned = math.hypot, abs(x - 16.5), q > .8
     if turned and hyp((x - 16.5) / 4.6, (y - 13.5) / 5.6) < 1:
         if (abs(far - 1.9) < 1.05 and abs(y - 13) < 1.4) or (far < 1.6 and abs(y - 17) < .6):
             return _EL_INK
@@ -12856,21 +12856,24 @@ def _el_home(x, y, q, t):
     return 96, 190, 255
 
 
-_EL_FLOORS = (('66', _el_fire), ('B9', _el_sea), ('13', _el_desk))
+_EL_FLOORS = ((9, _el_fire), (3, _el_sea), (5, _el_desk))
 
 
 def elevator_lines(t, end=None, note='Working', said='Done', bg=(40, 40, 40), color=True):
     """An elevator, t seconds in: 21 lines, 43 wide. end is when the command was done, and the doors that open after that are the right ones."""
     s, one, mix, floor, hyp = _Sheet(43, 21), _px_one, _px_mix, math.floor, math.hypot
-    home = float('inf') if end is None else math.ceil((end + .05) / _EL_LAP) * _EL_LAP
+    last = float('inf') if end is None else math.ceil((end + _EL_LAP - _EL_GO) / _EL_LAP)  # if it is not moving yet, the next stop is yours
+    home = last * _EL_LAP
     there, tick = t >= home, floor(t * 12)
     n = 0 if there else floor(t / _EL_LAP)
-    q, (name, scene) = t - home if there else t - n * _EL_LAP, ('1', _el_home) if there else _EL_FLOORS[n % 3]
+    q, (name, scene) = t - home if there else t - n * _EL_LAP, (1, _el_home) if there else _EL_FLOORS[n % 3]
     v = one((q - .08) / .36) - 1
-    wide = max(0, one(1 + 2.2 * v ** 3 + 1.2 * v ** 2)) * (1 if there else 1 - _px_ease(one((q - 1.5) / .24)))
-    going, half, mid = not there and q > 1.74, 16.5, 21.5
+    wide = max(0, one(1 + 2.2 * v ** 3 + 1.2 * v ** 2)) * (1 if there else 1 - _px_ease(one((q - 1.4) / .24)))
+    going, half, mid = not there and q > _EL_GO, 16.5, 21.5
+    after = 1 if n + 1 >= last else _EL_FLOORS[(n + 1) % 3][0]
+    up = after > name
     shake = _tc_near(math.sin(t * 60) * .8) if going else 0
-    torn, lit = (wide > 0 and q < .24) or (name == '13' and .9 < q < 1.05), (255, 236, 170) if there else _EL_LIT[n % 3]
+    torn, lit = not there and ((wide > 0 and q < .24) or name == 5 and .75 < q < .9), (255, 236, 170) if there else _EL_LIT[n % 3]
 
     def dot(x, y):
         x += shake
@@ -12893,11 +12896,14 @@ def elevator_lines(t, end=None, note='Working', said='Done', bg=(40, 40, 40), co
             return _EL_INK
         c = (58, 58, 66) if floor(y) % 9 == 8 else (70, 70, 80)
         if 40 < x < 42 and 20 < y < 25:
-            return (_EL_GOLD if going else (120, 120, 130)) if y < 22 else (120, 120, 130) if y > 23 else c
+            return c if 22 < y < 23 else _EL_GOLD if going and (y < 22) == up else (120, 120, 130)
         return mix(c, lit, wide * one(1 - abs(x - mid) / 40) * .22)
     s.box(0, 0, 43, 38, dot)
-    sign = ('▲ ' if tick % 2 else '▼ ') + str(floor(_el_rnd(tick, 5) * 88) + 2) if going else '✔ 1' if there else name
-    s.say(21 - len(sign) // 2, 1, sign, (48, 209, 88) if there else _EL_RED)
+    # it counts the floors on the way
+    ink = (48, 209, 88) if there else _EL_RED
+    s.say(21, 1, str(_tc_near(name + (after - name) * one((q - _EL_GO) / (_EL_LAP - _EL_GO))) if going else name), ink)
+    if going or there:
+        s.say(19, 1, '✔' if there else '▲' if up else '▼', ink)
     here = there and q > .3
     if here:
         s.say(0, 20, '✔', (48, 209, 88))
@@ -12912,8 +12918,8 @@ def _elevator_main(args):
         print('An elevator that opens on the wrong floor until your command is done.\n\n  cli-kit elevator npm install      runs it\n  cli-kit elevator                  a sample')
         return 0
     if not args:
-        return _sheet_run('elevator', [], 21, 43, 0, 8.4, lambda t, p, end, ok, bg, color: elevator_lines(t, _EL_OVER, 'Installing', 'Installed', bg, color))
-    return _sheet_run('elevator', args, 21, 43, _EL_LAP + 2, None, lambda t, p, end, ok, bg, color: elevator_lines(t, end if ok else None, ' '.join(args)[:28], 'Done', bg, color), False)
+        return _sheet_run('elevator', [], 21, 43, 0, 8.6, lambda t, p, end, ok, bg, color: elevator_lines(t, _EL_OVER, 'Installing', 'Installed', bg, color))
+    return _sheet_run('elevator', args, 21, 43, _EL_LAP * 2 + .3, None, lambda t, p, end, ok, bg, color: elevator_lines(t, end if ok else None, ' '.join(args)[:28], 'Done', bg, color), False)
 
 
 def main():

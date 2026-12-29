@@ -236,6 +236,12 @@ export function zipNear(pull: number, x: number, y: number, options?: { cols?: n
 export function zipSample(): [string, number][];
 /** An elevator, t seconds in: 21 lines, 43 wide. end is when the job was done, and the doors that open after that are the right ones. */
 export function elevatorLines(t: number, options?: { end?: number | null; note?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** The names of the six glitch spinners. */
+export const GLITCHES: string[];
+/** One glitch spinner, t seconds in: three lines, 47 wide. end is when the job was done. */
+export function glitchLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other, each with its name on top. */
+export function glitchAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six action spinners. */
 export const ACTIONS: string[];
 /** One action spinner: 3 lines, 47 wide. t is seconds, end is when the job was done, and said is what it says then. */

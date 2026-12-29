@@ -45,6 +45,7 @@
 // cli-kit toast npm test                a toaster for slow commands: it pops when they are done, golden if it worked, burnt if it failed
 // cli-kit unzip photos.zip              unzip, quite literally: pull the zip down and the files are behind it
 // cli-kit upload rocket scp app.js me@example.com:   six upload states: rocket, tube, truck, bottle, airship, cannon. Your file leaves when it is done
+// cli-kit action slots npm test         six action spinners: plane, coin, hypnosis, slots, siren, chair. The reels line up when the command is done
 // cli-kit chrome                        six controls made of liquid metal: a switch, a slider, a button, tabs, a stepper, and a passcode. Click them, and drag the slider
 // cli-kit download song curl -O URL     six download states: photo, song, video, model, font, vacuum. The picture fills in as the file does
 // cli-kit fail melt npm test            six error states: crack, fuse, melt, snap, sink, burn. If the command fails, so does the bar
@@ -94,6 +95,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'fail') return void require('./fail.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'download') return void require('./download.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'chrome') return void require('./chrome.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'action') return void require('./action.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'toss') return void require('./toss.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
 if (name === 'sunset') return void require('./sunset.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

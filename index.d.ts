@@ -234,6 +234,14 @@ export function zipList(files: [string, number][], cols?: number, rows?: number)
 export function zipNear(pull: number, x: number, y: number, options?: { cols?: number; rows?: number }): boolean;
 /** The files in the sample. */
 export function zipSample(): [string, number][];
+/** The names of the six action spinners. */
+export const ACTIONS: string[];
+/** One action spinner: 3 lines, 47 wide. t is seconds, end is when the job was done, and said is what it says then. */
+export function actionLines(kind: string, t: number, options?: { text?: string; said?: string; end?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other, t seconds in. 30 lines, or 23 if tall is false. */
+export function actionAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** Starts one, and gives back a function that stops it: stop('Back up'). */
+export function actionSpin(kind: string, text?: string, options?: { bg?: number[]; color?: boolean | 256 }): (said?: string) => Promise<void>;
 /** Six liquid metal controls: what each one is set to, and how the metal is moving. */
 export interface Chrome { on: boolean; volume: number; tab: number; count: number; code: number; held: string | null; tall: boolean; [key: string]: unknown }
 /** A set of liquid metal controls, set the way you want them. volume is 0 to 1, tab is 0 to 2, count is 1 to 4, and code is 0 to 4. */

@@ -244,6 +244,24 @@ export function galaxyStart(): Galaxy;
 export function galaxyStep(s: Galaxy, seconds: number, speed: number): Galaxy;
 /** The flight: 21 lines, 43 wide. got and size are bytes, and end is how long ago it finished, or null. */
 export function galaxyLines(s: Galaxy, options?: { name?: string; got?: number; size?: number | null; speed?: number; lost?: boolean; end?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
+/** The names of the six glitch controls. */
+export const PRESS: string[];
+/** Six glitch controls. volume is 0 to 1, count is 0 to 5, code is how many letters are typed, and ok is the checkbox. */
+export function pressStart(options?: { on?: boolean; volume?: number; count?: number; code?: number; ok?: boolean; tall?: boolean }): any;
+/** Moves the controls on by some seconds. */
+export function pressStep(state: any, seconds: number): any;
+/** The mouse went down, x and y in characters from the top left. Gives back the name of the control under it, or null. */
+export function pressDown(state: any, x: number, y: number): string | null;
+/** The mouse moved while it was down. */
+export function pressDrag(state: any, x: number): void;
+/** The mouse was let go. */
+export function pressUp(state: any): void;
+/** Types into the password. It only counts the letters, it does not keep them. */
+export function pressType(state: any, key: string): void;
+/** Plays all six by itself, t seconds in. */
+export function pressAuto(state: any, t: number): any;
+/** The controls as they are now: 30 lines, 47 wide, or 23 lines if tall was false. */
+export function pressLines(state: any, options?: { focus?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
 /** What an agent can be doing: thinking, searching, writing, running, asking, or done. */
 export const WORKING: string[];
 /** One glitch agent, t seconds in: three lines, 47 wide. end is when it was done. */

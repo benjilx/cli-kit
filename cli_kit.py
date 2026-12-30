@@ -13245,12 +13245,12 @@ _GL_KINDS = {'eyes': (_gl_eyes, 'Reading it all', 'Read it'), 'teeth': (_gl_teet
 GLITCHES = list(_GL_KINDS)
 
 
-def _gl_paint(s, row, oy, fn, t, i=0, torn=False, wide=60, iris=()):
+def _gl_paint(s, row, oy, fn, t, i=0, torn=False, wide=60, iris=(), shaky=1):
     """The shaky pen: 12 dots tall, from fn(x, y). Lines are redrawn 9 times a second, a hair off, and a torn picture slides sideways in strips."""
     T, B, rnd = math.floor(t * 12), math.floor(t * 9), _el_rnd
     for y in range(12):
         off = _tc_near((rnd(T, y // 3 + i * 8) - .5) * 13) if torn else 0
-        shake, Y = (rnd(B, y + i * 20) - .5) * .9, y - 5.5
+        shake, Y = (rnd(B, y + i * 20) - .5) * .9 * shaky, y - 5.5
         for x in range(wide):
             X = x - 29.5 - off + shake
             k = fn(X, Y)
@@ -13594,6 +13594,382 @@ def _working_main(args):
     return _sheet_run('working', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: working_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, None, None, bg, color), False)
 
 
+# press: six controls in the glitch style
+
+PRESS = ['switch', 'slider', 'stepper', 'password', 'checkbox', 'button']
+_PR_LONG, _PR_SHUT, _PR_DIM = 8, 1.75, (150, 150, 150)
+
+
+def press_start(on=False, volume=.15, count=1, code=0, ok=False, tall=True):
+    """Six glitch controls. volume is 0 to 1, count is 0 to 5, code is how many letters are typed, and ok is the checkbox."""
+    return dict(t=0, on=on, volume=volume, count=count, code=code, ok=ok, tall=tall, held=None, open=None, fired=None, side=0, at=[-9] * 6, mark=ok, beat=None, start=None, pushed=0,
+                soft=dict(on=int(on), volume=volume, up=[int(i < count) for i in range(5)], zip=code / _PR_LONG, open=0))
+
+
+def press_step(s, dt):
+    """Moves the controls on by dt seconds."""
+    s['t'] += dt
+    f = s['soft']
+
+    def to(a, b, k):
+        return a + (b - a) * (1 - math.exp(-dt * k))
+    f['on'], f['volume'], f['zip'] = to(f['on'], int(s['on']), 20), to(f['volume'], s['volume'], 24), to(f['zip'], s['code'] / _PR_LONG, 18)
+    f['up'] = [to(v, int(i < s['count']), 24) for i, v in enumerate(f['up'])]
+    if s['open'] is not None and s['t'] - (s['open'] + 3 if s['fired'] is None else s['fired']) > _PR_SHUT:
+        s['open'] = None
+    f['open'] = to(f['open'], int(s['open'] is not None), 16)
+    if s['open'] is None and f['open'] < .02:
+        s['fired'] = None
+    if s['t'] - s['at'][4] > .13:
+        s['mark'] = s['ok']
+    return s
+
+
+def _pr_touch(s, k, side=0):
+    s['at'][PRESS.index(k)] = s['t']
+    if k == 'switch':
+        s['on'] = not s['on']
+    elif k == 'stepper':
+        s['side'], s['count'] = side, max(0, min(5, s['count'] + side))
+    elif k == 'checkbox':
+        s['ok'] = not s['ok']
+    elif k == 'password':
+        s['code'] = 0
+    elif k == 'button':
+        if s['open'] is None:
+            s['open'], s['fired'] = s['t'], None
+        elif s['fired'] is None:
+            s['fired'] = s['t']
+
+
+def _pr_slide(x):
+    return _px_one((x * 2 - 30 + 20) / 46)
+
+
+def press_down(s, x, y):
+    """The mouse went down, x and y in characters from the top left. Gives back the name of the control under it, or None."""
+    n, top = (5, 1) if s['tall'] else (4, 0)
+    i = math.floor(y / n)
+    row = y - i * n
+    if not 0 <= i < 6 or x < 0 or x > 30 or row < top or row >= top + 3:
+        return None
+    k = s['held'] = PRESS[i]
+    if k == 'slider':
+        s['at'][1], s['volume'] = s['t'], _pr_slide(x)
+    elif k == 'stepper':
+        side = -1 if x < 9 else 1 if x > 21 else 0
+        if side:
+            _pr_touch(s, k, side)
+    else:
+        _pr_touch(s, k)
+    return k
+
+
+def press_drag(s, x):
+    """The mouse moved while it was down."""
+    if s['held'] == 'slider':
+        s['volume'] = _pr_slide(x)
+
+
+def press_up(s):
+    """The mouse was let go."""
+    s['held'] = None
+
+
+def press_type(s, k):
+    """Types into the password. It only counts the letters, it does not keep them."""
+    was = s['code']
+    if k in ('\x7f', '\b'):
+        s['code'] = max(0, was - 1)
+    elif k == 'space' or len(k) == 1:
+        s['code'] = min(_PR_LONG, was + 1)
+    if s['code'] != was:
+        s['at'][3] = s['t']
+
+
+def _pr_switch(s):
+    # an eye. On is open
+    w, sin = s['soft']['on'], math.sin
+    look = 3.4 * sin(s['t'] * 1.7) * _px_one(w * 2 - 1)
+
+    def dot(x, y):
+        if abs(x) > 17:
+            return None
+        h = 5.8 * (1 - (x / 17) ** 2) ** .8
+        if w < .14:
+            lid = .6 + h * .42
+            return _GL_WHITE if abs(y - lid) < .85 or (lid < y < lid + 2.6 and math.floor(x + 40) % 5 == 2) else None
+        if abs(y) > h * w:
+            return None
+        r = math.hypot(x - look, y)
+        return None if r < 1.7 else _GL_RED + (3,) if r < 4.6 else _GL_WHITE + (1,)
+    return dot
+
+
+def _pr_slider(s):
+    # a wire. The more you pull, the tighter and hotter it gets
+    v, sin, t = s['soft']['volume'], math.sin, s['t']
+    kx = -20 + 46 * v
+    L, A, big = kx + 26, 4.4 * (1 - v) ** .8 if v < 1 else 0, 4.6 if s['held'] == 'slider' else 3.9
+    c = tuple(_px_mix(_GL_CYAN, _GL_GOLD, v * 2) if v < .5 else _px_mix(_GL_GOLD, _GL_RED, v * 2 - 1))
+
+    def wire(x):
+        return A * sin((x + 26) / L * math.pi * 4) * _px_one((kx - x) / 5) + .6 * v ** 3 * sin(t * 70 + x * .12)
+
+    def dot(x, y):
+        r = math.hypot(x - kx, y)
+        if r < big:
+            return None if r < 1.7 else _GL_WHITE + (4,)
+        if x < -25.5:
+            return _GL_GRAY + (3,) if x > -29 and abs(y) < 4.6 else None
+        if x < kx and min(abs(y - wire(x)), abs(y - wire(x + .6)), abs(y - wire(x - .6))) < .85:
+            return c + (2,)
+        if v > .93 and 5.4 < r < 8 and abs(sin(math.atan2(y, x - kx) * 3 + math.floor(t * 12))) > .8:
+            return _GL_GOLD + (1,)
+        return None
+    return dot
+
+
+def _pr_stepper(s):
+    # it holds up the number
+    f, q = s['soft']['up'], s['t'] - s['at'][2]
+    up, hop = [f[4], f[0], f[1], f[2], f[3]], math.sin(q / .2 * math.pi) * 1.1 if q < .2 else 0
+
+    def dot(x, y):
+        h = _gl_hand(x, y + hop, up)
+        if h:
+            return h
+        for side in (-1, 1):
+            X = x - side * 22
+            if (abs(X) < 4.4 and abs(y) < 1.1) or (side > 0 and abs(X) < 1.2 and abs(y) < 4):
+                return (_GL_GOLD if q < .18 and s['side'] == side else _GL_GRAY) + (2,)
+        return None
+    return dot
+
+
+def _pr_password(s):
+    # it zips shut as you type
+    z, sin, t = s['soft']['zip'], math.sin, s['t']
+    zx, bite, seam = -25 + 49 * z, .4 * sin(t * 8) * (1 - z), 2 if s['tall'] else 0  # on one line of characters, so the gold stays inside the lips
+
+    def dot(x, y):
+        if abs(x) > 26:
+            return None
+        edge = math.sqrt(1 - (x / 26) ** 2)
+        if z > .02 and (math.hypot(x - zx, y) < 2 or _gl_seg(x, y, zx, 1, zx + 1.4 * sin(t * 9), 4.6) < .95):
+            return _GL_WHITE + (5,)
+        if x < zx:
+            if abs(y) > .6 + 4.6 * edge:
+                return None
+            if abs(y - seam) < 1.25:
+                return _GL_GOLD + (3,) if (math.floor(x + 60) + (1 if y > seam else 0)) % 2 else None
+            return _GL_RED + (2,)
+        q = _px_one((x - zx) / max(1, 26 - zx))
+        h = max(.6 + 4.6 * edge * (1 - q) * z, min(5.7, 6.6 * sin(math.pi * min(1, .14 + q * .86)) ** .55 * (1 - .35 * z)) * min(1, edge * 1.7)) + bite
+        if abs(y) > h:
+            return None
+        if abs(y) > h - 1.35:
+            return _GL_RED + (2,)
+        if h > 2.6 and (y < -h + 3.4 or y > h - 2.7):
+            return None if (x + 60) % 4 < .9 else _GL_WHITE + (3,)
+        return None
+    return dot
+
+
+def _pr_checkbox(s):
+    # the stamp comes down
+    q = s['t'] - s['at'][4]
+    go = _gl_ease(q / .12) if q < .12 else 1 if q < .26 else 1 - _gl_ease(_px_one((q - .26) / .26))
+    sx, bump = 21 * (1 - go), .8 if .1 < q < .2 else 0
+
+    def dot(x, y):
+        X, Y = x - sx, y - bump
+        if abs(X) < 8.4 and 1.4 < Y < 5.4:
+            return (_GL_RED if Y > 4 else _GL_WHITE) + (4,)
+        if abs(X) < 1.5 + _px_one(-2 - Y) * 1.8 and -5.6 < Y <= 1.4:
+            return _GL_RED + (4,)
+        if go > .02 and abs(X) < 9.4 and Y > .4:
+            return None
+        if .11 < q < .34:
+            w = (q - .11) * 60
+            if y > .5 and abs(abs(x) - 11 - w) < 1.6 and abs(y - 3.6) < 2.4 - w * .12:
+                return _GL_GOLD + (3,)
+        if abs(x) < 9.4 and abs(y) < 5.8:
+            if abs(x) > 8 or abs(y) > 4.7:
+                return _GL_WHITE + (1,)
+            if s['mark'] and min(_gl_seg(x, y, -4.6, -.2, -1.4, 2.6), _gl_seg(x, y, -1.4, 2.6, 4.8, -3)) < 1.25:
+                return _GL_RED + (2,)
+        return None
+    return dot
+
+
+def _pr_button(s):
+    # it is under a cover, so you have to mean it
+    c, q = s['soft']['open'], 9 if s['fired'] is None else s['t'] - s['fired']
+    down = _gl_ease(q / .1) if q < .1 else 1 if q < .3 else 1 - .45 * _gl_ease(_px_one((q - .3) / .2)) if q < 9 else 0
+    a = -1.95 * c
+    ca, sa, ry = math.cos(a), math.sin(a), 5.4 - 3 * down
+
+    def dot(x, y):
+        X, Y = x + 14, y - 4.2
+        lx, ly = X * ca + Y * sa - 14, Y * ca - X * sa
+        if ly <= .3:
+            e = math.hypot(lx / 14, ly / 9.8)
+            if .87 < e < 1.02 or (e <= .87 and c < .4 and abs(lx - ly * .6 - 6) < .7):
+                return _GL_CYAN + (3,)
+        if y > 4.2:
+            return _GL_GRAY + (1,) if abs(x) < 16 else None
+        if math.hypot(x / 9.6, (y - 4.2) / ry) < 1:
+            return _GL_RED + (2,)
+        if q < .55:
+            r = math.hypot(x, (y - 3) * 1.4)
+            if 11 + q * 14 < r < 15 + q * 40 and abs(math.sin(math.atan2((y - 3) * 1.4, x) * 6)) > .72:
+                return _GL_GOLD + (2,)
+        return None
+    return dot
+
+
+_PR_DRAW = dict(switch=_pr_switch, slider=_pr_slider, stepper=_pr_stepper, password=_pr_password, checkbox=_pr_checkbox, button=_pr_button)
+
+
+def _pr_said(s, k):
+    if k == 'switch':
+        return 'On' if s['on'] else 'Off', None
+    if k == 'slider':
+        return '{}%'.format(_tc_near(s['soft']['volume'] * 100)), None
+    if k == 'stepper':
+        return '{} {}'.format(s['count'], 'agent' if s['count'] == 1 else 'agents'), None
+    if k == 'password':
+        return ('•' * s['code'], None) if s['code'] else ('Password', _PR_DIM)
+    if k == 'checkbox':
+        return ('Approved', None) if s['mark'] else ('Not yet', _PR_DIM)
+    return 'Deploy' if s['open'] is None else 'Press it', None
+
+
+def press_lines(s, focus=None, bg=(40, 40, 40), color=True):
+    """The controls as they are now: 30 lines, 47 wide, or 23 lines if tall was False. focus is the number of the one to light up."""
+    n, top = (5, 1) if s['tall'] else (4, 0)
+    g, T = _Sheet(47, 30 if s['tall'] else 23), math.floor(s['t'] * 12)
+    for i, k in enumerate(PRESS):
+        row = i * n + top
+        if s['tall']:
+            g.say(0, i * n, k, _GL_GOLD if focus == i else _GL_WHITE)
+        elif focus == i:
+            g.say(31, row, '›', _GL_GOLD)
+        _gl_paint(g, row, top, _PR_DRAW[k](s), s['t'], i + 21, s['held'] != k and (T + i * 5 + 9) % 31 < 1, 60, (), .4 if s['held'] == k else 1)
+        if k == 'button' and s['fired'] is not None:
+            g.say(32, row + 1, '✔', _GL_GREEN)
+            g.say(34, row + 1, 'Deployed', _GL_WHITE)
+        else:
+            w, c = _pr_said(s, k)
+            g.say(32, row + 1, w, c or _GL_WHITE)
+    return g.lines(bg, color)
+
+
+# everyone starts together, three times over
+_PR_BEATS, _PR_LOOP = (.4, 2.8, 5.2), 8
+_PR_PLAN = dict(on=(True, False, True), volume=(.72, .28, 1), count=(3, 1, 5), code=(5, 2, 8), ok=(True, False, True))
+
+
+def press_auto(s, t):
+    """Plays all six by itself, an 8 second loop, t seconds in."""
+    v = (t % _PR_LOOP + _PR_LOOP) % _PR_LOOP  # rounds the same way the Node one does
+    n = sum(b <= v for b in _PR_BEATS) - 1
+    if n < 0:
+        return s
+    beat, q = math.floor(t / _PR_LOOP) * 3 + n, v - _PR_BEATS[n]
+    if beat != s['beat']:
+        s['beat'], s['pushed'], s['start'] = beat, 0, dict(volume=s['volume'], count=s['count'], code=s['code'])
+        if s['on'] != _PR_PLAN['on'][n]:
+            _pr_touch(s, 'switch')
+        if s['ok'] != _PR_PLAN['ok'][n]:
+            _pr_touch(s, 'checkbox')
+    was = s['start']
+    s['volume'] = was['volume'] + (_PR_PLAN['volume'][n] - was['volume']) * _gl_ease(_px_one(q / .95))
+    s['held'] = 'slider' if q < .95 else None
+
+    def step(key, every):
+        to, a = _PR_PLAN[key][n], was[key]
+        k = min(abs(to - a), math.floor(q / every) + 1)
+        return a + (k if to > a else -k)
+    c, w = step('count', .24), step('code', .13)
+    if c != s['count']:
+        _pr_touch(s, 'stepper', 1 if c > s['count'] else -1)
+    if w != s['code']:
+        s['code'], s['at'][3] = w, s['t']
+    if s['pushed'] < 1:
+        s['pushed'] = 1
+        if s['open'] is None:
+            _pr_touch(s, 'button')
+    if s['pushed'] < 2 and q > .5:
+        s['pushed'] = 2
+        if s['fired'] is None:
+            _pr_touch(s, 'button')
+    return s
+
+
+def _pr_key(s, k, key):
+    by = 1 if key in ('right', 'up') else -1
+    if key in ('space', 'enter'):
+        if k not in ('slider', 'password'):
+            _pr_touch(s, k, 1)
+    elif key in ('left', 'right', 'up', 'down'):
+        if k == 'slider':
+            s['volume'] = _px_one(s['volume'] + by * .05)
+        elif k == 'stepper':
+            _pr_touch(s, k, by)
+        elif k == 'switch' and s['on'] != (by > 0):
+            _pr_touch(s, k)
+
+
+def _press_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Six glitch controls. They play until you touch one. Click them, drag the wire, and type to zip the mouth.\n\n  cli-kit press\n\nKeys: tab picks a control, space presses it, the arrows change it, and esc quits.')
+        return 0
+    if not _tc_ok('press', 47):
+        return 1
+    if _tc_size()[1] < 24:
+        print('cli-kit press needs a terminal at least 24 lines tall.', file=sys.stderr)
+        return 1
+    tall, color = _tc_size()[1] > 30, _tc_mode()
+    with _TouchStage(30 if tall else 23, colors=True) as st:
+        s, bg, focus = press_start(tall=tall), st.base['bg'] if st.base else (40, 40, 40), None
+        auto = last = tick = time.time()
+        while True:
+            now = time.time()
+            if auto:
+                press_auto(s, now - auto)
+            press_step(s, now - last)
+            last = now
+            st.draw(press_lines(s, focus, bg, color))
+            tick = max(time.time(), tick + 1 / 30)
+            for e in st.events(tick):
+                if auto and e['t'] in ('down', 'key'):
+                    auto = 0
+                    press_up(s)
+                if e['t'] == 'down':
+                    hit = press_down(s, e['x'] + .5, e['y'])
+                    focus = PRESS.index(hit) if hit else None
+                elif e['t'] == 'drag':
+                    press_drag(s, e['x'] + .5)
+                elif e['t'] == 'up':
+                    press_up(s)
+                elif e['t'] == 'key':
+                    key, k = e['k'], None if focus is None else PRESS[focus]
+                    if key in ('int', 'esc'):
+                        st.last = press_lines(s, focus, bg, color)
+                        return 130 if key == 'int' else 0
+                    if key == '\t':
+                        focus = 0 if focus is None else (focus + 1) % 6
+                    elif k == 'password' and key not in ('left', 'right', 'up', 'down', 'enter', 'home', 'end'):
+                        press_type(s, key)
+                    elif key == 'q':
+                        st.last = press_lines(s, focus, bg, color)
+                        return 0
+                    elif k:
+                        _pr_key(s, k, key)
+
+
 # elevator: opens on the wrong floor until your command is done
 
 _EL_LAP, _EL_GO, _EL_OVER, _EL_WHITE, _EL_RED, _EL_GOLD, _EL_INK = 2.2, 1.64, 5.9, (255, 255, 255), (255, 34, 46), (255, 214, 40), (14, 12, 18)
@@ -13825,6 +14201,8 @@ def main():
         return _upload_main(args[1:])
     if args[:1] == ['galaxy']:
         return _galaxy_main(args[1:])
+    if args[:1] == ['press']:
+        return _press_main(args[1:])
     if args[:1] == ['working']:
         return _working_main(args[1:])
     if args[:1] == ['glitch']:

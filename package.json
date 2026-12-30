@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.71.1",
+  "version": "1.71.2",
   "private": true,
   "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more",
   "type": "commonjs",

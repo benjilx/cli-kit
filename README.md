@@ -14,7 +14,7 @@
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
 <table>
-<tr><td width="50%" align="center"><a href="#glitch-spinners"><img src="previews/glitch.gif" width="100%" alt="Six glitch spinners: two eyes read, teeth grind, fingers drum, a fly buzzes, two live wires spark, and a phone rings"></a><br><sub>Glitch spinners</sub></td><td width="50%" align="center"><a href="#git-log-as-a-subway-map"><img src="previews/subway-tall.gif" width="100%" alt="The git history of a project drawn as a subway map, with a line for each branch and a station for each commit"></a><br><sub>Git log as a subway map</sub></td></tr>
+<tr><td width="50%" align="center"><a href="#glitch-spinners"><img src="previews/glitch.gif" width="100%" alt="Six glitch spinners: two eyes read, teeth grind, fingers drum, a fly buzzes, two live wires spark, and a phone rings"></a><br><sub>Glitch spinners</sub></td><td width="50%" align="center"><a href="#galaxy-download"><img src="previews/galaxy-tall.gif" width="100%" alt="A download in a terminal, drawn as a flight through the stars. The stars stretch into lines as it speeds up, drift while the connection is lost, and end at a turning galaxy"></a><br><sub>CLI galaxy</sub></td></tr>
 </table>
 
 ## Try it

@@ -54,6 +54,7 @@
 // cli-kit action slots npm test         six action spinners: plane, coin, hypnosis, slots, siren, chair. The reels line up when the command is done
 // cli-kit git commit -m "fix login"    git in the glitch style: commit, push, pull, merge, stash, revert. It runs the real command
 // cli-kit limits context 62             one of six glitch gauges for agents: context, tokens, cost, rate, left, agents. It can be your Claude Code status line
+// cli-kit where                         which project used the most Claude Code tokens today, counted from the sessions on this computer
 // cli-kit press                         six glitch controls: a switch, a slider, a stepper, a password, a checkbox, and a button. Click them, drag the wire, and type to zip the mouth
 // cli-kit chrome                        six controls made of liquid metal: a switch, a slider, a button, tabs, a stepper, and a passcode. Click them, and drag the slider
 // cli-kit download song curl -O URL     six download states: photo, song, video, model, font, vacuum. The picture fills in as the file does
@@ -109,6 +110,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'animals') return void require('./animals.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'working') return void require('./working.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'press') return void require('./press.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'where') return void require('./where.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'limits') return void require('./limits.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'git') return void require('./git.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'add') return void require('./add.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

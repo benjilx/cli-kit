@@ -4,7 +4,7 @@
 
 250+ UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, six glitch usage gauges, six glitch git commands, six glitch animals, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, six glitch usage gauges, which project used the most tokens today, six glitch git commands, six glitch animals, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1234,6 +1234,23 @@ To see your real numbers in Claude Code, make one your status line, in `~/.claud
 - **With no number,** `cli-kit limits` shows all six with made-up ones.
 
 In code, `limitsLines('context', seconds, 62)` gives the three lines to draw. In Python it is `limits_lines`.
+
+## Project usage
+
+Where your Claude Code tokens went today. Each project is a mouth eating coins, and the hungriest is the biggest.
+
+```bash
+cli-kit where
+```
+
+<p align="center"><img src="previews/where.gif" width="480" alt="Five projects in a terminal, one under the other, each with its name on top. Next to each is a mouth eating gold coins, its share of the day in percent, and its tokens. The day's total is at the bottom"></p>
+
+- **It counts from the sessions Claude Code saves on your computer.** Nothing is sent anywhere.
+- **What counts** is input, output, and what was written to the cache. What was read back from the cache does not.
+- **A git worktree** counts as the repo it came from.
+- **In a script,** it prints one line for each project.
+
+In code, `whereRead()` gives the list and `whereLines(seconds, list)` gives the lines to draw. In Python they are `where_read` and `where_lines`.
 
 ## Glitch git
 

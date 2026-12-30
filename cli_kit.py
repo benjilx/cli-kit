@@ -17,6 +17,7 @@ In your code:
     for x in tqdm(items, style='stars'): ...       # one of the 12 plain tqdm bars, see TQDM
     with spin('searching', 'the docs'): ...
 """
+import json
 import math
 import os
 import re
@@ -14661,6 +14662,216 @@ def _limits_main(args):
     return 0
 
 
+# where: which project used the most tokens today
+
+_WH_GREY = (150, 150, 150)
+_WH_INKS = (_GL_RED, _GL_CYAN, _GL_GREEN, _GL_WHITE, _GL_GRAY)
+
+
+def _wh_many(n):
+    return '{:.1f}M'.format(math.floor(n / 1e5 + .5) / 10) if n >= 999500 else '{}K'.format(math.floor(n / 1e3 + .5)) if n >= 1e3 else str(math.floor(n + .5))
+
+
+def _wh_when(v):
+    """Seconds since 1970, from a time like 2026-01-31T12:30:00.000Z, or None."""
+    import datetime
+    try:
+        return datetime.datetime.fromisoformat(v.replace('Z', '+00:00')).timestamp()
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _wh_start(f, size, day):
+    """The sessions are long, so it finds the start of the day by halving, and reads only from there."""
+    def first(at):
+        tail, p = b'', at
+        while p < size and p < at + (1 << 25):
+            f.seek(p)
+            d = f.read(1 << 16)
+            if not d:
+                break
+            tail += d
+            m = re.search(rb'"timestamp":"([^"]+)"', tail)
+            v = _wh_when(m.group(1).decode('latin1')) if m else None
+            if v is not None:
+                return v
+            tail, p = tail[-80:], p + len(d)
+        return None
+    a, b = 0, size
+    while b - a > 1 << 20:
+        m = (a + b) // 2
+        v = first(m)
+        if v is not None and v < day:
+            a = m
+        else:
+            b = m
+    return a
+
+
+def _wh_repo(d, known):
+    """The repo a folder is in, or None. A worktree counts as the repo it came from."""
+    if d in known:
+        return known[d]
+    r = None
+    try:
+        g = os.path.join(d, '.git')
+        if os.path.isdir(g):
+            r = d
+        elif os.path.exists(g):
+            with open(g, encoding='utf-8') as f:
+                m = re.match(r'gitdir: (.*?)[\\/]\.git[\\/]worktrees[\\/]', f.read())
+            r = m.group(1) if m else d
+        else:
+            up = os.path.dirname(d)
+            r = None if up == d else _wh_repo(up, known)
+    except (OSError, ValueError):
+        r = None
+    known[d] = r
+    return r
+
+
+def where_read(day=None, dir=None):
+    """What Claude Code used since the start of the day, from the sessions it saves on this computer: [{'name', 'tokens'}], the most first. Nothing is kept but the counts."""
+    if day is None:
+        n = time.localtime()
+        day = time.mktime((n.tm_year, n.tm_mon, n.tm_mday, 0, 0, 0, 0, 0, -1))
+    dir = dir or os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.join(os.path.expanduser('~'), '.claude'), 'projects')
+    seen, names, known = {}, {}, {}
+
+    def take(line, slug):
+        if b'"usage"' not in line and (slug in names or b'"cwd"' not in line):
+            return
+        try:
+            d = json.loads(line.decode('utf-8', 'replace'))
+        except ValueError:
+            return
+        if not isinstance(d, dict):
+            return
+        cwd = d.get('cwd') if isinstance(d.get('cwd'), str) else None
+        if slug not in names and cwd and re.sub(r'[^A-Za-z0-9]', '-', cwd) == slug:
+            names[slug] = os.path.basename(cwd)
+        m = d.get('message')
+        u = m.get('usage') if isinstance(m, dict) else None
+        if d.get('type') != 'assistant' or not isinstance(u, dict):
+            return
+        at = _wh_when(d.get('timestamp'))
+        if at is None or at < day:
+            return
+        n, id = sum(u.get(k) or 0 for k in ('input_tokens', 'cache_creation_input_tokens', 'output_tokens')), m.get('id') or d.get('uuid')
+        old = seen.get(id)  # one reply is saved on several lines, and can be in two sessions
+        if not old or n > old[1]:
+            seen[id] = (old[0] if old else (_wh_repo(cwd, known) if cwd else None) or slug, n)
+
+    for top, _, files in os.walk(dir):
+        for name in files:
+            p = os.path.join(top, name)
+            if not name.endswith('.jsonl'):
+                continue
+            try:
+                s = os.stat(p)
+            except OSError:
+                continue  # it was just removed
+            if s.st_mtime < day:
+                continue
+            slug = os.path.relpath(p, dir).split(os.sep)[0]
+            with open(p, 'rb') as f:
+                at = _wh_start(f, s.st_size, day)
+                f.seek(at)
+                if at:
+                    f.readline()
+                for line in f:
+                    take(line, slug)
+    total = {}
+    for k, n in seen.values():
+        total[k] = total.get(k, 0) + n
+    out = []
+    for k, n in total.items():
+        if n > 0:
+            name = names.get(k) or (os.path.basename(k) if os.path.isabs(k) else None) or ([v for v in k.split('-') if v] or [k])[-1]
+            out.append({'name': re.sub(r'[\x00-\x1f\x7f]', '', name), 'tokens': n})
+    return sorted(out, key=lambda v: -v['tokens'])
+
+
+def _wh_mouth(t, size, fast, ink):
+    """A mouth and its coins. size is .45 to 1, and fast is how many it eats a second."""
+    q = (t * fast) % 1
+    wide, R = .12 + .66 * abs(math.sin(q * math.pi)), 5.8 * size
+    cx, gap = -28 + R * 1.5, 9.6 * (.7 + .3 * size)
+    lip = cx + R * .7
+
+    def dot(x, y):
+        X = x - cx
+        r = math.hypot(X / 1.5, y)
+        if r < R:
+            a = abs(math.atan2(y, X / 1.5))
+            if a < wide:
+                return _GL_WHITE + (4,) if a > wide - .34 and r > R * .4 and math.floor(x) % 2 else None
+            return None if math.hypot(X + .4 * size, y + R * .55) < 1.15 * max(.7, size) else ink + (3,)
+        n = math.floor((x - lip) / gap - .5 + q)
+        if n < 0:
+            return None
+        at = lip + (n + 1 - q) * gap
+        d, w = math.hypot((x - at) / 1.3, y - .6 * math.sin(at * .3)), 1.5 + 1.4 * size
+        return _GL_GOLD + (2,) if at > lip and d < w and not (w > 2.3 and w - 2 < d < w - 1.2) else None
+    return dot
+
+
+def where_lines(t, projects, bg=(40, 40, 40), color=True, tall=True):
+    """A mouth for each project, five at most, and the hungriest is the biggest: 27 lines, 47 wide. projects is what where_read gives."""
+    top, total, s, T = projects[:5 if tall else 4], sum(v['tokens'] for v in projects), _Sheet(47, 27 if tall else 22), math.floor(t * 12)
+    foot = 26 if tall else 21
+    for i, v in enumerate(top):
+        k, y, part = v['tokens'] / top[0]['tokens'], i * 5, v['tokens'] / total * 100
+        s.say(0, y, v['name'][:28], _GL_WHITE)
+        _gl_paint(s, y + 1, 1, _wh_mouth(t + i * .37, .45 + .55 * math.sqrt(k), .8 + 2 * k, _WH_INKS[i]), t, i + 91, (T + i * 5 + 3) % 27 < 2)
+        s.say(32, y + 2, ('<1' if part < 1 else str(math.floor(part + .5))) + '%', _GL_WHITE)
+        s.say(32, y + 3, _wh_many(v['tokens']) + ' tokens', _WH_GREY)
+    s.say(0, foot, 'today', _WH_GREY)
+    s.say(6, foot, _wh_many(total) + ' tokens', _GL_WHITE)
+    return s.lines(bg, color)
+
+
+def where_sample(t):
+    """Made-up projects, for the picture."""
+    p = 1 - math.exp(-t / 3)
+    return [{'name': n, 'tokens': a + (b - a) * p} for n, a, b in (('cli-kit', 1.9e6, 3.42e6), ('tidy-site', 1.4e6, 1.72e6), ('taxi-game', 6.8e5, 9.1e5), ('personal-site', 3.9e5, 4.4e5), ('notes', 9.1e4, 1.2e5))]
+
+
+def _where_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Which project used the most Claude Code tokens today.\n\n  cli-kit where\n\nIt reads the sessions that Claude Code saves on this computer. Nothing is sent anywhere.\nInput, output, and what was written to the cache count. What was read back from the cache does not.')
+        return 0
+    if args:
+        print('cli-kit where takes nothing after it.', file=sys.stderr)
+        return 1
+    if not sys.stdout.isatty():
+        got = where_read()
+        print('\n'.join('{}: {} tokens'.format(v['name'], _wh_many(v['tokens'])) for v in got) if got else 'Nothing yet today.')
+        return 0
+    st, tall = dict(got=None, bad=None), _tc_size()[1] > 27
+
+    def read():
+        try:
+            st['got'] = where_read()
+        except Exception as e:
+            st['bad'], st['got'] = e, []
+
+    def draw(t, p, end, ok, bg, color):
+        if st['got']:
+            return where_lines(t, st['got'], bg, color, tall)
+        s = _Sheet(47, 27 if tall else 22)
+        s.say(0, 0, "Counting today's tokens" if st['got'] is None else 'Could not read the sessions.' if st['bad'] else 'Nothing yet today.', _GL_WHITE)
+        if st['got'] is None:
+            _gl_paint(s, 1, 1, _wh_mouth(t, .7, 2.4, _GL_RED), t, 91)
+        return s.lines(bg, color)
+    threading.Thread(target=read, daemon=True).start()
+    code = _sheet_run('where', [], 27 if tall else 22, 47, 0, 8, draw)
+    if st['bad']:
+        print('Could not read the sessions: {}'.format(st['bad']), file=sys.stderr)
+        return 1
+    return code
+
+
 # git: commit, push, pull, merge, stash, and revert, in the glitch style. Each one runs the real git command
 
 _GT_WOOD = (214, 150, 84)
@@ -15159,6 +15370,8 @@ def main():
         return _galaxy_main(args[1:])
     if args[:1] == ['git']:
         return _git_main(args[1:])
+    if args[:1] == ['where']:
+        return _where_main(args[1:])
     if args[:1] == ['limits']:
         return _limits_main(args[1:])
     if args[:1] == ['press']:

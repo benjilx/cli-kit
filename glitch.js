@@ -59,12 +59,22 @@
   };
   const TEXT = { eyes: ['Reading it all', 'Read it'], teeth: ['Debugging', 'Fixed'], fingers: ['Waiting on CI', 'CI passed'], fly: ['Finding the bug', 'Got it'], wires: ['Connecting', 'Connected'], call: ['Calling the API', 'It picked up'] };
   const GLITCHES = Object.keys(DRAW), NAMES = { wires: 'live wires', call: 'missed call' }, AT = 32, FULL = 5.3;
+  // the shaky pen: 12 dots tall, from fn(x, y). Lines are redrawn 9 times a second, a hair off, and a torn picture slides sideways in strips
+  function paint(s, row, oy, fn, { t, i = 0, torn = false, wide = WIDE, iris = {}, shaky = 1 }) { const T = Math.floor(t * 12), B = Math.floor(t * 9);
+    for (let y = 0; y < 12; y++) { const off = torn ? near((rnd(T, Math.floor(y / 3) + i * 8) - .5) * 13) : 0, shake = (rnd(B, y + i * 20) - .5) * .9 * shaky;
+      for (let x = 0; x < wide; x++) { const X = x - 29.5 - off + shake, Y = y - 5.5; let k = fn(X, Y); if (!k && torn) k = fn(X + 3, Y) ? [...RED, -1] : fn(X - 3, Y) ? [...CYAN, -1] : null; if (k && !iris[(row + ((oy * 2 + y) >> 2)) * 47 + (x >> 1)]) s.dot(x, (row * 2 + oy) * 2 + y, k, k[3] || 0); } }
+  }
+  // a hand from the front, middle at 0. up is five amounts, thumb first: 0 is folded, 1 is up
+  function hand(x, y, up) {
+    if (y > 6) return null; for (let i = 0; i < 4; i++) { const h = up[i + 1], top = .4 - h * [5, 6.3, 6.1, 4.6][i]; if (Math.abs(x + 6.3 - i * 4.2) < 1.5 && y > top && y < 1.6) return h > .5 && y < top + 1.6 ? [...RED, 3] : WHITE; }
+    const h = up[0]; if (seg(x, y, 7.6, 3.8, 8.6 + 3.6 * h, 3.6 - 4 * h) < 1.4) return h > .5 && y < .9 - h ? [...RED, 3] : WHITE; if (Math.abs(x) > 7.9 || y < 1.6) return null;
+    for (let i = 0; i < 4; i++) if (up[i + 1] < .5 && Math.abs(x + 6.3 - i * 4.2) < 1.5 && Math.abs(y - 3.6) < .5) return null; return WHITE;
+  }
   function put(s, row, oy, kind, t, { text = TEXT[kind][0], said = TEXT[kind][1], end = null } = {}) {
-    const u = end !== null && t >= end ? t - end : -1, i = GLITCHES.indexOf(kind), fn = DRAW[kind](t, u), T = Math.floor(t * 12), B = Math.floor(t * 9), torn = u >= 0 ? u < .16 : mod(T + i * 5, 17) < 2, wide = kind === 'fly' ? 94 : WIDE, iris = {};
+    const u = end !== null && t >= end ? t - end : -1, i = GLITCHES.indexOf(kind), fn = DRAW[kind](t, u), T = Math.floor(t * 12), torn = u >= 0 ? u < .16 : mod(T + i * 5, 17) < 2, wide = kind === 'fly' ? 94 : WIDE, iris = {};
     // the irises are solid pixels, so they sit on whole characters
     if (fn.iris !== undefined && fn.iris !== null) for (const mid of [7, 22]) ['.rrrr.', 'rrkkrr', 'rrkkrr', '.rrrr.'].forEach((l, j) => [...l].forEach((ch, k) => { const x = mid + (mid < 15 ? Math.min(1, fn.iris) : Math.max(-1, fn.iris)) + k - 2, y = row * 2 + 2 + j; if (!fn(x * 2 + 1 - 30, j * 2 - 3)) return; iris[(y >> 1) * 47 + x] = 1; if (ch === 'r') s.px(x, y, RED); }));
-    for (let y = 0; y < 12; y++) { const off = torn ? near((rnd(T, Math.floor(y / 3) + i * 8) - .5) * 13) : 0, shake = (rnd(B, y + i * 20) - .5) * .9; // lines are redrawn 9 times a second, a hair off
-      for (let x = 0; x < wide; x++) { const X = x - 29.5 - off + shake, Y = y - 5.5; let k = fn(X, Y); if (!k && torn) k = fn(X + 3, Y) ? [...RED, -1] : fn(X - 3, Y) ? [...CYAN, -1] : null; if (k && !iris[(row + ((oy * 2 + y) >> 2)) * 47 + (x >> 1)]) s.dot(x, (row * 2 + oy) * 2 + y, k, k[3] || 0); } }
+    paint(s, row, oy, fn, { t, i, torn, wide, iris });
     if (u >= DONE) { s.say(AT, row + 1, '✔', GREEN); s.say(AT + 2, row + 1, said, WHITE); } else s.say(AT, row + 1, text, WHITE);
   }
   function glitchLines(kind, t, o = {}) { const s = sheet(47, 3); put(s, 0, 0, kind, t, o); return s.lines(o); }
@@ -77,6 +87,8 @@
     if (!DRAW[kind]) { console.error(`No glitch spinner called "${kind}". Try one of these: ${GLITCHES.join(', ')}`); return 1; }
     return sheetRun('glitch', cmd, { rows: 3, cols: 47, hold: 1.8, keep: false, seconds: 8, draw: (t, o) => glitchLines(kind, t, { ...o, end: cmd.length ? (o.ok ? o.end : null) : FULL }) });
   }
-  module.exports = { GLITCHES, glitchLines, glitchAll, main };
+  // the same hand as a fist, seen from the front
+  function fist(x, y) { if (Math.abs(x) > 8.6 || y < -5.2 || y > 5.2) return null; if (y < .6) { const i = Math.floor((x + 8.6) / 4.3), c = i * 4.3 - 6.45; return Math.abs(x - c) < 1.6 && (y > -4 || Math.abs(x - c) < 1) ? WHITE : null; } if (y < 1.6) return x > 5 ? WHITE : null; return y < 4.2 || Math.abs(x) < 7 ? WHITE : null; }
+  module.exports = { GLITCHES, glitchLines, glitchAll, main, glitchPen: { paint, hand, fist, seg, rnd, near, clamp, ease, mod, hyp, sin, WHITE, RED, CYAN, GOLD, GREEN, GRAY } };
   if (require.main === module) main().then(code => process.exit(code || 0));
 })();

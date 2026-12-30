@@ -244,6 +244,12 @@ export function galaxyStart(): Galaxy;
 export function galaxyStep(s: Galaxy, seconds: number, speed: number): Galaxy;
 /** The flight: 21 lines, 43 wide. got and size are bytes, and end is how long ago it finished, or null. */
 export function galaxyLines(s: Galaxy, options?: { name?: string; got?: number; size?: number | null; speed?: number; lost?: boolean; end?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
+/** What an agent can be doing: thinking, searching, writing, running, asking, or done. */
+export const WORKING: string[];
+/** One glitch agent, t seconds in: three lines, 47 wide. end is when it was done. */
+export function workingLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other, each with its name on top. */
+export function workingAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six glitch spinners. */
 export const GLITCHES: string[];
 /** One glitch spinner, t seconds in: three lines, 47 wide. end is when the job was done. */

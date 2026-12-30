@@ -47,6 +47,7 @@
 // cli-kit upload rocket scp app.js me@example.com:   six upload states: rocket, tube, truck, bottle, airship, cannon. Your file leaves when it is done
 // cli-kit elevator npm install          an elevator that opens on the wrong floor until the command is done
 // cli-kit galaxy URL                    a download that flies you to a galaxy, as fast as your connection
+// cli-kit working searching npm test    one of six glitch agents: thinking, searching, writing, running, asking, done
 // cli-kit glitch eyes npm test          one of six glitch spinners, until the command is done
 // cli-kit action slots npm test         six action spinners: plane, coin, hypnosis, slots, siren, chair. The reels line up when the command is done
 // cli-kit chrome                        six controls made of liquid metal: a switch, a slider, a button, tabs, a stepper, and a passcode. Click them, and drag the slider
@@ -100,6 +101,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'chrome') return void require('./chrome.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'action') return void require('./action.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'glitch') return void require('./glitch.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'working') return void require('./working.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'galaxy') return void require('./galaxy.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'elevator') return void require('./elevator.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

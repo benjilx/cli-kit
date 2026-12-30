@@ -270,6 +270,12 @@ export function limitsLines(kind: string, t: number, value: number, options?: { 
 export function limitsAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The numbers in what Claude Code hands a status line. */
 export function limitsRead(data: any, now?: number): { context?: number; tokens?: number; cost?: number; rate?: number; left?: number };
+/** The coding agents running on this computer, the longest first, or null if it cannot tell. */
+export function runningRead(): Promise<{ id: string; name: string; seconds: number }[] | null>;
+/** Moves the faces up and down as agents come and go. dt is the seconds since the last step, and state starts as {}. */
+export function runningStep<T extends object>(state: T, agents: { id: string | number; name: string; seconds: number }[], dt: number): T;
+/** A face for each agent, and how long it has been going: 26 lines, 47 wide. state is what runningStep moves. */
+export function runningLines(t: number, agents: { id: string | number; name: string; seconds: number }[], state: object, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** What Claude Code used in each project since the start of the day, from the sessions it saves on this computer. The most first. */
 export function whereRead(options?: { day?: number; dir?: string }): Promise<{ name: string; tokens: number }[]>;
 /** A mouth for each project, five at most, and the hungriest is the biggest: 27 lines, 47 wide. */

@@ -15186,6 +15186,167 @@ def _where_main(args):
     return code
 
 
+# running: the coding agents running in your terminals right now
+
+_RU_NAMES = {'claude': 'Claude Code', 'codex': 'Codex', 'grok': 'Grok Build', 'opencode': 'OpenCode', 'gemini': 'Gemini CLI', 'agy': 'Antigravity', 'antigravity': 'Antigravity', 'aider': 'Aider', 'amp': 'Amp'}
+_RU_TINT = {'Claude Code': (232, 125, 88), 'Codex': (48, 209, 88), 'Grok Build': (255, 255, 255), 'OpenCode': (255, 69, 58), 'Gemini CLI': (80, 214, 240), 'Antigravity': (86, 146, 255), 'Aider': (150, 222, 84), 'Amp': (255, 204, 64)}
+_RU_AT = (0, -12, 12, -22, 22, -6, 6, -17, 17)
+_RU_GREY = (150, 150, 150)
+
+
+def _ru_list(comm, args=''):
+    """From two lists of what is running: number, parent, how long, and program, and then number and the whole command."""
+    full, every = {}, {}
+    for l in args.split('\n'):
+        m = re.match(r'\s*([0-9]+)\s+(.*)$', l)
+        if m:
+            full[m.group(1)] = m.group(2)
+    for l in comm.split('\n'):
+        m = re.match(r'\s*([0-9]+)\s+([0-9]+)\s+(?:([0-9]+)-)?(?:([0-9]+):)?([0-9]+):([0-9]+)\s+(.*?)\s*$', l)
+        if not m:
+            continue
+        n = m.group(7).split('/')[-1]
+        if re.match(r'(node|bun|deno|python[0-9.]*|Python)$', n):
+            w = next((v for v in full.get(m.group(1), '').split()[1:] if v[0] != '-'), None)
+            n = re.sub(r'\.(js|mjs|cjs|py)$', '', w.split('/')[-1]) if w else n
+        d, h, mi, s = (int(m.group(k) or 0) for k in (3, 4, 5, 6))
+        every[m.group(1)] = {'id': m.group(1), 'up': m.group(2), 'seconds': d * 86400 + h * 3600 + mi * 60 + s, 'kind': n if n in _RU_NAMES else None}
+
+    def own(a):  # a helper that an agent started is not one more agent
+        p, i = every.get(a['up']), 0
+        while p and i < 40:
+            if p['kind'] == a['kind']:
+                return False
+            p, i = every.get(p['up']), i + 1
+        return True
+    got = [a for a in sorted(every.values(), key=lambda a: int(a['id'])) if a['kind'] and own(a)]
+    return sorted(({'id': a['id'], 'name': _RU_NAMES[a['kind']], 'seconds': a['seconds']} for a in got), key=lambda a: -a['seconds'])
+
+
+def running_read():
+    """Who is running on this computer, the longest first: [{'id', 'name', 'seconds'}], or None if it cannot tell."""
+    def ps(what):
+        try:
+            r = subprocess.run(['ps', '-axo', what], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        except OSError:
+            return None
+        return None if r.returncode else r.stdout.decode('utf-8', 'replace')
+    a = ps('pid=,ppid=,etime=,comm=')
+    return None if a is None else _ru_list(a, ps('pid=,args=') or '')
+
+
+def _ru_ago(v):
+    v = math.floor(v)
+    h, m = v // 3600, v // 60
+    return '{}h {:02d}m'.format(h, m % 60) if h else '{}m {:02d}s'.format(m, v % 60) if m else '{}s'.format(v)
+
+
+def running_step(state, agents, dt):
+    """Moves the faces up and down as agents come and go. Each one keeps its own place. state starts as {}."""
+    slots, here = state.setdefault('slots', []), {a['id'] for a in agents}
+    for a in agents:
+        if not any(v and v['id'] == a['id'] for v in slots):
+            i = next((i for i, v in enumerate(slots) if not v), len(slots))
+            slots[i:i + 1] = [{'id': a['id'], 'name': a['name'], 'up': 0}]
+    for i, v in enumerate(slots):
+        if v:
+            v['up'] = _px_one(v['up'] + (dt / .4 if v['id'] in here else -dt / .3))
+            if not v['up'] and v['id'] not in here:
+                slots[i] = None
+    return state
+
+
+def _ru_big(s, fn, t, torn, seed):
+    """The faces, 20 dots tall across the whole width. A torn picture slides sideways in strips."""
+    T, K = math.floor(t * 14), 60 / 94
+    for j in range(20):
+        cut = _tc_near((_el_rnd(j // 4 + seed, T) - .5) * 20) if torn else 0
+
+        def at(q):
+            return None if q < 0 or q >= 94 else fn((q + .5) * K - 30, (j - 9.5) * K)
+        for i in range(94):
+            c = at(i - cut)
+            if c:
+                s.dot(i, j, c, c[3])
+            elif torn:
+                if at(i - cut - 3):
+                    s.dot(i, j, _GL_CYAN, 0)
+                elif at(i - cut + 3):
+                    s.dot(i, j, _GL_RED, 0)
+
+
+def running_lines(t, agents, state, bg=(40, 40, 40), color=True, tall=True):
+    """A face for each agent, in its own color, and how long it has been going: 26 lines, 47 wide. agents is what running_read gives, and state is what running_step moves."""
+    s, n, slots = _Sheet(47, 25 if tall else 16), len(agents), state.get('slots') or []
+
+    def draw(x, y):
+        for i in range(len(_RU_AT) - 1, -1, -1):
+            up = slots[i]['up'] if i < len(slots) and slots[i] else 0
+            if up < .02:
+                continue
+            back = .8 if i > 4 else 1
+            X = (x - _RU_AT[i] - .5 * math.sin(t * 1.3 + i * 2)) / back
+            Y = y - 11 * (1 - _gl_ease(up)) - (.6 if i % 2 else 0) - .3 * math.sin(t * 2 + i)
+            head = math.hypot(X / 3.1, (Y + 2) / 3.3) < 1
+            if not head and not (Y > 1.2 and abs(X) < 5.4 and math.hypot(X / 5.4, (Y - 5.6) / 4.4) < 1):
+                continue
+            if head and abs(Y + 2.2) < .75 and abs(abs(X) - 1.35) < .75 and (t + i * 1.3) % 2.7 > .12:
+                return None
+            c, far = _RU_TINT.get(slots[i]['name'], _GL_WHITE), .84 if i > 4 else .9 if i % 2 else 1
+            return c[0] * far, c[1] * far, c[2] * far, 1 if i > 4 else 4 if i == 0 else 3
+        return _GL_GRAY + (0,) if y > 5.4 else None
+    _ru_big(s, draw, t, math.floor(t * 12) % 31 < 1, 3)
+    s.say(0, 6, '{} {} running'.format(n, 'agent' if n == 1 else 'agents'), _GL_WHITE)
+    room, gap = 8, 2 if tall else 1
+    more = n - room + 1 if n > room else 0
+    for i, a in enumerate(agents[:room - 1 if more else room]):
+        s.say(0, 8 + i * gap, a['name'], _RU_TINT.get(a['name'], _GL_WHITE))
+        s.say(32, 8 + i * gap, _ru_ago(a['seconds']), _RU_GREY)
+    if more:
+        s.say(0, 8 + (room - 1) * gap, 'and {} more'.format(more), _RU_GREY)
+    return [''] + s.lines(bg, color)
+
+
+def running_sample(t):
+    """Made-up agents, for the picture. The clocks are real ones."""
+    out = []
+    for id, (name, was, start, to) in enumerate((('Claude Code', 4331, -9, 9), ('Codex', 1583, -9, 5.2), ('Antigravity', 492, -9, 9), ('Grok Build', 0, .9, 9), ('Claude Code', 0, 2.2, 9), ('OpenCode', 0, 3.6, 9))):
+        if start <= t < to:
+            out.append({'id': id, 'name': name, 'seconds': was + t if start < 0 else t - start})
+    return out
+
+
+def _running_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('The coding agents running in your terminals right now, and how long each has been going.\n\n  cli-kit running\n\nIt knows {}.\nIt looks at the list of programs on this computer. Nothing is sent anywhere. Ctrl-C ends it.'.format(', '.join(dict.fromkeys(_RU_NAMES.values()))))
+        return 0
+    if args:
+        print('cli-kit running takes nothing after it.', file=sys.stderr)
+        return 1
+    st, state, tall = dict(list=running_read(), read=0, next=2, was=0), {}, _tc_size()[1] > 26
+    if st['list'] is None:
+        print('It could not see what is running here. This needs macOS or Linux.', file=sys.stderr)
+        return 1
+    if not sys.stdout.isatty():
+        print('\n'.join('{}: {}'.format(a['name'], _ru_ago(a['seconds'])) for a in st['list']) or '0 agents')
+        return 0
+
+    def look(at):
+        got = running_read()
+        if got is not None:
+            st['list'], st['read'] = got, at
+
+    def draw(t, p, end, ok, bg, color):
+        if t > st['next']:
+            st['next'] = t + 2
+            threading.Thread(target=look, args=(t,), daemon=True).start()
+        agents, read = st['list'], st['read']
+        running_step(state, agents, t - st['was'])
+        st['was'] = t
+        return running_lines(t, [dict(a, seconds=a['seconds'] + max(0, t - read)) for a in agents], state, bg, color, tall)
+    return _sheet_run('running', [], 26 if tall else 17, 47, 0, math.inf, draw)
+
+
 # git: commit, push, pull, merge, stash, and revert, in the glitch style. Each one runs the real git command
 
 _GT_WOOD = (214, 150, 84)
@@ -15684,6 +15845,8 @@ def main():
         return _galaxy_main(args[1:])
     if args[:1] == ['git']:
         return _git_main(args[1:])
+    if args[:1] == ['running']:
+        return _running_main(args[1:])
     if args[:1] == ['where']:
         return _where_main(args[1:])
     if args[:1] == ['limits']:

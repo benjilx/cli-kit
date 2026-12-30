@@ -244,6 +244,12 @@ export function galaxyStart(): Galaxy;
 export function galaxyStep(s: Galaxy, seconds: number, speed: number): Galaxy;
 /** The flight: 21 lines, 43 wide. got and size are bytes, and end is how long ago it finished, or null. */
 export function galaxyLines(s: Galaxy, options?: { name?: string; got?: number; size?: number | null; speed?: number; lost?: boolean; end?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
+/** The six glitch animals: cheetah, bat, shark, python, frog, and spider. */
+export const ANIMALS: string[];
+/** One animal, t seconds in: three lines, 47 wide. end is when the job was done. */
+export function animalLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other. */
+export function animalsAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The six git commands: commit, push, pull, merge, stash, and revert. */
 export const GITS: string[];
 /** One git command, t seconds in: three lines, 47 wide. end is when it was done, and bad is what went wrong, such as 'Conflict'. */

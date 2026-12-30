@@ -13315,6 +13315,417 @@ def _glitch_main(args):
     return _sheet_run('glitch', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: glitch_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, None, None, bg, color), False)
 
 
+# animals: six glitch animals
+
+def _an_mix(a, b, p):
+    return a + (b - a) * p
+
+
+def _an_leg(hx, hy, fx, fy, long, bend=1):
+    """A leg from hip to foot, with a knee. bend is how far the knee goes, and which way."""
+    d = math.hypot(fx - hx, fy - hy) or 1
+    h = min(2.6, math.sqrt(max(0, long * long - d * d)) / 2) * bend
+    return hx, hy, (hx + fx) / 2 - (fy - hy) / d * h, (hy + fy) / 2 + (fx - hx) / d * h, fx, fy
+
+
+def _an_on(x, y, l, r):
+    return _gl_seg(x, y, l[0], l[1], l[2], l[3]) < r or _gl_seg(x, y, l[2], l[3], l[4], l[5]) < r
+
+
+# each one gives the color of a dot, from the middle: x is -30 to 30, y is -6 to 6. u is the time since it was done, or -1
+def _an_cheetah(t, u):
+    # a full gallop: it folds up, and it stretches out
+    sin, cos, pi, hyp, seg, one, near, rnd, mix = math.sin, math.cos, math.pi, math.hypot, _gl_seg, _px_one, _tc_near, _el_rnd, _an_mix
+    run, a = u < .22, t * 2 * pi * 2.5
+    e, stop = cos(a) if run else .1, _gl_ease(one((u - .22) / .3))
+    bx = 5 * sin(t * 1.9) + 1 if u < 0 else mix(5 * sin((t - u) * 1.9) + 1, 0, u / .22) if run else 3 * sin(pi * stop) * (1 - stop)
+    L, by = 6.6 + 2.3 * e, -.9 - 1.1 * sin(a) if run else -.8
+    hip, sh, mid, legs = (bx - L, by + .3), (bx + L, by - .3), (bx, by - .5 + 1.5 * e), []
+    for i, off in ((0, 0), (1, .75)):
+        f = a - off
+        legs.append((_an_leg(sh[0], sh[1] + 1, sh[0] - 1 + 8.6 * cos(f), 5.2 - 4 * max(0, -sin(f)), 9.5, -1) if run else _an_leg(sh[0], sh[1] + 1, sh[0] + (-2.6 if i else .8), 5.2, 6.4, -1), i))
+        legs.append((_an_leg(hip[0], hip[1] + 1, hip[0] + 1 - 8.6 * cos(f + .5), 5.2 - 4 * max(0, sin(f + .5)), 9.5, 1) if run else _an_leg(hip[0], hip[1] + 1, hip[0] + (2.4 if i else -1), 5.2, 7, 1), i))
+    hx, hy = sh[0] + 4.6, sh[1] - 2.3 + (.5 * sin(a + 1) if run else 0)
+    tail = [(hip[0] - 1 - i * (4 if run else 2.6), hip[1] - .6 - i * .3 + (sin(a - i * .9) * 1.3 if run else -i * 1.1 * stop)) for i in range(4)]
+    far, still, tape = t * 74, u >= .9, u >= .1
+
+    def cheetah(x, y):
+        if hyp(x - hx - .9, y - hy + .4) < .55:
+            return None
+        if hyp((x - hx) / 1.15, y - hy) < 1.9 or hyp(x - hx - 2.2, y - hy - .6) < 1.15 or hyp(x - hx + 1.1, y - hy + 1.9) < .85:
+            return _GL_WHITE + (5,)
+        if tape and seg(x, y, sh[0] + 1.6, sh[1] - 2.2, sh[0] + 1.6, sh[1] + 2.4) < .95:
+            return _GL_RED + (5,)
+        if tape and u < .62:
+            k, long, drop = sh[0] - x, min(1, (u - .1) * 6) * 24, one((u - .34) / .28) ** 2
+            if 0 < k < long and abs(y - sh[1] + 3.2 + sin(k * .42 - t * 30) * 1.1 - drop * 11) < .7:
+                return _GL_RED + (7,)
+        d = min(seg(x, y, hip[0], hip[1], mid[0], mid[1]) - .1, seg(x, y, mid[0], mid[1], sh[0], sh[1]))
+        if d < 1.9 or seg(x, y, sh[0], sh[1], hx, hy) < 1.2:
+            sx, sy = near(x - bx), near(y - by)
+            return None if d < 1.3 and (sx + sy * 2) % 5 == 0 and sy % 2 == 0 else _GL_WHITE + (4,)
+        for l, i in legs:
+            if _an_on(x, y, l, .8 if i else .95):
+                return _GL_GRAY + (2,) if i else _GL_WHITE + (3,)
+        for i in range(3):
+            if seg(x, y, tail[i][0], tail[i][1], tail[i + 1][0], tail[i + 1][1]) < .85:
+                return _GL_RED + (3,) if i == 2 else _GL_WHITE + (3,)
+        if u < .5:
+            for i in range(5 if run else 0):
+                v = far * (.9 + i * .13)
+                k = math.floor((x + v) / 34)
+                if abs(y - (-5.2, -3.2, -.8, 1.8, 3.6)[i]) < .5 and (x + v) % 34 < 5 + 9 * rnd(k, i) and rnd(k, i + 40) < .6:
+                    return _GL_GRAY + (0,)
+            push = hip[0] + 1 - 6 if run else sh[0] + 3
+            for i in range(6):
+                l = (t * 3 + i / 6) % 1
+                if hyp(x - (push - (1 if run else -.6) * l * 13), y - (5 - 5 * l * rnd(math.floor(t * 3 + i / 6), i))) < .7:
+                    return _GL_GOLD + (1,)
+        return _GL_GRAY + (0,) if y > 5 and (still or (x + far) % 11 < 8) else None
+    return cheetah
+
+
+def _an_bat(t, u):
+    # it flaps about, and comes right at you
+    sin, cos, pi, hyp, seg, one, mix = math.sin, math.cos, math.pi, math.hypot, _gl_seg, _px_one, _an_mix
+    if u >= .14:
+        # it hangs up
+        v = u - .14
+        sway, wrap = .3 * sin(v * 13) * max(0, 1 - v / .7), _gl_ease(one(v / .3))
+
+        def asleep(x, y):
+            if y < -5 and abs(x) < 17:
+                return _GL_GRAY + (1,)
+            X = x - sway * (y + 5) * 1.5
+            if hyp(abs(X) - 1.6, y + 4.5) < .8:
+                return _GL_GRAY + (2,)
+            if y > 2:
+                if hyp(abs(X) - 1.5, y - 3.5) < .55:
+                    return None
+                return _GL_WHITE + (5,) if hyp(X / 1.75, y - 3.2) < 1.8 or seg(X, y, -2, 4, -2.8, 5.8) < .85 or seg(X, y, 2, 4, 2.8, 5.8) < .85 else None
+            w = mix(13, 6, wrap) * (1 - .3 * ((y + 1.5) / 2.7) ** 2 if y < -1.5 else 1 - .45 * ((y + 1.5) / 3.5) ** 2)
+            return _GL_GRAY + (4,) if abs(X) < w and y > -4.2 and not (abs(X) < .6 and y > -3) else None
+        return asleep
+    q = (t + .5) % 2.15
+    close = sin(pi * (q - 1.2) / .65) ** 1.4 if 1.2 < q < 1.85 else 0
+    S, bx, by = .92 + 1.25 * close, (12 * sin(t * 2.35) + 3 * sin(t * 5.9)) * (1 - close), 1.6 * sin(t * 4.3 + 1) * (1 - close) + .7 * close
+    w = t * 2 * pi * 3.4
+    up, tip, tilt, jaw = sin(w), sin(w - .9), .16 * cos(t * 2.35) * (1 - close), close > .35
+    ca, sa, reach = cos(tilt), sin(tilt), 15.5 - 2.2 * max(0, -up)
+
+    def bat(x, y):
+        X, V = (x - bx) / S, (y - by) / S
+        a, b = X * ca + V * sa, V * ca - X * sa
+        m = abs(a)
+        if hyp(m - (1.3 if jaw else 1.1), b + .55) < (.62 if jaw else .5):
+            return _GL_RED + (6,) if jaw else None
+        if jaw and hyp(a / 1.4, b - 1.15) < .85:
+            return _GL_WHITE + (6,) if abs(m - .75) < .32 and b < 1.4 else None
+        if (m < 2.7 and -4.4 < b < -1 and abs(m - 1.7) < (b + 4.4) * .42) or hyp(a / 1.12, b * .95) < 2.6:
+            return _GL_WHITE + (5,)
+        if m < 1.8 or m > reach:
+            return None
+        f = (m - 1.8) / (reach - 1.8)
+        top = -(up * 5 * (f / .45) if f < .45 else mix(up * 5, tip * 4.2 - 1, (f - .45) / .55)) - .6
+        if not top < b < top + 5.2 * (1 - f) ** .8 + .7 + .9 * abs(sin(f * pi * 3)):
+            return None
+        return _GL_WHITE + (4,) if b < top + 1.1 or abs(f * 3 % 1 - .02) < .07 else _GL_GRAY + (3,)
+    return bat
+
+
+def _an_shark(t, u):
+    # the fin first, then all of it
+    sin, cos, pi, hyp, one, rnd, mix, near, floor = math.sin, math.cos, math.pi, math.hypot, _px_one, _el_rnd, _an_mix, _tc_near, math.floor
+    n, q = floor(t / 2.05), t % 2.05
+    way, calm = -1 if n % 2 else 1, 1 if u < 0 else 1 - _gl_ease(one(u / .85))
+    tw = t if u < 0 else t - u + (u - u * u / 1.7 if u < .85 else .425)
+
+    def sea(x):
+        return 3.7 + (.35 + .5 * calm) * sin(x * .33 + tw * 6) + .35 * calm * sin(x * .8 - tw * 9)
+
+    def body(x, y, cx, cy, turn, wide, beat):
+        ca, sa = cos(turn), sin(turn)
+        a, b = (x - cx) * ca + (y - cy) * sa, (y - cy) * ca - (x - cx) * sa
+        v = b - (sin(beat) * .012 * a * a if a < 0 else 0)
+        if hyp(a - 7.2, v + 1.2) < .55 or (abs(v) < 1.2 and abs(a - 3) < .5):
+            return None
+        if wide > .1 and a > 4.5 and v > .2:
+            g = .2 + (a - 4.5) * .5 * wide
+            return _GL_WHITE + (6,) if (g < v < g + 1.5 and a < 10.4) or (v <= g and v < .9 and a < 10.5 and floor(a) % 2 == 0) else None
+        if abs(a) < 13 and abs(v) < 3.1 * math.sqrt(max(0, 1 - (a / (12.5 if a > 0 else 13.5)) ** 2)) * (.72 if a < -6 else 1):
+            return _GL_WHITE + (6 if v > .9 and a > -7 else 5,)
+        if -3.4 < a < 2 and -2.4 - (2 - a) * .72 < v < -2 and a > -3.4 + (v + 6) * -.25:
+            return _GL_WHITE + (5,)
+        if .5 < a < 4 and 1.8 < v < 2 + (4 - a) * .9:
+            return _GL_GRAY + (5,)
+        return _GL_WHITE + (5,) if -16 < a < -11 and abs(abs(v) - (-11 - a) * .95) < 1.15 else None
+    if u >= .12:
+        v = u - .12
+        k = _gl_ease(one(v / .25))
+        cx, cy, thrash = mix(-6, -3.4, k), mix(-1.5, 1.1, k) + 1.1 * sin(v * 14) * max(0, 1 - v / .7) ** 2, .22 * sin(v * 30) * max(0, 1 - v / .6)
+        fx, fy = cx + 14.5, cy - 1.2 + thrash * 14
+        wet = [(cx + 9 + (rnd(i, 3) - .4) * 60 * v, 2 - 30 * v * (.5 + rnd(i, 4) * .5) + 62 * v * v) for i in range(8 if v < .45 else 0)]
+
+        def caught(x, y):
+            s = sea(x)
+            if y < s:
+                c = body(x, y, cx, cy, -.1 + thrash, 0, 0)
+                if c:
+                    return c
+                if hyp((x - fx) / 3.2, (y - fy) / 1.5) < 1 or (fx + 2 < x < fx + 5.4 and abs(y - fy) < (x - fx - 1.8) * .62):
+                    return _GL_RED + (4,)
+                return _GL_CYAN + (3,) if any(hyp(x - px, y - py) < .75 for px, py in wet) else None
+            return _GL_CYAN + (1,) if abs(y - s) < .75 or (y > 5 and (near(x) + 2) % 7 < 3) else None
+        return caught
+    dive, leap = one((q - .72) / 1.2), .72 < q < 1.92
+    cx, cy, turn = mix(-13, 20, dive), 10 - 10.2 * 4 * dive * (1 - dive), -math.atan2(46 * (1 - 2 * dive), 35) * .62 if leap else 0
+    wide = sin(pi * one((dive - .18) / .52)) if leap else 0
+    fin, hide, fp = mix(-27, 0, one(q / .74)) + 1.6 * sin(q * 13), 6 * one((q - .6) / .2) + 5 * one((.14 - q) / .14), one((q - .6) / 1.15)
+    fx, fy, ft = mix(0, 35, fp), 9 - 11.8 * 4 * fp * (1 - fp), -math.atan2(47 * (1 - 2 * fp), 33) * .7
+    fc, fs, wet = cos(ft), sin(ft), []
+    for at, px in ((.76, -13), (1.62, 14)):
+        l = q - at
+        if 0 < l < .5:
+            wet += [(px + (rnd(i + n * 9, int(at * 50)) - .5) * 46 * l, 3 - (16 + 14 * rnd(i, 5)) * l + 48 * l * l) for i in range(9)]
+
+    def shark(x0, y):
+        x, s = x0 * way, sea(x0)
+        if y < s:
+            if q > .6 and fp < 1:
+                a, b = (x - fx) * fc + (y - fy) * fs, (y - fy) * fc - (x - fx) * fs
+                if hyp(a / 2.7, b / 1.35) < 1 or (-4.6 < a < -1.8 and abs(b) < (-1.6 - a) * .65):
+                    return _GL_RED + (8,)
+            if leap:
+                c = body(x, y, cx, cy, turn, wide, t * 26)
+                if c:
+                    return c
+            elif y > -3.6 + hide and -5 + (s - y) * .32 < x - fin < 5 - (s - y) * .98:
+                return _GL_WHITE + (4,)
+            return _GL_CYAN + (3,) if any(hyp(x - qx, y - qy) < .75 for qx, qy in wet) else None
+        if abs(y - s) < .75:
+            return _GL_WHITE + (1,) if not leap and abs(x - fin) < 7 and x < fin + 3 else _GL_CYAN + (1,)
+        return _GL_CYAN + (0,) if y > s + 1 and (near(x0 + tw * 16) + near(y) * 5) % 13 < 3 else None
+    return shark
+
+
+def _an_python(t, u):
+    # it goes where its head went, over itself
+    sin, pi, hyp, seg, floor = math.sin, math.pi, math.hypot, _gl_seg, math.floor
+    if u >= .12:
+        v = u - .12
+        sit, hy, out = min(1 + .35 * sin(v * 15) * max(0, 1 - v / .6), 1.12), -3.2 + 1.5 * sin(v * 12) * max(0, 1 - v / .7), v < .72 and v % .3 < .15
+
+        def coiled(x, y):
+            hx = 7.5
+            if hyp(x - hx - 1.2, y - hy + .4) < .55:
+                return None
+            if hyp((x - hx - .6) / 1.7, y - hy) < 1.75:
+                return _GL_WHITE + (7,)
+            if out and seg(x, y, hx + 3, hy + .3, hx + 7, hy + .3) < .6:
+                return _GL_RED + (6,)
+            if y < -1 and seg(x, y, hx - 1, hy, 5, -.6) < 1.4:
+                return _GL_WHITE + (6,)
+            for i in range(2):
+                if hyp((x + 1) / (19, 13)[i], (y - (4 - i * 3.5 * sit)) / 1.75) < 1:
+                    return _GL_GOLD + (5,) if (floor((x + 30) / 2) + i * 3) % 6 < 2 else _GL_WHITE + (4,)
+            return _GL_WHITE + (3,) if -26 < x < -17 and abs(y - 4.9 + (x + 17) * -.06) < .75 else None
+        return coiled
+    go, N, long = t * .47 + .028 * sin(t * 6.5), 64, .46
+
+    def at(s):
+        a = 2 * pi * s
+        return 25 * sin(a), 3.05 * sin(2 * a) + .95 * sin(a * 11)
+
+    def fat(i):
+        return (1.35 + .1 * i if i < 5 else 1.75) * (1 - .72 * (i / N - .62) / .38 if i > N * .62 else 1)
+    P = [at(go - i / N * long) for i in range(N + 1)]
+    (hx, hy), b = P[0], P[2]
+    d = hyp(hx - b[0], hy - b[1]) or 1
+    ux, uy, out = (hx - b[0]) / d, (hy - b[1]) / d, t % .42 < .24
+    # each piece: its number, its two ends, how fat it is, and the box it can be seen in
+    S = []
+    for i in range(1, N):
+        (a0, b0), (a1, b1), r = P[i], P[i + 1], fat(i)
+        S.append((i, a0, b0, a1, b1, r, min(a0, a1) - r - .76, max(a0, a1) + r + .76, min(b0, b1) - r - .76, max(b0, b1) + r + .76))
+
+    def python(x, y):
+        a, c = (x - hx) * ux + (y - hy) * uy, (y - hy) * ux - (x - hx) * uy
+        if hyp(a - .8, abs(c) - 1) < .55:
+            return None
+        if hyp((a - .2) / 2.9, c / 2.05) < 1:
+            return _GL_WHITE + (7,)
+        if out and ((2.5 < a < 5 and abs(c) < .6) or (5 <= a < 7 and abs(abs(c) - (a - 5) * .7) < .55)):
+            return _GL_RED + (6,)
+        halo = hyp((a - .2) / 3.9, c / 3) < 1
+        for i, a0, b0, a1, b1, r, x0, x1, y0, y1 in S:
+            if halo and i > 9:
+                return None
+            if x < x0 or x > x1 or y < y0 or y > y1:
+                continue
+            s = seg(x, y, a0, b0, a1, b1)
+            if s < r:
+                return _GL_GOLD + (5,) if _tc_near(go * N / long - i) % 10 < 3 else _GL_WHITE + (4,)
+            if s < r + .75 and i < N - 6 and not any(seg(x, y, *S[j][1:5]) < S[j][5] for j in range(i, min(N, i + 5) - 1)):
+                return None
+        return None
+    return python
+
+
+def _an_frog(t, u):
+    # it jumps, and it misses, and it jumps again
+    sin, cos, pi, hyp, seg, one, ease, mix = math.sin, math.cos, math.pi, math.hypot, _gl_seg, _px_one, _gl_ease, _an_mix
+    n, q = math.floor(t / 1.3), t % 1.3
+    s, tq, air, squash, tongue, reach, gulp, bug, tilt = 1 if n % 2 else -1, (q - .08) / .3, 0, 0, 0, 19, 0, None, 0
+    if u >= .1:
+        fx, fy, way, v, reach = -4, 2, 1, u - .1, 17
+        tongue = ease(v / .12) if v < .12 else 1 if v < .2 else 1 - ease(one((v - .2) / .14))
+        gulp = .28 * sin(pi * one((v - .34) / .3)) if v > .34 else 0
+        bug = (23, .6, 1) if v < .12 else (fx + (6 + reach * tongue) * 1.2, .8, 0) if v < .34 else None
+    else:
+        j = one((q - .56) / .5)
+        way, fx, air = -s if q < 1.16 else s, s * mix(18, -18, j), sin(pi * j) if 0 < j < 1 else 0
+        fy = 2 - 4.6 * air
+        squash = sin(pi * .5 * (q - .42) / .14) if .42 < q < .56 else 1 - one((q - 1.06) / .16) if q > 1.06 else 0
+        tongue, m = sin(pi * tq) if 0 < tq < 1 else 0, ease(one((q - .5) / .5))
+        dodge = sin(pi * one(tq / 1.6)) if 0 < tq < 1.6 else 0
+        bug = (s * mix(-15, 15, m) + 2.4 * sin(t * 17) + s * -5 * dodge, -2.2 + 1.7 * sin(t * 13) - 1.6 * dodge, 1)
+        tilt = -.42 * cos(pi * j) if air else 0
+    flap, ca, sa, sq = math.floor(t * 24) % 2, cos(tilt), sin(tilt), 1 - .3 * squash
+    e, l = 6 + reach * tongue, q - 1.06
+    dust = [(fx + g * (8 + l * 40 + i * 3), 4.8 - l * 9 * (i + 1) + l * l * 30) for g in (-1, 1) for i in range(2)] if u < .1 and 0 < l < .24 else []
+
+    def frog(x, y):
+        X, V = (x - fx) * way / 1.2, ((y - fy - 3.4) / sq) / 1.2 + 3.4
+        a, b = X * ca + V * sa, V * ca - X * sa
+        if tongue > .04:
+            if (5 < a < e and abs(b + .7 - .5 * sin((a - 5) * .5) * (1 - tongue)) < .75) or hyp(a - e, b + .7) < 1.4:
+                return _GL_RED + (7,)
+            if 3.6 < a < 7.8 and abs(b + .7) < 1.2:
+                return None
+        if hyp(a - 2.9, b + 3.5) < 1.9:
+            return None if hyp(a - 3.1, b + 3.6) < .8 else _GL_GREEN + (6,)
+        if tongue < .04 and a > 2.4 and abs(b + .1 + (a - 2.4) * .1) < .5:
+            return None
+        if not air:
+            th = hyp((a + 4.2) / 1.25, b - 1.4)
+            if th < 2.05:
+                return _GL_GREEN + (4,)
+            if th < 2.9 and a > -5.5 and b < 2.6:
+                return None
+        if seg(a, b, -3.6, .7, 3.6, -.8) < 2.55 + 2.4 * gulp:
+            return _GL_GREEN + (5,)
+        if air:
+            if min(seg(a, b, -5, 1.6, -9.5, 2.6), seg(a, b, -9.5, 2.6, -13.5, 1.6), seg(a, b, -13.5, 1.6, -16, 3.2)) < .95 or min(seg(a, b, 3, 1, 5.5, 3), seg(a, b, 5.5, 3, 8, 2.6)) < .8:
+                return _GL_GREEN + (4,)
+        elif hyp((a + 4.6) / 1.35, b - 1.2) < 2.2 or seg(a, b, -7, 3.3, -1.6, 3.3) < .75 or min(seg(a, b, 3, .8, 3.6, 3.2), seg(a, b, 3.6, 3.3, 6.2, 3.3)) < .8:
+            return _GL_GREEN + (4,)
+        for px, py in dust:
+            if hyp(x - px, y - py) < .7:
+                return _GL_GOLD + (2,)
+        if bug:
+            p, r = x - bug[0], y - bug[1]
+            if hyp(p, r) < 1.15:
+                return _GL_RED + (1,)
+            for g in (-1, 1) if bug[2] else ():
+                if seg(p, r, 0, -.8, g * (2 if flap else 3.4), -3.2 if flap else -1.6) < .7:
+                    return _GL_GRAY + (0,)
+        return _GL_GRAY + (0,) if y > 5 and not (abs(x - fx) < 9 and not air) else None
+    return frog
+
+
+def _an_spider(t, u):
+    # it darts from one place to the next, and leaves a web
+    sin, cos, pi, hyp, seg, one, ease, near, floor, mix = math.sin, math.cos, math.pi, math.hypot, _gl_seg, _px_one, _gl_ease, _tc_near, math.floor, _an_mix
+
+    def at(v):
+        k, spot = floor(v / .5), (-17, 9, -4, 18, -11, 4, 16, -8)
+        return mix(spot[k % 8], spot[(k + 1) % 8], ease(one(v % .5 / .5 / .62)))
+    ex = at(t) if u < 0 else mix(at(t - u), 0, ease(one(u / .3)))
+    move, rest = t % .5 / .5 < .62 if u < 0 else u < .3, 0 if u < 0 else ease(one((u - .3) / .3))
+    by = (-.2 + .7 * sin(ex * 1.6) if move else .4) * (1 - rest) + (.9 * sin((u - .3) * 28) * (1 - (u - .3) / .45) if .3 < u < .75 else 0) - .2 * rest
+    made, legs = one(t % 7 / 5.6) if u < 0 else 1, []
+    for d in (-1, 1):
+        for i in range(4):
+            f = (ex / 8 + i * .5 + (.25 if d > 0 else 0)) % 1
+            sw, up = 1 - f * 4 if f < .5 else (f - .5) * 4 - 1, 0 if f < .5 or not move else sin((f - .5) * 2 * pi) * 2.2
+            wave = 2.6 + 1.6 * sin(t * 32) if not move and u < 0 and i == 0 else 0
+            kx, ky = ex + d * (4.4, 6.8, 9.4, 11.6)[i], max(-5.3, by + (-3.6, -4.6, -4.4, -3)[i] - up * .4)
+            legs += [(ex + d * 1.6, by + .2, kx, ky), (kx, ky, ex + d * (5.5, 9.5, 13.5, 17)[i] + sw * 1.9 * (1 - rest), mix(5.2 - up - wave * 2.2, (5.3, 4.2, 5.2, 1.6)[i], rest))]
+
+    def net(x, y):
+        X = x / 5
+        r, a = hyp(X, y), math.atan2(y, X) / pi * 6
+        if r > 6.4:
+            return False
+        k, i = (a + .5) % 1 - .5, near(a) % 12
+        if i < made * 12 and abs(k) * r * .52 < .34 / (1 + .6 * abs(cos(near(a) * pi / 6))):
+            return True
+        sag, side = r + .55 * (1 - 4 * k * k) * .9, floor(a) % 12
+        return any(side < made * 40 - 6 - g * 9 and abs(sag - (2.5, 4.3, 6)[g]) < .3 for g in range(3))
+
+    def spider(x, y):
+        a, b = x - ex, y - by
+        if abs(a) < .35 + .5 * abs(b + 1.2) and abs(b + 1.2) < 1.7:
+            return _GL_RED + (8,)
+        if hyp(abs(a) - .9, b - 2.2) < .5:
+            return None
+        if hyp(a / 1.6, b + 1.2) < 3 or hyp(a / 1.15, b - 1.9) < 1.8:
+            return _GL_WHITE + (6,)
+        d = min(seg(x, y, *g) for g in legs)
+        if d < .72:
+            return _GL_WHITE + (5,)
+        return _GL_GRAY + (0,) if d >= 1.7 and hyp(a / 1.25, b) >= 4.4 and net(x, y) else None
+    return spider
+
+
+_AN_KINDS = {'cheetah': (_an_cheetah, 'Running tests', 'All passed'), 'bat': (_an_bat, 'Overnight build', 'Built'), 'shark': (_an_shark, 'Searching logs', 'Found it'), 'python': (_an_python, 'Updating Python', 'Updated'), 'frog': (_an_frog, 'Catching errors', 'Caught'), 'spider': (_an_spider, 'Crawling a site', 'Crawled')}
+ANIMALS, _AN_STILL, _AN_FULL = list(_AN_KINDS), .95, 6
+
+
+def _an_put(s, row, oy, kind, t, end=None, text=None, said=None):
+    draw, busy, done = _AN_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, ANIMALS.index(kind)
+    # the picture tears now and then, and once more when it is done. After that it does not move at all
+    at = end + _AN_STILL if u > _AN_STILL else t
+    _gl_paint(s, row, oy, draw(at, min(u, _AN_STILL)), at, i + 31, u < .14 if u >= 0 else (math.floor(t * 12) + i * 5) % 17 < 2, 60, (), 0 if u >= _AN_STILL else .7)
+    if u >= _GL_DONE:
+        s.say(_GL_AT, row + 1, '✔', _GL_GREEN)
+        s.say(_GL_AT + 2, row + 1, said or done, _GL_WHITE)
+    else:
+        s.say(_GL_AT, row + 1, text or busy, _GL_WHITE)
+
+
+def animal_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """One glitch animal, t seconds in: three lines, 47 wide. kind is one of ANIMALS, and end is when the job was done."""
+    s = _Sheet(47, 3)
+    _an_put(s, 0, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+def animals_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All six, one under the other, each with its name on top."""
+    s = _Sheet(47, 30 if tall else 23)
+    for i, k in enumerate(ANIMALS):
+        if tall:
+            s.say(0, i * 5, k, _GL_WHITE)
+        _an_put(s, i * 5 + 1 if tall else i * 4, 1 if tall else 0, k, t, _AN_FULL)
+    return s.lines(bg, color)
+
+
+def _animals_main(args):
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('Six glitch animals: {}.\n\n  cli-kit animals                      all six\n  cli-kit animals cheetah npm test     runs it, and the cheetah stops when it is done'.format(', '.join(ANIMALS)))
+        return 0
+    if not args:
+        tall = _tc_size()[1] > 30
+        return _sheet_run('animals', [], 30 if tall else 23, 47, 0, 8.4, lambda t, p, end, ok, bg, color: animals_all(t, bg, color, tall))
+    kind, cmd = args[0], args[1:]
+    if kind not in _AN_KINDS:
+        print('No glitch animal called "{}". Try one of these: {}'.format(kind, ', '.join(ANIMALS)), file=sys.stderr)
+        return 1
+    return _sheet_run('animals', cmd, 3, 47, 1.8, 8.4, lambda t, p, end, ok, bg, color: animal_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, None, None, bg, color), False)
+
+
 # working: what your agent is doing, in the glitch style
 
 
@@ -14754,6 +15165,8 @@ def main():
         return _press_main(args[1:])
     if args[:1] == ['working']:
         return _working_main(args[1:])
+    if args[:1] == ['animals']:
+        return _animals_main(args[1:])
     if args[:1] == ['glitch']:
         return _glitch_main(args[1:])
     if args[:1] == ['elevator']:

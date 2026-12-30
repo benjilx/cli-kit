@@ -264,6 +264,10 @@ export function limitsLines(kind: string, t: number, value: number, options?: { 
 export function limitsAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The numbers in what Claude Code hands a status line. */
 export function limitsRead(data: any, now?: number): { context?: number; tokens?: number; cost?: number; rate?: number; left?: number };
+/** What Claude Code used in each project since the start of the day, from the sessions it saves on this computer. The most first. */
+export function whereRead(options?: { day?: number; dir?: string }): Promise<{ name: string; tokens: number }[]>;
+/** A mouth for each project, five at most, and the hungriest is the biggest: 27 lines, 47 wide. */
+export function whereLines(t: number, projects: { name: string; tokens: number }[], options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six glitch controls. */
 export const PRESS: string[];
 /** Six glitch controls. volume is 0 to 1, count is 0 to 5, code is how many letters are typed, and ok is the checkbox. */

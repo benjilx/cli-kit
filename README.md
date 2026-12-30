@@ -4,7 +4,7 @@
 
 250+ UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, six glitch usage gauges, six glitch git commands, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, six glitch usage gauges, six glitch git commands, six glitch animals, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1252,6 +1252,23 @@ cli-kit git commit -m "fix login"
 - **With no command,** `cli-kit git` shows all six and touches nothing.
 
 In code, `gitLines('commit', seconds, { end, bad })` gives the three lines to draw. In Python it is `git_lines`.
+
+## Glitch animals
+
+Six animals that run around while you wait: `cheetah`, `bat`, `shark`, `python`, `frog`, and `spider`. The cheetah breaks the tape, the bat hangs up its wings, the shark gets its fish, the python coils up, the frog finally catches the fly, and the spider sits down in its web.
+
+```bash
+cli-kit animals
+cli-kit animals cheetah npm test
+```
+
+<p align="center"><img src="previews/animals.gif" width="480" alt="Six glitch animals in a terminal, one under the other, each with its name on top. A cheetah gallops, a bat flaps, a shark leaps after a fish, a python slithers over itself, a frog jumps after a fly, and a spider spins a web"></p>
+
+- **It runs your command,** and the animal stops when the command is done. You get the command's own exit code back.
+- **If it fails,** the animal is gone at once and you see what the command printed.
+- **See all six** with `cli-kit animals`.
+
+In code, `animalLines('cheetah', seconds, { end, text, said })` gives the three lines to draw. In Python it is `animal_lines`.
 
 ## Galaxy download
 

@@ -5,6 +5,7 @@
 // npx github:benjilx/cli-kit tqdm       the twelve tqdm bars
 // npx github:benjilx/cli-kit toys       the ten that are two lines tall
 // npx github:benjilx/cli-kit hearts     just one
+// npx github:benjilx/cli-kit add limits  copies one piece into your project, with only the files it needs
 // cli-kit run installing -- npm install   a spinner while a command runs
 // cli-kit bar hearts 40                   one bar at 40%, for shell scripts
 // cli-kit breakout npm test             play breakout while it runs: every test file it names is a brick, and the arrow keys move the paddle
@@ -106,6 +107,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'working') return void require('./working.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'press') return void require('./press.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'limits') return void require('./limits.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'add') return void require('./add.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'galaxy') return void require('./galaxy.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'elevator') return void require('./elevator.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

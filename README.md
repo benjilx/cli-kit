@@ -40,6 +40,19 @@ python3 cli_kit.py
 
 `python3 cli_kit.py spinners` shows the spinners, `python3 cli_kit.py tqdm` shows the tqdm bars, `python3 cli_kit.py zoo` shows the animals, `python3 cli_kit.py toys` shows the two-line ones, and `python3 cli_kit.py hearts` shows just one. Got Node instead? Use `node bars.js`, `node toys.js`, and `node spinners.js`. Got Rust? Use `cargo run --example watch`. Press Ctrl-C to stop.
 
+## Take just one piece
+
+Every piece can be downloaded on its own. This copies one into a folder named `cli-kit`, with only the files it needs:
+
+```bash
+npx github:benjilx/cli-kit add limits
+node cli-kit/limits.js
+```
+
+- **`npx github:benjilx/cli-kit add`** lists every piece. The name of one bar, toy, or spinner works too, such as `hearts` or `thinking`, and it comes in the file with the others like it.
+- **To pick the folder,** put it at the end: `add limits src/ui`. It never writes over a file you changed.
+- **In Python,** `cli_kit.py` is one file with everything in it, so that is the only one to copy.
+
 ## Python
 
 Copy `cli_kit.py` into your project, or install it:
@@ -1201,14 +1214,14 @@ In code, start with `pressStart()`, pass it what the mouse does with `pressDown`
 
 ## Glitch usage
 
-Six gauges for agents: `context`, `tokens`, `cost`, `rate`, `left`, and `agents`. A jar fills with eyes, a mouth eats coins, a receipt gets longer, a hand squeezes a hose shut, a fuse burns down, and there is one more shadow on the wall for each agent.
+Six gauges for agents: `context`, `tokens`, `cost`, `rate`, `left`, and `agents`. A jar fills with eyes, a mouth eats coins, a bill burns for every dollar, a hand squeezes a hose shut, a fuse burns down, and there is one more shadow on the wall for each agent.
 
 ```bash
 cli-kit limits
 cli-kit limits context 62
 ```
 
-<p align="center"><img src="previews/limits.gif" width="480" alt="Six gauges in a terminal, one under the other, each with its name on top. A jar fills with eyes, a mouth eats coins, a receipt comes out of a printer, a hand squeezes a hose until the limit resets, a fuse burns down to a bomb, and more figures join a row"></p>
+<p align="center"><img src="previews/limits.gif" width="480" alt="Six gauges in a terminal, one under the other, each with its name on top. More figures join a row, a mouth eats coins, a fuse burns down to a bomb, a hand squeezes a hose until the limit resets, a dollar bill burns, and a jar fills with eyes"></p>
 
 To see your real numbers in Claude Code, make one your status line, in `~/.claude/settings.json`:
 

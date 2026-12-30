@@ -1306,13 +1306,13 @@ In code, `galaxyStart()` gives you the stars, `galaxyStep(stars, seconds, speed)
 
 ## Glitch spinners
 
-Six spinners that twitch and tear: `eyes`, `teeth`, `fingers`, `fly`, `wires`, and `call`. The eyes read your code, the fingers drum on the desk, and the phone keeps ringing until the job is done.
+Six spinners that twitch and tear: `eyes`, `teeth`, `fingers`, `fly`, `wires`, and `call`. The eyes read your code, the fingers drum on the desk until the coffee jumps, and the phone keeps ringing until the job is done.
 
 ```bash
 cli-kit glitch eyes npm test
 ```
 
-<p align="center"><img src="previews/glitch.gif" width="480" alt="Six glitch spinners in a terminal, one under the other, each with its name on top. Two eyes read, teeth grind, fingers drum on a desk, a fly buzzes around, two live wires spark, and a phone rings, until all six are done"></p>
+<p align="center"><img src="previews/glitch.gif" width="480" alt="Six glitch spinners in a terminal, one under the other, each with its name on top. Two eyes read, teeth grind, a hand drums its fingers next to a coffee cup, a fly buzzes around, two live wires spark, and a phone rings, until all six are done"></p>
 
 - **Put a name and then any command.** When it is done, the eyes shut, one tooth turns gold, the hand gives a thumbs up, the fly gets swatted, the wires connect, or someone picks up.
 - **If it fails,** you see everything it printed, and the exit code is the command's own.

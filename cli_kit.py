@@ -13097,40 +13097,41 @@ def _gl_teeth(t, u):
 
 
 def _gl_fingers(t, u):
-    # they drum on the desk, faster and faster
-    one, sin, hyp, seg = _px_one, math.sin, math.hypot, _gl_seg
+    # they drum on the desk, one after another, and the coffee jumps
+    one, seg = _px_one, _gl_seg
     if u >= .12:
-        pop = 1 + .25 * sin(math.pi * one((u - .12) / .25))
+        pop = 1 + .22 * math.sin(math.pi * one((u - .12) / .25))
 
         def thumb(x, y):
             x, y = x / pop, (y - 5.5) / pop + 5.5
-            if 11 < x < 20 and y > -.8:
-                return _GL_RED + (1,)
-            if seg(x, y, -2, 1, -3.5, -3.6) < 2.4:
+            if 11.4 < x < 21 and y > -1.4:
+                return None if x < 13 else _GL_CYAN + (1,)
+            if seg(x, y, 1.5, 1.5, -1.6, -3.8) < 1.9 or seg(x, y, 3.4, 1, .4, -1.4) < 1.6:
                 return _GL_WHITE
-            if -6 < x < 10 and -.8 < y < 6:
-                return None if (abs(y - 1.6) < .5 or abs(y - 3.7) < .5) and x < 4 else _GL_WHITE
-            return None
+            for i in range(3):
+                if seg(x, y, -5.4 + (1 if i == 2 else 0), .2 + i * 2.5, 3, .2 + i * 2.5) < .95:
+                    return _GL_WHITE
+            return _GL_WHITE if 3 < x < 11.4 and -1 < y < 6 else None
         return thumb, None
-    a, four = 5 * t + .42 * t * t, []
-    for i, X in enumerate((-21, -8, 5, 18)):
-        w = sin(a - i * .8)
-        L = max(0, w) ** .7 * 5.4
-        four.append((X, X + 3, -1.2 - L * .5, X - 1.5 - L * .5, 3.7 - L, -.5 < w < 0))
+    a, four = 2.1 * t - 4 * (1 - math.exp(-t / 5)), []
+    for i in range(4):
+        q = (a - i * .12) % 1
+        up = _gl_ease(q / .3) if q < .3 else 1 - ((q - .3) / .12) ** 2 if q < .42 else 0
+        four.append((-12.5 + i * 8, 5 - up * 5.6, .42 < q < .54))
+    jump = 1 if any(f[2] for f in four) else 0
 
     def fingers(x, y):
-        c = None
-        for X, mx, my, ex, ey, hit in four:
-            if hyp(x - X, y + 5) < 2.2 or hyp(x - mx, y - my) < 1.75 or min(seg(x, y, X, -5, mx, my), seg(x, y, mx, my, ex, ey)) < 1.45:
-                c = c or _GL_WHITE
-            if hyp(x - ex, y - ey) < 1.5:
-                c = _GL_RED + (3,)
-            if hit and 1.6 < y < 4.4 and abs(abs(x - ex) - 3.6 - (4 - y) * .5) < .6:
-                return _GL_RED + (2,)
-        if c:
-            return c
-        if y < -4.4 and x > -21:
-            return _GL_WHITE
+        for c, tip, _ in four:
+            d, e = abs(x - c), tip - y
+            if d < 3 and y > -3.4 and e > 0:
+                return None if e < 1.1 and d > 2 else _GL_RED + (5,) if .9 < e < 3 else _GL_WHITE + (3,)
+        if abs(x) < 8.6 if y < -4.4 else -13.6 < x < 13.6 if y < -3.4 else y < -1.4 and any(abs(x - f[0]) < 3 for f in four):
+            return _GL_WHITE + (2,)
+        if seg(x, y, 13, -3.2, 18, -.6) < 1.7 or seg(x, y, 18, -.6, 21.5, 3) < 1.9:
+            return _GL_RED + (4,) if seg(x, y, 21, 2.6, 22, 3.6) < 1.1 else _GL_WHITE + (2,)
+        Y = y + jump * 1.1
+        if -29 < x < -21.5 and -1.6 < Y < 4.9:
+            return None if x < -27 and not (abs(Y - 1.6) < 1.9 and not (x > -28 and abs(Y - 1.6) < .9)) else _GL_GOLD + (1,)
         return _GL_GRAY + (0,) if y > 5 else None
     return fingers, None
 

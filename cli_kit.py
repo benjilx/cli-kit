@@ -13245,12 +13245,26 @@ _GL_KINDS = {'eyes': (_gl_eyes, 'Reading it all', 'Read it'), 'teeth': (_gl_teet
 GLITCHES = list(_GL_KINDS)
 
 
+def _gl_paint(s, row, oy, fn, t, i=0, torn=False, wide=60, iris=()):
+    """The shaky pen: 12 dots tall, from fn(x, y). Lines are redrawn 9 times a second, a hair off, and a torn picture slides sideways in strips."""
+    T, B, rnd = math.floor(t * 12), math.floor(t * 9), _el_rnd
+    for y in range(12):
+        off = _tc_near((rnd(T, y // 3 + i * 8) - .5) * 13) if torn else 0
+        shake, Y = (rnd(B, y + i * 20) - .5) * .9, y - 5.5
+        for x in range(wide):
+            X = x - 29.5 - off + shake
+            k = fn(X, Y)
+            if not k and torn:
+                k = _GL_RED + (-1,) if fn(X + 3, Y) else _GL_CYAN + (-1,) if fn(X - 3, Y) else None
+            if k and (row + ((oy * 2 + y) >> 2), x >> 1) not in iris:
+                s.dot(x, (row * 2 + oy) * 2 + y, k, k[3] if len(k) > 3 else 0)
+
+
 def _gl_put(s, row, oy, kind, t, end=None, text=None, said=None):
     draw, busy, done = _GL_KINDS[kind]
-    u, i, rnd = t - end if end is not None and t >= end else -1, GLITCHES.index(kind), _el_rnd
+    u, i = t - end if end is not None and t >= end else -1, GLITCHES.index(kind)
     fn, look = draw(t, u)
-    T, B, iris = math.floor(t * 12), math.floor(t * 9), set()
-    torn = u < .16 if u >= 0 else (T + i * 5) % 17 < 2
+    iris, torn = set(), u < .16 if u >= 0 else (math.floor(t * 12) + i * 5) % 17 < 2
     # the irises are solid pixels, so they sit on whole characters
     for mid in (7, 22) if look is not None else ():
         for j, line in enumerate(('.rrrr.', 'rrkkrr', 'rrkkrr', '.rrrr.')):
@@ -13260,16 +13274,7 @@ def _gl_put(s, row, oy, kind, t, end=None, text=None, said=None):
                     iris.add((y >> 1, x))
                     if ch == 'r':
                         s.px(x, y, _GL_RED)
-    for y in range(12):
-        off = _tc_near((rnd(T, y // 3 + i * 8) - .5) * 13) if torn else 0
-        shake, Y = (rnd(B, y + i * 20) - .5) * .9, y - 5.5  # lines are redrawn 9 times a second, a hair off
-        for x in range(94 if kind == 'fly' else 60):
-            X = x - 29.5 - off + shake
-            k = fn(X, Y)
-            if not k and torn:
-                k = _GL_RED + (-1,) if fn(X + 3, Y) else _GL_CYAN + (-1,) if fn(X - 3, Y) else None
-            if k and (row + ((oy * 2 + y) >> 2), x >> 1) not in iris:
-                s.dot(x, (row * 2 + oy) * 2 + y, k, k[3] if len(k) > 3 else 0)
+    _gl_paint(s, row, oy, fn, t, i, torn, 94 if kind == 'fly' else 60, iris)
     if u >= _GL_DONE:
         s.say(_GL_AT, row + 1, '✔', _GL_GREEN)
         s.say(_GL_AT + 2, row + 1, said or done, _GL_WHITE)
@@ -13306,6 +13311,287 @@ def _glitch_main(args):
         print('No glitch spinner called "{}". Try one of these: {}'.format(kind, ', '.join(GLITCHES)), file=sys.stderr)
         return 1
     return _sheet_run('glitch', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: glitch_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, None, None, bg, color), False)
+
+
+# working: what your agent is doing, in the glitch style
+
+
+def _gl_hand(x, y, up):
+    """A hand from the front, middle at 0. up is five amounts, thumb first: 0 is folded, 1 is up."""
+    if y > 6:
+        return None
+    for i in range(4):
+        h = up[i + 1]
+        top = .4 - h * (5, 6.3, 6.1, 4.6)[i]
+        if abs(x + 6.3 - i * 4.2) < 1.5 and top < y < 1.6:
+            return _GL_RED + (3,) if h > .5 and y < top + 1.6 else _GL_WHITE
+    h = up[0]
+    if _gl_seg(x, y, 7.6, 3.8, 8.6 + 3.6 * h, 3.6 - 4 * h) < 1.4:
+        return _GL_RED + (3,) if h > .5 and y < .9 - h else _GL_WHITE
+    if abs(x) > 7.9 or y < 1.6:
+        return None
+    for i in range(4):
+        if up[i + 1] < .5 and abs(x + 6.3 - i * 4.2) < 1.5 and abs(y - 3.6) < .5:
+            return None
+    return _GL_WHITE
+
+
+def _gl_fist(x, y):
+    if abs(x) > 8.6 or y < -5.2 or y > 5.2:
+        return False
+    if y < .6:
+        d = abs(x - math.floor((x + 8.6) / 4.3) * 4.3 + 6.45)
+        return d < 1.6 and (y > -4 or d < 1)
+    if y < 1.6:
+        return x > 5
+    return y < 4.2 or abs(x) < 7
+
+
+def _wk_thinking(t, u):
+    # the top of the head is open, and static pours out
+    one, sin, hyp, rnd, floor = _px_one, math.sin, math.hypot, _el_rnd, math.floor
+    wide = .75 + .25 * abs(sin(t * 5)) if u < 0 else 1 - _gl_ease(one(u / .22))
+    T, look, a = floor(t * 14), 1.6 * sin(t * 1.9) if u < 0 else 0, -.62 * wide
+    ca, sa = math.cos(a), sin(a)
+
+    def dot(x, y):
+        X, Y = x + 11, y + .6
+        lx, ly = X * ca + Y * sa - 11, Y * ca - X * sa - .6
+        if ly < (.6 if wide < .1 else -.6) and hyp(lx / 11.5, (ly - 3.5) / 8.6) < 1:
+            return _GL_WHITE + (2,)
+        if y > .2 and hyp(x / 11.5, (y - 3.5) / 8.6) < 1:
+            if abs(y - 2.7) < 1.3 and abs(abs(x - look) - 4.6) < 1.7:
+                return _GL_WHITE if u >= .22 and y > 2.6 else None
+            return _GL_WHITE
+        if u > .22 and y < 1:
+            r = hyp(x, (y - 3.5) * 1.3)
+            if 15.5 < r < 15.5 + 9 * one((u - .22) / .15) and abs(sin(math.atan2(y - 3.5, x) * 5)) > .95:
+                return _GL_GOLD + (1,)
+        if wide > .1:
+            d = abs(x)
+            low = -2.5 + max(0, d - 11) ** 1.55 * .13
+            if low - 4.5 - d * .05 < y < low + 1.5 and d < 30 * wide and rnd(floor(x) * 31 + T, floor(y) + T * 7) < .62 * (1.15 - d / 31):
+                return (_GL_WHITE, _GL_CYAN, _GL_RED, _GL_WHITE)[floor(rnd(floor(x / 2), floor(y / 2) + T) * 4)] + (1,)
+        return None
+    return dot
+
+
+def _wk_searching(t, u):
+    # the light finds eyes, and they are gone
+    hit, rnd, floor = 0 if u < 0 else _gl_ease(_px_one(u / .2)), _el_rnd, math.floor
+    a, T = .3 * math.sin(t * 2.3) * (1 - hit), floor(t * 10)
+    ca, sa = math.cos(a), math.sin(a)
+    eyes = [q[:2] for q in ((-7, -3.4, 0), (4, 3.4, 1), (13, -3.6, 2), (24, 2.8, 3), (27, -4, 4)) if (t + q[2] * .7) % 2.1 >= .12]
+
+    def dot(x, y):
+        X = x + 27
+        b, d = X * ca + y * sa, y * ca - X * sa
+        if -4 < b < 7 and abs(d) < 1.7:
+            return (_GL_WHITE if 1 < b < 2.4 and d < 0 else _GL_RED) + (3,)
+        if 7 <= b < 10.5 and abs(d) < 1.7 + (b - 7) * .5:
+            return _GL_WHITE + (3,)
+        if hit and 9 < x < 24.6 and abs(y) < 5.8:
+            if x - 24 - y > 2.2:
+                return None
+            if x > 11.4 and ((abs(y + 1.5) < .6 and x < 18) or (abs(y - .5) < .6 and x < 21.6) or (abs(y - 2.5) < .6 and x < 19.6)):
+                return None
+            return _GL_WHITE + (4,)
+        if b >= 10.5 and abs(d) < 2.6 + (b - 10.5) * .13:
+            return _GL_GOLD + (1,) if rnd(floor(x), floor(y) + T * 3) < 1.05 - b / 75 else None
+        if not hit:
+            for ex, ey in eyes:
+                if abs(abs(x - ex) - 1.9) < 1.1 and abs(y - ey) < 1.1:
+                    return _GL_WHITE + (2,)
+        return None
+    return dot
+
+
+def _wk_writing(t, u):
+    # it scribbles until the pencil snaps, and then it takes another
+    one, sin, ease, seg, rnd = _px_one, math.sin, _gl_ease, _gl_seg, _el_rnd
+    q = (t if u < 0 else t - u) % 2.65
+    go = one(q / 1.95)
+    px = -27 + 40 * (go if u < 0 else ease(one(go + one(u / .2))))
+    broke, lift = one((q - 1.95) / .5) if u < 0 else 0, 0 if u < 0 else 9 * ease(one((u - .22) / .25))
+
+    def ink(v):
+        return 1.3 + 3 * sin(v * .95) * (.6 + .4 * sin(v * .37 + 1))
+    ty, swap = ink(px) - lift - ((1 - broke) * 14 if broke > .55 else 0), u < 0 and .15 < broke < .55
+    k = broke / .7
+    bx, by, c, s = px + 2 - 13 * k, -1 - 13 * k + 22 * k * k, math.cos(k * 9), sin(k * 9)
+
+    def dot(x, y):
+        X, Y = x - px - (sin(broke * 40) * .5 if broke else 0), y - ty
+        if not swap:
+            d = seg(X, Y, 0, 0, 17, -6.6)
+            if d < 1.2 and not (broke and broke < .55 and X < 6):
+                return (_GL_WHITE if X < 2 else _GL_RED if X > 14.6 else _GL_GOLD) + (5,)
+            if d > 1.9 and (seg(X, Y, 10, -1.6, 12, -1) < 2 or seg(X, Y, 12, -.6, 30, 2.4) < 2.2):
+                return _GL_WHITE + (3,)
+        if broke and broke < .7:
+            A, B = (x - bx) * c + (y - by) * s, (y - by) * c - (x - bx) * s
+            if abs(A) < 3.6 and abs(B) < 1.1:
+                return (_GL_WHITE if A < -2 else _GL_GOLD) + (4,)
+            for i in range(5):
+                if math.hypot(x - px - 2 - (rnd(i, 4) - .5) * 24 * k, y + 1 - (rnd(i, 5) - .8) * 12 * k) < .7:
+                    return _GL_RED + (4,)
+        if u > .2 and abs(y - 5.4) < .7 and -27 < x < -27 + 200 * (u - .2) and x < 14:
+            return _GL_RED + (1,)
+        return _GL_CYAN + (1,) if -28 < x < px and min(abs(y - ink(x)), abs(y - ink(x + .5)), abs(y - ink(x - .5))) < .75 else None
+    return dot
+
+
+def _wk_running(t, u):
+    # the legs go as fast as they can, and get nowhere
+    one, sin, cos, seg, floor = _px_one, math.sin, math.cos, _gl_seg, math.floor
+    stop = 0 if u < 0 else _gl_ease(one(u / .3))
+    w = t * 13 if u < 0 else (t - u) * 13 + 2 * stop
+    by, road, legs = -abs(sin(w)) * .9 if u < 0 else 0, t * 46 - (u * 46 * stop if u > 0 else 0), []
+    for o in (0, math.pi):
+        th = .95 * sin(w + o) * (1 - stop) + (.32 if o else -.32) * stop
+        kx, ky, sh = -1 + 6.4 * sin(th), -6 + by + 5.4 * cos(th), th - (.25 + 1.15 * one(cos(w + o) * .5 + .5)) * (1 - stop) - .05 * stop
+        legs.append((kx, ky, kx + 6.8 * sin(sh), min(4.3, ky + 5.6 * cos(sh))))
+    fx, dust = 34 - 19 * stop, []
+    for i in range(4):
+        a = t * 2.4 + i / 4
+        k = a % 1
+        dust.append((-9 - 15 * k, 4.4 - 4 * k * _el_rnd(i, floor(a)), 1.5 * (1 - k)))
+
+    def dot(x, y):
+        for kx, ky, ax, ay in legs:
+            if seg(x, y, ax, ay, ax + 3, ay + .3) < 1.35:
+                return _GL_RED + (4,)
+            if min(seg(x, y, -1, -6 + by, kx, ky), seg(x, y, kx, ky, ax, ay)) < 1.35:
+                return _GL_WHITE + (3,)
+        if abs(x + 1) < 3 and y < -4.6:
+            return _GL_WHITE + (3,)
+        if u >= 0 and fx - 4.1 < x < fx + 13 and y < 5.4:
+            if x < fx - 3:
+                return _GL_GRAY + (2,)
+            return _GL_WHITE + (1,) if y < 2 and (floor((x - fx + 5) / 4) + floor((y + 6) / 4)) % 2 else None
+        if y > 5:
+            return _GL_GRAY + (0,) if (x + road) % 9 < 5.5 else None
+        if u < 0:
+            r = floor((y + 6) / 2)
+            if floor(y + 6) % 2 == 0 and (x + t * (38 + 9 * r) + r * 17) % 34 < 7 and abs(x + 1) > 9 and r < 5:
+                return _GL_CYAN + (0,)
+            for dx, dy, size in dust:
+                if math.hypot(x - dx, y - dy) < size:
+                    return _GL_GRAY + (1,)
+        return None
+    return dot
+
+
+def _wk_asking(t, u):
+    # it knocks on the glass, from the inside
+    one, sin, floor, q = _px_one, math.sin, math.floor, t % 1.5
+    knock = u < 0 and floor(q / .24) < 3
+    k = q % .24 / .24 if knock else 1
+    hit = math.exp(-k * 4) if knock else 0
+    size, up, wave = .82 + .26 * hit, [0 if u < 0 else _gl_ease(one(u / .16))] * 5, 0 if u < 0 else 3 * sin(min(u, 1) * 13) * one(1.05 - u)
+
+    def crack(x, y, s, a, b):
+        X = s * x
+        return 10 < X < a and abs(y - b * (X - 10) / 14 - 1.1 * sin(floor(X / 3) * 2.3 + s)) < .6
+
+    def dot(x, y):
+        if u >= 0:
+            h = _gl_hand(x - wave * (6 - y) / 8, y, up)
+            if h:
+                return h
+        elif _gl_fist(x / size, (y - .2) / size):
+            return _GL_RED + (3,) if (y - .2) / size < -1.5 and hit > .25 else _GL_WHITE + (2,)
+        r = math.hypot(x, y * 1.7)
+        if hit > .12 and r > 11 and abs(r - 11 - 15 * k) < 2.6 and abs(sin(math.atan2(y * 1.7, x) * 5)) > .35:
+            return _GL_GOLD + (1,)
+        if u < 0 and abs(x) > 12 and (crack(x, y, 1, 25, -4) or crack(x, y, 1, 22, 3.6) or crack(x, y, -1, 24, 4) or crack(x, y, -1, 27, -3.2)):
+            return _GL_CYAN + (0,)
+        if 0 <= u < .5 and abs(r - 9 - u * 44) < 1.4 and abs(x) > 12:
+            return _GL_GOLD + (1,)
+        return _GL_GRAY + (0,) if abs(x) > 28.6 and abs(y) < 5.8 else None
+    return dot
+
+
+def _wk_done(t, u):
+    # it holds the mic, and then it does not
+    sin, hyp, floor, pi = math.sin, math.hypot, math.floor, math.pi
+    if u < 0:
+        my, tilt, off = -1.2 + .5 * sin(t * 6), .12 * sin(t * 4), 0
+    else:
+        my = -1.2 + 128 * u * u if u < .19 else 3.4 - 3.6 * sin(pi * (u - .19) / .26) if u < .45 else 3.4 - 1.2 * sin(pi * (u - .45) / .17) if u < .62 else 3.4
+        tilt, off = .5 * sin(min(1, u / .62) * pi) * (1 if u < .3 else .5), 9 * _gl_ease(_px_one(u / .3))
+    ca, sa, f, held = math.cos(tilt), sin(tilt), t * 22 % 5, my + 1.2 if u < 0 else 0
+
+    def dot(x, y):
+        X, Y = x * ca + (y - my) * sa, (y - my) * ca - x * sa
+        if u < .5:
+            hy = y + off - held
+            for i in range(4):
+                low = 1 if i == 3 else 0
+                if abs(x + 7.5 - i * 3.3 - (0 if u < 0 else (i - 1.5) * 1.4)) < 1.3 and -6 < hy < 1.8 - low:
+                    return _GL_RED + (5,) if hy > .2 - low else _GL_WHITE + (4,)
+        if hyp(X - 12, Y) < 4.4:
+            return _GL_WHITE + (2,) if (floor(X + 40) + floor(Y + 40)) % 2 else None
+        if 6.4 < X < 8.6 and abs(Y) < 3:
+            return _GL_RED + (3,)
+        if -17 < X <= 6.4 and abs(Y) < 1.3 + (X + 17) * .045:
+            return _GL_GRAY + (2,)
+        if u < 0:
+            r = hyp(x - 12, y * 1.25 - my)
+            if x > 15 and 6 < r < 18 and abs(y) < (x - 11) * .55 and (r - f) % 5 < 1.4:
+                return _GL_CYAN + (1,)
+        elif .19 < u < .6:
+            w = (u - .19) * 70
+            if y > 1 and abs(abs(x) - 12 - w * .7) < 1 + (6 - y) * .25 and y > 3 - w * .1:
+                return _GL_GOLD + (1,)
+        return _GL_GRAY + (0,) if y > 5 and u >= 0 else None
+    return dot
+
+
+_WK_KINDS = {'thinking': (_wk_thinking, 'Planning it', 'Got an idea'), 'searching': (_wk_searching, 'Reading files', 'Found it'), 'writing': (_wk_writing, 'Editing code', 'Code written'), 'running': (_wk_running, 'Running tests', 'Tests passed'), 'asking': (_wk_asking, 'Can I push?', 'You said yes'), 'done': (_wk_done, 'Wrapping up', 'Done')}
+WORKING = list(_WK_KINDS)
+
+
+def _wk_put(s, row, oy, kind, t, end=None, text=None, said=None):
+    draw, busy, done = _WK_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, WORKING.index(kind)
+    _gl_paint(s, row, oy, draw(t, u), t, i + 7, u < .1 if u >= 0 else (math.floor(t * 12) + i * 5 + 3) % 19 < 2)
+    if u >= _GL_DONE:
+        s.say(_GL_AT, row + 1, '✔', _GL_GREEN)
+        s.say(_GL_AT + 2, row + 1, said or done, _GL_WHITE)
+    else:
+        s.say(_GL_AT, row + 1, text or busy, _GL_WHITE)
+
+
+def working_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """What your agent is doing, t seconds in: three lines, 47 wide. kind is one of WORKING, and end is when it was done."""
+    s = _Sheet(47, 3)
+    _wk_put(s, 0, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+def working_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All six, one under the other, each with its name on top."""
+    s = _Sheet(47, 30 if tall else 23)
+    for i, k in enumerate(WORKING):
+        if tall:
+            s.say(0, i * 5, 'needs you' if k == 'asking' else k, _GL_WHITE)
+        _wk_put(s, i * 5 + 1 if tall else i * 4, 1 if tall else 0, k, t, _GL_FULL)
+    return s.lines(bg, color)
+
+
+def _working_main(args):
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('What your agent is doing, six ways: {}.\n\n  cli-kit working                           all six\n  cli-kit working searching npm test        runs it, and the light finds the file when it is done'.format(', '.join(WORKING)))
+        return 0
+    if not args:
+        tall = _tc_size()[1] > 30
+        return _sheet_run('working', [], 30 if tall else 23, 47, 0, 8, lambda t, p, end, ok, bg, color: working_all(t, bg, color, tall))
+    kind, cmd = args[0], args[1:]
+    if kind not in _WK_KINDS:
+        print('There is no "{}". Try one of these: {}'.format(kind, ', '.join(WORKING)), file=sys.stderr)
+        return 1
+    return _sheet_run('working', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: working_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, None, None, bg, color), False)
 
 
 # elevator: opens on the wrong floor until your command is done
@@ -13539,6 +13825,8 @@ def main():
         return _upload_main(args[1:])
     if args[:1] == ['galaxy']:
         return _galaxy_main(args[1:])
+    if args[:1] == ['working']:
+        return _working_main(args[1:])
     if args[:1] == ['glitch']:
         return _glitch_main(args[1:])
     if args[:1] == ['elevator']:

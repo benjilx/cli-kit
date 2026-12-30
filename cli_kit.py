@@ -13728,6 +13728,319 @@ def _animals_main(args):
     return _sheet_run('animals', cmd, 3, 47, 1.8, 8.4, lambda t, p, end, ok, bg, color: animal_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, None, None, bg, color), False)
 
 
+# bones: one skeleton, six agent jobs
+
+def _bn_skull(x, y, jaw=0, look=0, down=0, shut=False):
+    """A skull from the front, 14 wide and 12 tall: 1 is bone, 0 is a hole in it, and -1 is outside. jaw is how far it hangs, and shut closes the eyes."""
+    odd = math.floor(x + 60) % 2
+    if math.hypot(x / 7, (y + 1.5) / 4.4) < 1 or (abs(x) < 4.2 and 0 < y < 3):
+        if math.hypot((abs(x - look * .5) - 3) / 1.3, y + .9 - down * .5) < 1.55:
+            return 1 if shut and y > -1 else 0
+        return 0 if (abs(x - look * .3) < .7 and 1 < y < 2.2) or (y > 2 and odd) else 1
+    Y = y - jaw
+    if abs(x) < 3.8 and y >= 3 and Y < 5.8:
+        if Y < 3.9:
+            return 0 if jaw > .5 or odd else 1
+        return 0 if Y < 4.6 and odd else 1
+    return -1
+
+
+def _bn_bone(x, y, a, b, c, d, w=.8):
+    return _gl_seg(x, y, a, b, c, d) < w or math.hypot(x - a, y - b) < w + .55 or math.hypot(x - c, y - d) < w + .55
+
+
+def _bn_fat(x, y, a, b, c, d, w=.75, k=1.05):
+    """A bone with two knuckles on each end."""
+    if _gl_seg(x, y, a, b, c, d) < w:
+        return True
+    n = math.hypot(c - a, d - b) or 1
+    nx, ny = -(d - b) / n * k, (c - a) / n * k
+    return any(math.hypot(x - X - nx, y - Y - ny) < 1.1 or math.hypot(x - X + nx, y - Y + ny) < 1.1 for X, Y in ((a, b), (c, d)))
+
+
+def _bn_head(x, y, cx, cy, **o):
+    """The skull's color here, None for a hole in it, or False for outside."""
+    k = _bn_skull(x - cx, y - cy, **o)
+    return False if k < 0 else _GL_WHITE + (4,) if k else None
+
+
+# each one gives the color of a dot, from the middle: x is -30 to 30, y is -6 to 6. u is seconds since it was done, or -1
+def _bn_thinking(t, u):
+    # it taps its skull, until the thought turns into a light
+    one, ease, seg, hyp, sin = _px_one, _gl_ease, _gl_seg, math.hypot, math.sin
+    on, q = u < 0, t % .62 / .62
+    tap = (1 - ease(q / .5) if q < .5 else ((q - .5) / .18) ** 2 if q < .68 else 1) if on else 0
+    hit, up, lit = on and q > .68, 0 if on else ease(one(u / .22)), 0 if on else one((u - .08) / .16)
+    pop = 1 if on else 1 + .08 * sin(math.pi * one((u - .08) / .3))
+    fx, fy, kx, ky = -26.4 + 3.4 * tap - 1 * up, -1.6 - 3.4 * up, -27.6 + 1.6 * tap, 1.6 - up
+    look, dots = 1 + 1.4 * sin(t * 1.4) if on else 2, [max(0, sin(t * 6 - i * .9)) for i in range(3)]
+
+    def dot(x, y):
+        h = _bn_head(x, y, -14 + (.7 if hit else 0), 0, look=look, down=-1, jaw=.8 * lit)
+        if h is not False:
+            return h
+        if seg(x, y, fx, fy, kx, ky) < .95 or seg(x, y, kx, ky, -26.4, 7) < 1.15 or hyp(x - kx, y - ky) < 1.5:
+            return _GL_WHITE + (5,)
+        if hyp(x + 4.6, y - 2.8) < 1.1 or hyp(x + .6, y - 1.4) < 1.7:
+            return _GL_CYAN + (4,)
+        X, Y = (x - 16.5) / pop, (y + .3) / pop
+        a = math.atan2(Y / 5.4, X / 12.6)
+        r = hyp(X / 12.6, Y / 5.4) / (1 + .055 * math.cos(a * 8))
+        if r >= 1.02:
+            return None
+        if r > (.8 if abs(sin(a)) > .75 else .9):
+            return _GL_CYAN + (3,)
+        if on:
+            return _GL_GOLD + (5,) if any(hyp(X + 6 - i * 6, Y - .9 + 2 * j) < 1.75 for i, j in enumerate(dots)) else None
+        if abs(X) < 1.9 and 1.6 < Y < 3.8:
+            return _GL_GRAY + (7,)
+        if hyp(X / 1.25, Y + 1) < 2.9 * lit:
+            return _GL_GOLD + (6,)
+        return _GL_GOLD + (5,) if lit == 1 and abs(Y + .8) < .6 and 5.2 < abs(X) < 8.4 else None
+    return dot
+
+
+def _bn_reading(t, u):
+    # it turns the pages, and shuts the book
+    on, q = u < 0, t % 1.1 / 1.1
+    turn = _gl_ease(_px_one((q - .5) / .42)) if on else 0
+    wide, tall, n = 12.4 * math.cos(math.pi * turn), 3.4 * math.sin(math.pi * turn), math.floor(t / 1.1)
+    shut = 0 if on else _gl_ease(_px_one(u / .28))
+    w, look, down = 14 * (1 - shut) + 8 * shut, -1.4 + 4.4 * (q * 2 % 1) if on else 0, 1.6 if on else 0
+
+    def dot(x, y):
+        h = _bn_head(x, y, -18, 0, look=look, down=down)
+        if h is not False:
+            return h
+        X = x - 11
+        if shut > .55:
+            if abs(X) > 9 or abs(y) > 5.4:
+                return None
+            if X < -6.8:
+                return _GL_WHITE + (3,)
+            if abs(y) < 2.2 and abs(X - 1) < 4.4:
+                return _GL_WHITE + (4,) if _bn_skull((X - 1) * 1.9, y * 2.6) == 1 else None
+            return _GL_RED + (3,)
+        if any(_bn_bone(x, y, 11 + s * (w - .4), 3.2, 11 + s * (w + 2.4), 6.4, 1) for s in (-1, 1)):
+            return _GL_WHITE + (6,)
+        if .03 < turn < .97:
+            p = X / wide
+            if .04 < p < 1 and -2.4 - tall * p < y < 4 - tall * p:
+                return _GL_WHITE + (5,)
+        if abs(X) > w or y < -3.4 or y > 5:
+            return None
+        dip = math.exp(-abs(X) / 2.4)
+        top, low = -3.2 + dip, 4 + dip * .9
+        if y < top or y > low + .9:
+            return None
+        if abs(X) < .7 or abs(X) > w - 1.2 or y < top + 1 or y > low:
+            return _GL_CYAN + (3,)
+        row = math.floor(y + 20)
+        return _GL_GRAY + (2,) if row % 2 and 2.6 < abs(X) < 11 - 5 * _el_rnd(row, (7 if X > 0 else 3) + n) else None
+    return dot
+
+
+def _bn_writing(t, u):
+    # bony fingers on the keys, and then the page comes up
+    on, T = u < 0, math.floor(t * 8)
+    key = [math.floor(_el_rnd(T, i + 2) * 4) if on and (T + i) % 2 else -1 for i in (0, 1)]
+    lift, page = 0 if on else 11 * _gl_ease(_px_one(u / .16)), 0 if on else _gl_ease(_px_one((u - .1) / .3))
+    look, down = 1.6 * math.sin(t * 3) + 1 if on else 1.5, 1.4 if on else -.5
+
+    def dot(x, y):
+        h = _bn_head(x, y, -20, 0, look=look, down=down)
+        if h is not False:
+            return h
+        if page > .02:
+            X, Y = x - 13, y - 11 * (1 - page)
+            if y < 2 and abs(X) < 9.4 and Y > -6:
+                if abs(X) > 8 or Y < -4.8:
+                    return _GL_WHITE + (7,)
+                return _GL_GRAY + (6,) if math.floor(Y + 40) % 2 and abs(X) < 6 and not (X > 1 and Y > 0) else None
+        Y = y + lift
+        for s in (0, 1):
+            bx = -1 + s * 16
+            for f in range(4):
+                fx = bx + f * 4
+                if _gl_seg(x, Y, fx + (f - 1.5) * -.5, -2.6, fx, .2 + (1.9 if key[s] == f else 0)) < .75:
+                    return _GL_WHITE + (6,)
+            if -4.6 < Y < -2.4 and bx - .4 < x < bx + 12.4:
+                return _GL_WHITE + (5,)
+            if Y <= -4.6 and bx + 3 < x < bx + 9:
+                return _GL_WHITE + (4,)
+        if 2.8 < y < 5.8 and -4 < x < 30 and (x + 3) % 4 >= 1:
+            k = math.floor((x + 3) / 4)
+            return (_GL_GOLD if any(v >= 0 and k == v + s * 4 for s, v in enumerate(key)) else _GL_GRAY) + (2,)
+        return None
+    return dot
+
+
+def _bn_searching(t, u):
+    # it goes over the page with a glass, until it finds the gold
+    on, v = u < 0, t if u < 0 else t - u
+    x0, y0, go = 13 + 8.5 * math.sin(v * 1.9 - 1.3), -.3 + .5 * math.sin(v * 3.8), 0 if on else _gl_ease(_px_one(u / .22))
+    gx, gy, got = x0 + (19 - x0) * go, y0 + (-.3 - y0) * go, u > .2
+    big = 1 + .1 * math.sin(math.pi * _px_one((u - .2) / .25)) if got else 1
+    look = max(-1, min(3, (gx - 6) / 5))
+
+    def dot(x, y):
+        X, Y = (x - gx) / 1.22, y - gy
+        r = math.hypot(X, Y) / big
+        if 4.75 < r < 5.95:
+            return (_GL_GOLD if got else _GL_CYAN) + (8,)
+        if r <= 4.75:
+            if got:
+                return _GL_GOLD + (9,) if math.hypot(X * 1.05, Y) < 3 else None
+            return _GL_WHITE + (9,) if abs(Y) < 1.6 and abs(X) < 3.9 and (x * .55 + 40) % 3 > .8 else None
+        if _bn_fat(x, y, gx - 6.4, gy + 4.2, gx - 14, 4.9, .95, .9):
+            return _GL_WHITE + (7,)
+        h = _bn_head(x, y, -20, 0, look=look, down=.6, jaw=1.2 if got else 0)
+        if h is not False:
+            return h
+        if got and 7 < r < 9.4 and abs(math.sin(math.atan2(Y, X) * 3)) < .3:
+            return _GL_GOLD + (3,)
+        row = math.floor(y + 6)
+        return _GL_GRAY + (1,) if -9 < x < 29 and row in (1, 5) and _el_rnd(math.floor((x + 60) / 5), row) > .1 and math.floor(x + 60) % 5 > 0 else None
+    return dot
+
+
+def _bn_waiting(t, u):
+    # you have been gone so long that a spider moved in. Then it waves
+    one, ease, seg, hyp, sin = _px_one, _gl_ease, _gl_seg, math.hypot, math.sin
+    on, cx, cy = u < 0, -29, -7
+    web, drop, sy = one(.4 + t / 4) if on else 1, 0 if on else 60 * u * u, -2 + 2 * sin(t * 1.3)
+    nod, up = .5 + .5 * sin(t * 1.5) if on else 0, 0 if on else ease(one((u - .3) / .25))
+    sway = up * .34 * sin((u - .3) * 9) * (1 - one((u - 1.1) / .5))
+    hx0, o = 1.2 * sin(u * 60) if not on and u < .45 else 0, dict(shut=on and t % 2.6 > .5, jaw=.5 * nod if on else .8 * up, look=2 * sin(t) if on else 0)
+    ca, sa, ox, oy = math.cos(sway), math.sin(sway), 16, 7 + 8 * (1 - up)
+
+    def dot(x, y):
+        h = _bn_head(x, y, hx0, nod, **o)
+        if h is not False:
+            return _GL_GRAY + (5,) if on and h and x < 1 and web > .8 and abs((hyp(x - cx, y - cy) - 2) % 6) < .7 else h
+        Y = y - drop
+        if drop < 14:
+            r, an = hyp(x - cx, Y - cy), math.atan2(Y - cy, x - cx)
+            if r < 30 * web and x < 0:
+                if any(abs(an - a) * r < .6 for a in (.1, .38, .72, 1.1, 1.45)) or (r > 5 and (r + 1.3 * abs(sin((an - .1) * 9.4)) - 2) % 6 < .95):
+                    return _GL_GRAY + (2,)
+            X = x - 19
+            e = abs(X)
+            if Y < sy - 1.5 and e < .55:
+                return _GL_GRAY + (2,)
+            if hyp(X / 1.25, Y - sy) < 2.1:
+                return _GL_RED + (4,)
+            if 1.8 < e < 7:
+                for k in (-1, 1):
+                    kn, foot = sy + k * .9 - 2.2, sy + k * 1.4 + 2 + .5 * sin(t * 8 + k * 2 + (1 if X > 0 else 0))
+                    if abs(Y - (sy + (kn - sy) * (e - 1.8) / 2.4 if e < 4.2 else kn + (foot - kn) * (e - 4.2) / 2.4)) < .7:
+                        return _GL_RED + (3,)
+        if up > .02:
+            a, b = x - ox, y - oy
+            hx, hy = a * ca + b * sa, b * ca - a * sa
+            if abs(hx) < 1.6 and hy > -4.6:
+                return None if abs(hx) < .5 and hy > -3 else _GL_WHITE + (5,)
+            if abs(hx) < 3.6 and -7.4 < hy <= -4.6 or any(seg(hx, hy, f * 2, -7, f * 3, -12 + abs(f) * .6) < .72 for f in (-1.5, -.5, .5, 1.5)) or seg(hx, hy, -3, -5.4, -7, -7.6) < .72:
+                return _GL_WHITE + (5,)
+        return None
+    return dot
+
+
+def _bn_finishing(t, u):
+    # it drops the mic, the arm goes with it, and the shades come down
+    one, ease, seg, hyp, sin = _px_one, _gl_ease, _gl_seg, math.hypot, math.sin
+    on, beat, out = u < 0, abs(sin(t * 7)), 0 if u < 0 else ease(one(u / .2))
+    v, w = max(0, u - .36), max(0, u - .92)
+    fall, lie = min(44 * v * v, 5.4) - (2 * sin(math.pi * (v - .35) / .4) if .35 < v < .75 else 0), one((v - .2) / .3)
+    cool = 0 if on else ease(one((u - 1.15) / .22))
+
+    def m(a, b):
+        return a + (b - a) * out
+    hx, hy, mx, my = m(1.6, 13), m(4, -3.4), m(-4.2, 16.5), m(1.4, .4) + fall * .82
+    bx, by = m(1.6, 16.5) + 6 * lie * (0 if on else 1), (m(4.2, -5.4) if on or out < 1 else -5.4 + 6.2 * lie) + fall * .82
+    ex, ey, a = m(10, 2), m(7, 4.4), 1 - one(w / .39)
+    tx, ty = ex + (hx - ex), hy * a + 5 * (1 - a)
+    arm = (hx, hy, ex, ey) if on or out < 1 else (tx, ty if w else hy, ex, min(5, ey + (.6 if w else 0)))
+    o = dict(jaw=1.5 * beat if on else 0 if cool > .9 else .8, look=2 * out, shut=on and beat > .5)
+
+    def dot(x, y):
+        if cool > .02:
+            X, Y = x + 15, y + 1.2 + 9 * (1 - cool)
+            if abs(X) < 6.9 and abs(Y) < 1.5:
+                return None if Y > -.5 and abs(X) < 1.1 else _GL_CYAN + (9,)
+        if hyp((x - mx) / 1.1, y - my) < 2.7:
+            return (_GL_WHITE if hyp(x - mx + .9, y - my + .9) < 1 else _GL_GRAY) + (8,)
+        if seg(x, y, mx, my, bx, by) < 1.25:
+            return _GL_RED + (7,)
+        h = _bn_head(x, y, -15, -.5 * beat if on else 0, **o)
+        if h is not False:
+            return h
+        if _bn_fat(x, y, *arm, .95, .9):
+            return _GL_WHITE + (6,)
+        if not on:
+            if seg(x, y, -8, 6, ex - 2.4, 5.6) < .9:
+                return _GL_WHITE + (5,)
+            if .34 < v < .62:
+                d = abs(x - mx - 2)
+                if y > 1.4 and 7 + (v - .34) * 14 < d < 9.5 + (v - .34) * 22 and abs(y - 5.4 + (d - 6) * .45) < .8:
+                    return _GL_GOLD + (4,)
+            return None
+        for i in (0, 1):
+            at = t * .7 + i / 2
+            p = at % 1
+            nx, ny = 6 + p * 19, 1.8 - 1.8 * sin(p * 6 + i * 2)
+            if hyp((x - nx) / 1.3, y - ny - 1.2) < 1.75 or (abs(x - nx - 1.9) < .7 and ny - 5 < y < ny + 1.2) or (abs(y - ny + 4.2) < .9 and nx + 1.4 < x < nx + 5):
+                return (_GL_GOLD, _GL_CYAN)[(i + math.floor(at)) % 2] + (2,)
+        return None
+    return dot
+
+
+_BN_KINDS = {'thinking': (_bn_thinking, 'Thinking', 'Got it'), 'reading': (_bn_reading, 'Reading', 'Read it'), 'writing': (_bn_writing, 'Writing', 'Written'), 'searching': (_bn_searching, 'Searching', 'Found it'), 'waiting': (_bn_waiting, 'Waiting for you', 'You are back'), 'finishing': (_bn_finishing, 'Wrapping up', 'Done')}
+BONES, _BN_NAMES, _BN_FULL = list(_BN_KINDS), {'waiting': 'waiting for you', 'finishing': 'wrapping up'}, 5.1
+
+
+def _bn_put(s, row, oy, kind, t, end=None, text=None, said=None):
+    draw, busy, done = _BN_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, BONES.index(kind)
+    _gl_paint(s, row, oy, draw(t, u), t, i + 68, u < .1 if u >= 0 else (math.floor(t * 12) + i * 5 + 61) % 23 < 2)
+    if u >= .75:
+        s.say(_GL_AT, row + 1, '✔', _GL_GREEN)
+        s.say(_GL_AT + 2, row + 1, said or done, _GL_WHITE)
+    else:
+        s.say(_GL_AT, row + 1, text or busy, _GL_WHITE)
+
+
+def bones_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """The skeleton at one job, t seconds in: three lines, 47 wide. kind is one of BONES, and end is when the job was done."""
+    s = _Sheet(47, 3)
+    _bn_put(s, 0, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+def bones_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All six, one under the other, each with its name on top."""
+    s = _Sheet(47, 30 if tall else 23)
+    for i, k in enumerate(BONES):
+        if tall:
+            s.say(0, i * 5, _BN_NAMES.get(k, k), _GL_WHITE)
+        _bn_put(s, i * 5 + 1 if tall else i * 4, 1 if tall else 0, k, t, _BN_FULL)
+    return s.lines(bg, color)
+
+
+def _bones_main(args):
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('One skeleton, six jobs: {}.\n\n  cli-kit bones                       all six\n  cli-kit bones writing npm test      runs it, and the page comes up when it is done'.format(', '.join(BONES)))
+        return 0
+    if not args:
+        tall = _tc_size()[1] > 30
+        return _sheet_run('bones', [], 30 if tall else 23, 47, 0, 8, lambda t, p, end, ok, bg, color: bones_all(t, bg, color, tall))
+    kind, cmd = args[0], args[1:]
+    if kind not in _BN_KINDS:
+        print('There is no "{}". Try one of these: {}'.format(kind, ', '.join(BONES)), file=sys.stderr)
+        return 1
+    return _sheet_run('bones', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: bones_lines(kind, t, (end if ok else None) if cmd else _BN_FULL, None, None, bg, color), False)
+
+
 # working: what your agent is doing, in the glitch style
 
 
@@ -15379,6 +15692,8 @@ def main():
         return _press_main(args[1:])
     if args[:1] == ['working']:
         return _working_main(args[1:])
+    if args[:1] == ['bones']:
+        return _bones_main(args[1:])
     if args[:1] == ['animals']:
         return _animals_main(args[1:])
     if args[:1] == ['glitch']:

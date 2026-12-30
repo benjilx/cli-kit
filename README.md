@@ -4,7 +4,7 @@
 
 250+ UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, six glitch usage gauges, which project used the most tokens today, six glitch git commands, six glitch animals, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, six glitch usage gauges, which project used the most tokens today, six glitch git commands, six glitch animals, six skeleton agents, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1269,6 +1269,23 @@ cli-kit git commit -m "fix login"
 - **With no command,** `cli-kit git` shows all six and touches nothing.
 
 In code, `gitLines('commit', seconds, { end, bad })` gives the three lines to draw. In Python it is `git_lines`.
+
+## Skeleton agents
+
+A skeleton for each thing your agent does: `thinking`, `reading`, `writing`, `searching`, `waiting`, and `finishing`. It taps its skull until a light comes on, bony fingers type a page, a glass goes over the text until it finds gold, a spider moves in while it waits for you, and it drops the mic at the end.
+
+```bash
+cli-kit bones
+cli-kit bones writing npm test
+```
+
+<p align="center"><img src="previews/bones.gif" width="480" alt="Six agent states in a terminal, one under the other, each with its name on top. A skeleton taps its skull, reads a book, types, looks for something with a magnifying glass, waits under a cobweb next to a red spider, and sings into a microphone, until all six are done and it puts on sunglasses"></p>
+
+- **Put a name and then any command.** When it is done, the light comes on, the book shuts, the page comes up, or the mic drops.
+- **If it fails,** the skeleton is gone at once, you see everything the command printed, and the exit code is the command's own.
+- **See all six** with `cli-kit bones`.
+
+In code, `bonesLines('waiting', seconds, { text: 'Can I push?', said: 'You said yes', end })` gives the three lines to draw. In Python it is `bones_lines`.
 
 ## Glitch animals
 

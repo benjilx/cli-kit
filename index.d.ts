@@ -236,6 +236,14 @@ export function zipNear(pull: number, x: number, y: number, options?: { cols?: n
 export function zipSample(): [string, number][];
 /** An elevator, t seconds in: 21 lines, 43 wide. end is when the job was done, and the doors that open after that are the right ones. */
 export function elevatorLines(t: number, options?: { end?: number | null; note?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** Where you are among the stars. */
+export interface Galaxy { t: number; v: number; go: number }
+/** A sky full of stars. */
+export function galaxyStart(): Galaxy;
+/** Moves through the stars. speed is in bytes a second. */
+export function galaxyStep(s: Galaxy, seconds: number, speed: number): Galaxy;
+/** The flight: 21 lines, 43 wide. got and size are bytes, and end is how long ago it finished, or null. */
+export function galaxyLines(s: Galaxy, options?: { name?: string; got?: number; size?: number | null; speed?: number; lost?: boolean; end?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six glitch spinners. */
 export const GLITCHES: string[];
 /** One glitch spinner, t seconds in: three lines, 47 wide. end is when the job was done. */

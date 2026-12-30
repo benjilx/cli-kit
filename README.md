@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, six glitch agents, six glitch controls, six glitch usage gauges, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1198,6 +1198,29 @@ cli-kit press
 - **The password only counts letters.** It does not keep what you type.
 
 In code, start with `pressStart()`, pass it what the mouse does with `pressDown`, `pressDrag`, and `pressUp`, call `pressStep(state, seconds)`, and draw `pressLines(state)`. In Python they are `press_start`, `press_down`, and so on.
+
+## Glitch usage
+
+Six gauges for agents: `context`, `tokens`, `cost`, `rate`, `left`, and `agents`. A jar fills with eyes, a mouth eats coins, a receipt gets longer, a hand squeezes a hose shut, a fuse burns down, and there is one more shadow on the wall for each agent.
+
+```bash
+cli-kit limits
+cli-kit limits context 62
+```
+
+<p align="center"><img src="previews/limits.gif" width="480" alt="Six gauges in a terminal, one under the other, each with its name on top. A jar fills with eyes, a mouth eats coins, a receipt comes out of a printer, a hand squeezes a hose until the limit resets, a fuse burns down to a bomb, and more figures join a row"></p>
+
+To see your real numbers in Claude Code, make one your status line, in `~/.claude/settings.json`:
+
+```json
+"statusLine": { "type": "command", "command": "cli-kit limits context", "refreshInterval": 1 }
+```
+
+- **It works for `context`, `tokens`, `cost`, `rate`, and `left`.** The last two are your five-hour limit and when it resets. If Claude Code has not sent a number yet, it says so.
+- **`agents` needs a number from you,** because Claude Code does not send one.
+- **With no number,** `cli-kit limits` shows all six with made-up ones.
+
+In code, `limitsLines('context', seconds, 62)` gives the three lines to draw. In Python it is `limits_lines`.
 
 ## Galaxy download
 

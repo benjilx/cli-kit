@@ -50,6 +50,7 @@
 // cli-kit working searching npm test    one of six glitch agents: thinking, searching, writing, running, asking, done
 // cli-kit glitch eyes npm test          one of six glitch spinners, until the command is done
 // cli-kit action slots npm test         six action spinners: plane, coin, hypnosis, slots, siren, chair. The reels line up when the command is done
+// cli-kit limits context 62             one of six glitch gauges for agents: context, tokens, cost, rate, left, agents. It can be your Claude Code status line
 // cli-kit press                         six glitch controls: a switch, a slider, a stepper, a password, a checkbox, and a button. Click them, drag the wire, and type to zip the mouth
 // cli-kit chrome                        six controls made of liquid metal: a switch, a slider, a button, tabs, a stepper, and a passcode. Click them, and drag the slider
 // cli-kit download song curl -O URL     six download states: photo, song, video, model, font, vacuum. The picture fills in as the file does
@@ -104,6 +105,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'glitch') return void require('./glitch.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'working') return void require('./working.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'press') return void require('./press.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'limits') return void require('./limits.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'galaxy') return void require('./galaxy.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'elevator') return void require('./elevator.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'pair') return void require('./pair.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

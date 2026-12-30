@@ -13970,6 +13970,275 @@ def _press_main(args):
                         _pr_key(s, k, key)
 
 
+# limits: six gauges for agents, in the glitch style
+
+LIMITS = ['context', 'tokens', 'cost', 'rate', 'left', 'agents']
+_LI_NAMES, _LI_WINDOW, _LI_GREY = dict(rate='rate limit', left='time left', agents='agents running'), 5 * 3600, (150, 150, 150)
+
+
+def _li_context(t, v, u, of, stop):
+    # a jar fills with eyes
+    many, look, wob = _px_one(v / 100) * 14, 1.05 * math.sin(t * 1.5), .35 * math.sin(t * 30) if v > 85 else 0
+
+    def dot(x, y):
+        x -= wob
+        n = math.floor((x + 21) / 6)
+        row = 0 if y > .15 else 1
+        i = row * 7 + (6 - n if row else n)
+        if 0 <= n < 7 and i < many:
+            drop = (1 - min(1, many - i)) * -4
+            ex, ey = x + 21 - n * 6 - 3, y - (-2.3 if row else 2.5) - drop
+            if math.hypot(ex / 1.15, ey) < 2.35:
+                if (t * .8 + _el_rnd(i, 2) * 5) % 3.4 < .13:
+                    return _GL_WHITE + (3,) if abs(ey) < .6 else None
+                return None if math.hypot((ex - look) / 1.1, ey) < .95 else _GL_WHITE + (3,)
+        if (22 < abs(x) < 23.4 and y > -5) or (y > 5 and abs(x) < 23):
+            return _GL_CYAN + (2,)
+        return (_GL_RED if v > 85 else _GL_GRAY) + (2,) if y < -5 and abs(x) < 24.5 else None
+    return dot
+
+
+def _li_tokens(t, v, u, of, stop):
+    # a mouth eats coins
+    T, sin = t * 2.4, math.sin
+    most = math.inf if stop is None else math.floor(stop * 2.4) + 3
+    fed = math.floor(T) + 1 > most
+    q = 0 if fed else T % 1
+    wide = .1 if fed else .16 + .62 * abs(sin(q * math.pi))
+
+    def dot(x, y):
+        X = x + 17
+        r = math.hypot(X / 1.5, y)
+        if r < 5.9:
+            a = abs(math.atan2(y, X / 1.5))
+            if a < wide:
+                return _GL_WHITE + (4,) if a > wide - .3 and r > 2.4 and math.floor(x) % 2 else None
+            return None if math.hypot(X + .5, y + 3.2) < 1.15 else _GL_RED + (3,)
+        for i in range(5):
+            if math.floor(T) + i + 1 > most:
+                break
+            cx = -12 + (i + 1 - T % 1) * 10.4
+            d = math.hypot((x - cx) / 1.3, y - .7 * sin(cx * .3))
+            if cx > -13 and d < 3:
+                return None if 1.1 < d < 1.9 else _GL_GOLD + (2,)
+        return _GL_GOLD + (1,) if abs(X + 1) < 12 and 6.6 < r < 8 and not fed and q < .16 and x < -8 and abs(y) > 4 else None
+    return dot
+
+
+def _li_cost(t, v, u, of, stop):
+    # the receipt gets longer
+    p, sin, floor = v / (v + 1.4), math.sin, math.floor
+    tip, jig = -19 + 49 * p, .4 * sin(t * 40)
+
+    def dot(x, y):
+        if -29 < x < -19 and abs(y - jig * .4) < 5.4:
+            if x > -21.4:
+                return None if abs(y) < 4 else _GL_RED + (4,)
+            return _GL_GOLD + (5,) if -3.6 < y < -1 and -27 < x < -23 else _GL_RED + (3,)
+        Y = y - 1.5 * sin(x * .2 - t * 3) * _px_one((x + 19) / 12)
+        if -21 <= x < tip + (1 if floor(y + 9) % 2 else 0) and abs(Y) < 4:
+            if abs(Y) > 2.9:
+                return _GL_WHITE + (2,)
+            n, k = floor((x + 60 - tip + 49) / 4), (x + 60 - tip + 49) % 4
+            if k < 1.7 and -2.2 < Y < 2.2 and Y < 2.2 - 4.4 * _el_rnd(n, 4) * .7:
+                return (_LI_GREY if n % 5 else _GL_GREEN) + (1,)
+        return None
+    return dot
+
+
+def _li_rate(t, v, u, of, stop):
+    # a hand squeezes the hose shut
+    g, sin, floor = _gl_ease(_px_one((u - .05) / .2)) if u >= 0 else 0, math.sin, math.floor
+    sq = 1 - g if u >= 0 else _px_one(v / 100)
+    flow, T, up, bulge = 1 - sq, floor(t * 14), -7 * g + (.4 * sin(t * 42) if sq > .93 else 0), 0 if u >= 0 else 2.2 * sq
+
+    def dot(x, y):
+        if g < 1 and _gl_fist(x / .92, (y - up * .8 + .2) / .92):
+            return _GL_WHITE + (5,)
+        if x < 14:
+            wide, d = 2.7 + bulge * math.exp(-(((x + 13) / 6) ** 2)) - 2.1 * sq * math.exp(-((x / 6) ** 2)), abs(y - .6)
+            if d < wide:
+                return _GL_GREEN + (3,) if d > wide - 1.15 else _GL_CYAN + (2,) if flow > .04 and (x - t * 40 * flow) % 7 < 3 else None
+            return None
+        if x < 16.4:
+            return _GL_GOLD + (4,) if abs(y - .6) < 3.9 else None
+        d = x - 16
+        if flow > .06 and abs(y - .6 - d * d * .018 * (1.4 - flow)) < (.7 + d * .13) * (.35 + 1.4 * flow) and _el_rnd(floor(x - t * 60), floor(y) + 3) < .86:
+            return (_GL_WHITE if _el_rnd(floor(x), T + floor(y)) < .25 else _GL_CYAN) + (2,)
+        if flow <= .06:
+            q = t * 1.3 % 1
+            if math.hypot(x - 17.4, y - 2.6 - q * q * 5) < 1:
+                return _GL_CYAN + (2,)
+        return None
+    return dot
+
+
+def _li_left(t, v, u, of, stop):
+    # the fuse burns down, and then there is a new one
+    sin, hyp, floor, rnd, one, bx = math.sin, math.hypot, math.floor, _el_rnd, _px_one, 21
+    again = _gl_ease(one((u - .55) / .35)) if u >= .55 else 0
+    p, T = 1 - again if again else 1 if u >= 0 else 1 - one(v / of), floor(t * 16)
+
+    def wave(x):
+        return -1.2 + 2.6 * sin(x * .24 + 1) * one((14 - x) / 6)
+    sx = -28 + 41 * p
+    sy = wave(sx)
+
+    def dot(x, y):
+        if u >= 0 and not again:
+            if u < .5:
+                r, an, far = hyp((x - 13) / 1.7, y), math.atan2(y, (x - 13) / 1.7), 3 + u * 34
+                if u * 30 - 3 < r < far and r < far * (.62 + .5 * rnd(floor((an + math.pi) * 4), 3)):
+                    return (_GL_GOLD, _GL_RED, _GL_WHITE)[floor(rnd(floor(x / 2), T) * 3)] + (4,)
+            return _GL_GRAY + (1,) if u >= .3 and y > 5 and x > 4 and rnd(floor(x / 2), 5) < .5 else None
+        if hyp((x - bx) / 1.2, y - 1.1 - (11 * (1 - again) if again else 0)) < 4.8:
+            return _GL_WHITE + (4,) if hyp(x - bx + 2.4, y + .9) < 1.2 else (_GL_RED if not again and p > .8 and floor(t * 8) % 2 else _GL_GRAY) + (3,)
+        if (not again or again > .8) and bx - 7.4 < x < bx - 4 and -3.6 < y < 0:
+            return _GL_GRAY + (3,)
+        if sx < x < bx - 7 and abs(y - wave(x)) < .95:
+            return _GL_WHITE + (2,)
+        if again:
+            return None
+        d = hyp(x - sx, y - sy)
+        if d < 1.4:
+            return _GL_WHITE + (5,)
+        if d < 4.6 and abs(sin(math.atan2(y - sy, x - sx) * 4 + T * 1.7)) > .72:
+            return (_GL_GOLD if rnd(T, floor(d)) < .5 else _GL_RED) + (4,)
+        return _GL_GRAY + (1,) if -29 < x < sx - 2 and y > 4.8 and rnd(floor(x), 9) < .5 else None
+    return dot
+
+
+def _li_agents(t, v, u, of, stop):
+    # one more shadow on the wall for each
+    n, sin, hyp, all_ = math.ceil(v - 1e-6), math.sin, math.hypot, []
+    for i, at in enumerate((0, -12, 12, -22, 22, -6, 6, -17, 17)[:n]):
+        rise = (1 - _gl_ease(_px_one(v - (n - 1))) if i == n - 1 else 0) * 11
+        all_.append((i, .8 if i > 4 else 1, at + .5 * sin(t * 1.3 + i * 2), rise, .6 if i % 2 else 0, .3 * sin(t * 2 + i)))
+    all_.reverse()
+
+    def dot(x, y):
+        for i, back, at, rise, low, bob in all_:
+            X, Y = (x - at) / back, y - rise - low - bob
+            head = hyp(X / 3.1, (Y + 2) / 3.3) < 1
+            if not head and not (Y > 1.2 and abs(X) < 5.4 and hyp(X / 5.4, (Y - 5.6) / 4.4) < 1):
+                continue
+            if head and abs(Y + 2.2) < .75 and abs(abs(X) - 1.35) < .75 and (t + i * 1.3) % 2.7 > .12:
+                return None
+            return ((84, 84, 92) if i > 4 else (150, 150, 158) if i % 2 else _GL_WHITE) + (1 if i > 4 else 4 if i == 0 else 3,)
+        return _GL_GRAY + (0,) if y > 5 else None
+    return dot
+
+
+_LI_DRAW = dict(context=_li_context, tokens=_li_tokens, cost=_li_cost, rate=_li_rate, left=_li_left, agents=_li_agents)
+
+
+def _li_clock(s):
+    s = max(0, math.ceil(s - 1e-6))
+    h, m = s // 3600, s // 60 % 60
+    return '{}h {:02d}m'.format(h, m) if h else '{}:{:02d}'.format(m, s % 60)
+
+
+def _li_says(k, v, u):
+    if k == 'context':
+        return '{}%'.format(_tc_near(v)), 'almost full' if v > 85 else 'full'
+    if k == 'tokens':
+        return '{:,}'.format(_tc_near(v)), 'tokens'
+    if k == 'cost':
+        return '${:.2f}'.format(math.floor(v * 100 + .5) / 100), 'so far'
+    if k == 'rate':
+        return ('0%', 'open again') if u >= 0 else ('{}%'.format(_tc_near(v)), 'limit hit' if v >= 99.5 else 'used')
+    if k == 'left':
+        return ('Reset', '') if u >= 0 else (_li_clock(v), 'until it resets')
+    n = math.floor(v + 1e-6)
+    return str(n), 'agent' if n == 1 else 'agents'
+
+
+def _li_put(s, row, oy, k, t, v, end=None, of=_LI_WINDOW):
+    i, u = LIMITS.index(k), t - end if end is not None and t >= end and k in ('rate', 'left') else -1
+    _gl_paint(s, row, oy, _LI_DRAW[k](t, v, u, of, end), t, i + 61, u < .1 if u >= 0 else (math.floor(t * 12) + i * 5 + 2) % 25 < 2)
+    a, b = _li_says(k, v, u)
+    s.say(_GL_AT, row + 1, a, _GL_RED if (k == 'context' and v > 85) or (k == 'rate' and u < 0 and v >= 99.5) else _GL_WHITE)
+    s.say(_GL_AT, row + 2, b, _LI_GREY)
+
+
+def limits_lines(kind, t, value, end=None, of=_LI_WINDOW, bg=(40, 40, 40), color=True):
+    """One gauge, t seconds in: three lines, 47 wide. kind is one of LIMITS. value is a percent for context and rate, tokens, dollars, seconds, or how many agents."""
+    s = _Sheet(47, 3)
+    _li_put(s, 0, 0, kind, t, value, end, of)
+    return s.lines(bg, color)
+
+
+def limits_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All six with made-up numbers, one under the other. The clock is a real one."""
+    p, s = _px_one(t / _GL_FULL), _Sheet(47, 30 if tall else 23)
+
+    def step(q):
+        return _px_one((p - q) / .06)
+    v = dict(context=34 + 58 * p, tokens=84210 + 12690 * p, cost=.84 + 1.27 * p, rate=52 + 48 * _px_one(p / .8), left=_GL_FULL - t, agents=1 + step(.12) + step(.32) + step(.52) + step(.72))
+    for i, k in enumerate(LIMITS):
+        if tall:
+            s.say(0, i * 5, _LI_NAMES.get(k, k), _GL_WHITE)
+        _li_put(s, i * 5 + 1 if tall else i * 4, 1 if tall else 0, k, t, v[k], _GL_FULL, _GL_FULL + .6)
+    return s.lines(bg, color)
+
+
+def limits_read(data, now=None):
+    """The numbers in what Claude Code hands a status line, as a dict: context, tokens, cost, rate, and left."""
+    def part(d, k):
+        d = d.get(k) if isinstance(d, dict) else None
+        return d if isinstance(d, dict) else {}
+
+    def num(d, k):
+        v = d.get(k)
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 else None
+    c, r, out = part(data, 'context_window'), part(part(data, 'rate_limits'), 'five_hour'), {}
+    a, b, ends = num(c, 'total_input_tokens'), num(c, 'total_output_tokens'), num(r, 'resets_at')
+    out['context'], out['rate'], out['cost'] = num(c, 'used_percentage'), num(r, 'used_percentage'), num(part(data, 'cost'), 'total_cost_usd')
+    out['tokens'] = None if a is None and b is None else (a or 0) + (b or 0)
+    out['left'] = None if ends is None else max(0, ends - (time.time() if now is None else now))
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def _limits_main(args):
+    import json
+    if args[:1] in (['--help'], ['-h']):
+        print('Six gauges for agents: {}.\n\n  cli-kit limits                  all six, with made-up numbers\n  cli-kit limits context 62       one, with your number: a percent, tokens, dollars, seconds, or agents\n\nIn Claude Code, set "cli-kit limits context" as your status line, and it shows the real number. It works for context, tokens, cost, rate, and left.'.format(', '.join(LIMITS)))
+        return 0
+    if not args:
+        tall = _tc_size()[1] > 30
+        return _sheet_run('limits', [], 30 if tall else 23, 47, 0, 8, lambda t, p, end, ok, bg, color: limits_all(t, bg, color, tall))
+    kind = args[0]
+    if kind not in LIMITS:
+        print('There is no "{}". Try one of these: {}'.format(kind, ', '.join(LIMITS)), file=sys.stderr)
+        return 1
+    if len(args) > 1:
+        raw = re.sub(r'[$,%]', '', args[1])
+        if not re.fullmatch(r'[0-9]{1,12}(\.[0-9]+)?', raw):
+            print('"{}" is not a number.'.format(args[1]), file=sys.stderr)
+            return 1
+        v = float(raw)
+        if not sys.stdout.isatty():
+            print('\n'.join(limits_lines(kind, 1, v, color=False)))
+            return 0
+        left = kind == 'left'
+        of = max(v, 1) if left and v < _LI_WINDOW else _LI_WINDOW
+        return _sheet_run('limits', [], 3, 47, 0, 6, lambda t, p, end, ok, bg, color: limits_lines(kind, t, max(0, v - t) if left else v, None, of, bg, color))
+    if sys.stdin.isatty():
+        print('Give it a number, like this: cli-kit limits {} 62'.format(kind), file=sys.stderr)
+        return 1
+    try:
+        v = limits_read(json.loads(sys.stdin.read())).get(kind)
+    except ValueError:
+        v = None
+    if v is None:
+        print('{}: not known yet'.format(_LI_NAMES.get(kind, kind)))
+        return 0
+    # a status line can lose the spaces a line starts with, so those are blank dots instead
+    lines = limits_lines(kind, time.time() % 600, v, color=_tc_mode())
+    print('\n'.join('\u2800' * (len(l) - len(l.lstrip(' '))) + l.lstrip(' ') for l in lines))
+    return 0
+
+
 # elevator: opens on the wrong floor until your command is done
 
 _EL_LAP, _EL_GO, _EL_OVER, _EL_WHITE, _EL_RED, _EL_GOLD, _EL_INK = 2.2, 1.64, 5.9, (255, 255, 255), (255, 34, 46), (255, 214, 40), (14, 12, 18)
@@ -14201,6 +14470,8 @@ def main():
         return _upload_main(args[1:])
     if args[:1] == ['galaxy']:
         return _galaxy_main(args[1:])
+    if args[:1] == ['limits']:
+        return _limits_main(args[1:])
     if args[:1] == ['press']:
         return _press_main(args[1:])
     if args[:1] == ['working']:

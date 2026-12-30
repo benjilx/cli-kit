@@ -4,7 +4,7 @@
 
 UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, and visual effects.
 
-44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
+44 loading states, 12 tqdm bars, 34 agent spinners, 18 loaders, 12 text effects, a download that fills the window with water, git log as a subway map, a cat, ping as a heart monitor, git push as a rocket launch, six charts, the weather in the window, a list to pick from, commands as a checklist, a permission card and a question card for agents, a usage meter for agents, a pet for your prompt, a Christmas tree, 12 Christmas loaders, six loaders in blood red, a subagent tree, an agent receipt, thinking that folds, a waterfall, a departure board, parallel bars, an aquarium for slow commands, controls drawn as text, autocorrect for the command line, thermal typing, your day as a map, eight spinners that show what the job is doing, a multiplayer terminal, a paper ball to shoot your files into the bin, a background that follows the sun, a lamp with a pull cord for light and dark mode, a toaster that pops when your command is done, a zip file you unzip by pulling the zip, six upload states that carry your file away, six error states that wreck the bar, six download states that show you the file as it lands, six controls made of liquid metal, six action spinners, six glitch spinners, a download that flies you to a galaxy, an elevator that stops at the wrong floors, a globe for network requests, snow that settles on your output, a cursor that is the loader, snake and breakout to play while you wait, a game to play while a command runs, rm -rf with a fuse that only moves things to the Trash, a status line for agents, and a tool to draw your own spinner. Works in Python (with or without tqdm), Node, Rust, Plop, and shell scripts.
 
 Made by Benji, [@benjix](https://x.com/benjix) on X.
 
@@ -1165,6 +1165,23 @@ cli-kit elevator npm install
 - **It needs 22 lines.** In a smaller window the command just runs as usual.
 
 In code, `elevatorLines(seconds, { end })` gives the 21 lines to draw. In Python it is `elevator_lines`.
+
+## Galaxy download
+
+A download that flies you to a galaxy. The stars go as fast as your connection does, and when the file is here, you arrive.
+
+```bash
+cli-kit galaxy https://example.com/demo.mov
+```
+
+<p align="center"><img src="previews/galaxy.gif" width="480" alt="A download in a terminal, drawn as a flight through the stars. The stars stretch into lines as it speeds up, drift while the connection is lost, speed up again, and end at a turning galaxy"></p>
+
+- **It really downloads.** The file lands in the folder you are in. Add a name after the address to save it as something else.
+- **If the connection drops,** you drift, and it picks up where it left off if the server allows it.
+- **It never writes over a file.** If the name is taken, it says so and stops.
+- **Try it with nothing to download:** `cli-kit galaxy` plays a sample.
+
+In code, `galaxyStart()` gives you the stars, `galaxyStep(stars, seconds, speed)` moves them, and `galaxyLines(stars, { name, got, size, speed })` gives the 21 lines to draw. In Python they are `galaxy_start`, `galaxy_step`, and `galaxy_lines`.
 
 ## Glitch spinners
 

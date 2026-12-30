@@ -12764,6 +12764,267 @@ def _action_main(args):
     return _sheet_run('action', cmd, 3, 47, 1.8, None, lambda t, p, end, ok, bg, color: action_lines(kind, t, None, None, end if ok else None, bg, color))
 
 
+# galaxy: a download that flies you to a galaxy
+
+_GX_WHITE, _GX_DIM, _GX_SKY, _GX_VIOLET, _GX_MB, _GX_OVER = (255, 255, 255), (150, 150, 150), (120, 190, 255), (150, 130, 255), 1e6, 6.3
+
+
+def _gx_rnd(n):
+    v = math.sin(n * 127.1 + 311.7) * 43758.5453
+    return v - math.floor(v)
+
+
+def _gx_size(n):
+    if n >= 1e9:
+        return '{:.1f} GB'.format(_tc_near(n / 1e8) / 10)
+    if n >= 1e8:
+        return '{} MB'.format(_tc_near(n / _GX_MB))
+    return '{:.1f} MB'.format(_tc_near(n / 1e5) / 10) if n >= _GX_MB else '{} KB'.format(_tc_near(n / 1000))
+
+
+def galaxy_start():
+    """A sky full of stars."""
+    return dict(t=0, v=0, go=0)
+
+
+def galaxy_step(s, dt, speed):
+    """Moves through the stars. speed is in bytes a second: a phone signal is a stroll, and 100 MB a second is flat out."""
+    to = _px_one(math.log1p(speed / 4e5) / math.log1p(250))
+    s['v'] += (to - s['v']) * (1 - math.exp(-dt * (3.4 if to > s['v'] else 6)))
+    s['go'] += (.012 + s['v'] ** 2.2 * 1.5) * dt
+    s['t'] += dt
+    return s
+
+
+def galaxy_lines(s, name='demo.mov', got=0, size=None, speed=0, lost=False, end=None, bg=(40, 40, 40), color=True):
+    """The flight: 21 lines, 43 wide. got and size are bytes, and end is how long ago it finished, or None."""
+    g, mix, one, rnd, cx, cy = _Sheet(43, 21), _px_mix, _px_one, _gx_rnd, 42.5, 37.5
+    big, fast, t = 0 if end is None else 1 - (1 - one(end / 1.15)) ** 3, s['v'] ** 1.8, s['t']
+    for i in range(150):
+        z = 1 - ((s['go'] * (.75 + rnd(i) * .5) + rnd(i + 500)) % 1)
+        a, off = rnd(i + 900) * math.pi * 2 + i * 2.4, 5 + rnd(i + 77) * 7
+        r0, r1 = off / (z + .06), off / (z + .004 + fast * .3 * (1.15 - z) + .06)
+        if r1 > 62:
+            continue
+        ca, sa, n = math.cos(a), math.sin(a), max(1, math.ceil(r0 - r1))
+        tint = mix(_GX_SKY if i % 3 else _GX_VIOLET, _GX_WHITE, .25 if i % 5 else 1)
+        for j in range(n):
+            r, q = r0 - j, 1 - j / n
+            x, y = cx + ca * r, cy + sa * r
+            if r < 9 or (abs(x - cx) < 15 and abs(y - cy) < 7 and not big) or y > 75:
+                continue
+            if big and math.hypot((x - cx) * .8, (y - cy) * 1.3) < big * 20 * 1.7:
+                continue
+            lit = one((r - 7) / 22) * (.35 + .65 * q) * (.55 + .45 * math.sin(t * 2 + i) if fast < .02 else 1)
+            if lit > .12:
+                g.dot(x, y, mix(bg, mix(tint, _GX_WHITE, q * q * fast), lit))
+    if big:
+        # you arrive at a galaxy: two arms of stars around a bright middle, turning, faster near the center
+        turn, ct, st = (1 - big) * 2.6, math.cos(-.34), math.sin(-.34)
+
+        def glow(x, y):
+            dx, dy = (x - 21.25) * 2, (y - 18.75) * 2
+            r = math.hypot(dx * ct + dy * st, (dy * ct - dx * st) / .46) / big
+            return mix((255, 214, 170), (90, 110, 220), one(r / 16)) + (.42 * (1 - r / 40) ** 2.4,) if r < 40 else None
+        g.box(0, 0, 43, 38, glow)
+        for i in range(900):
+            core, q = i % 10 < 3, rnd(i + 40)
+            r = 1 + 8 * q * q if core else 5 + 36 * q ** .8
+            arm = rnd(i + 80) * math.pi * 2 if i % 10 == 9 else i % 2 * math.pi + (rnd(i + 80) + rnd(i + 81) - 1) * (3 if core else .62)
+            a = arm + math.log(r / 4 + 1) * 2.1 - t * 1.5 / (1 + r * .09) - turn
+            u, w = math.cos(a) * r * big, math.sin(a) * r * big * .46
+            x, y, far = cx + u * ct - w * st, cy + u * st + w * ct, r / 41
+            if y > 75:
+                continue
+            tint = mix((255, 244, 220), (255, 206, 140), q) if core else (255, 130, 190) if i % 13 == 0 else mix((225, 236, 255), (110, 170, 255) if i % 3 else (180, 140, 255), far)
+            g.dot(x, y, mix(bg, tint, (1 if core else 1 - far * .22) * (.82 + .18 * math.sin(t * 2.2 + i * 1.7)) * one(big * 2.5)))
+    short = name[:22]
+    if not big:
+        for y, w, c in ((9, short, None), (10, '{}%'.format(math.floor(min(1, got / size) * 100)) if size else _gx_size(got), _GX_DIM)):
+            g.say(_tc_near(21.5 - len(w) / 2), y, w, c)
+    if end is not None:
+        g.say(0, 20, '✔', (48, 209, 88))
+        g.say(2, 20, short)
+        w, c = _gx_size(got), _GX_DIM
+    else:
+        g.say(0, 20, '{} of {}'.format(_gx_size(got), _gx_size(size)) if size else _gx_size(got), _GX_DIM)
+        w, c = ('Connection lost', (255, 105, 97)) if lost else (_gx_size(speed) + '/s', None)
+    g.say(43 - len(w), 20, w, c)
+    return g.lines(bg, color)
+
+
+def _gx_rate(t):
+    # the sample: slow, then fast, then the connection drops for a moment, and then it is back
+    if t >= _GX_OVER:
+        return 0
+    if t < 2.1:
+        v = 3 + 4 * t if t < .5 else 5 + 137 * _px_ease((t - .5) / 1.6)
+    elif t < 3.05:
+        v = 142 + 5 * math.sin(t * 9) if t < 2.9 else 142 * (1 - (t - 2.9) / .15)
+    else:
+        v = 0 if t < 4.3 else 146 * _px_ease((t - 4.3) / .6) if t < 4.9 else 146 + 5 * math.sin(t * 8)
+    return max(0, v) * _GX_MB
+
+
+_GX_SUM = []
+
+
+def galaxy_sample(s, t, bg=(40, 40, 40), color=True):
+    """A made-up download, t seconds in."""
+    if not _GX_SUM:
+        _GX_SUM.append(0)
+        for i in range(math.ceil(_GX_OVER * 60)):
+            _GX_SUM.append(_GX_SUM[-1] + _gx_rate(i / 60) / 60)
+    return galaxy_lines(s, 'demo.mov', _GX_SUM[min(len(_GX_SUM) - 1, math.floor(t * 60))], _GX_SUM[-1], _tc_near(_gx_rate(t) / _GX_MB) * _GX_MB, 3.05 < t < 4.3, t - _GX_OVER if t >= _GX_OVER else None, bg, color)
+
+
+def _gx_fetch(url, fd, st):
+    """Downloads into fd. st says how far it is, and it picks up where it left off if the connection drops."""
+    import errno
+    import ssl
+    import urllib.error
+    import urllib.request
+    tries, same = 0, None
+    while tries < 8 and not st['stop']:
+        try:
+            ask = {'User-Agent': 'cli-kit', 'Accept-Encoding': 'identity'}
+            if st['got']:
+                ask['Range'] = 'bytes={}-'.format(st['got'])
+                if same:
+                    ask['If-Range'] = same
+            with urllib.request.urlopen(urllib.request.Request(url, headers=ask), timeout=15) as res:
+                if st['got'] and res.status != 206:
+                    st['got'] = 0
+                    os.ftruncate(fd, 0)
+                tag, size = res.headers.get('ETag') or '', res.headers.get('Content-Length') or ''
+                same = tag if tag.startswith('"') else res.headers.get('Last-Modified')
+                if size.isdigit() and int(size) and not res.headers.get('Content-Encoding'):
+                    st['size'] = st['got'] + int(size)
+                st['lost'] = False
+                while not st['stop']:
+                    d = res.read1(65536)
+                    if not d:
+                        break
+                    os.lseek(fd, st['got'], os.SEEK_SET)
+                    left = memoryview(d)
+                    while left:
+                        left = left[os.write(fd, left):]
+                    st['got'] += len(d)
+                    st['seen'].append((time.time(), len(d)))
+                    tries = 0
+            if st['stop']:
+                break
+            if st['size'] and st['got'] < st['size']:
+                raise OSError('short')
+            st['end'] = time.time()
+            break
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or tries >= 7:
+                st['bad'] = 'The server said {}{}.'.format(e.code, ' ' + e.reason if e.reason else '')
+                break
+        except Exception as e:
+            if isinstance(getattr(e, 'reason', e), ssl.SSLCertVerificationError):
+                st['bad'] = 'Python could not check that the site is who it says it is, so nothing was saved.'
+                break
+            if getattr(e, 'errno', None) in (errno.EACCES, errno.ENOSPC, errno.EROFS, errno.EIO):
+                st['bad'] = str(e)
+                break
+        st['lost'] = True
+        tries += 1
+        time.sleep(min(5, .6 * tries))
+    st['done'] = True
+
+
+def _galaxy_main(args):
+    from urllib.parse import unquote, urlparse
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('A download that flies you to a galaxy. The stars go as fast as your connection does.\n\n  cli-kit galaxy https://example.com/demo.mov             saves demo.mov here\n  cli-kit galaxy https://example.com/demo.mov movie.mov   saves it under another name\n  cli-kit galaxy                                          a sample, nothing is downloaded\n\nIf the connection drops, it waits, and picks up where it left off.')
+        return 0
+    url, to = args[0] if args else None, args[1] if len(args) > 1 else None
+
+    def no(text):
+        print(text, file=sys.stderr)
+        return 1
+    if url:
+        try:
+            u = urlparse(url)
+            fine = u.scheme in ('http', 'https') and bool(u.hostname)
+        except ValueError:
+            fine = False
+        if not fine:
+            return no('cli-kit galaxy needs a web address, like https://example.com/demo.mov')
+        if not to:
+            to = re.sub(r'[\x00-\x1f\x7f\\/]', '', unquote(u.path.rstrip('/').rsplit('/', 1)[-1]))
+            to = 'download' if to in ('', '.', '..') else to
+        for f in (to, to + '.part'):
+            if os.path.exists(f):
+                return no('{} is already here. Give it another name: cli-kit galaxy {} name'.format(f, url))
+    size = _tc_size()
+    tty = sys.stdout.isatty() and size[0] >= 43 and size[1] > 21
+    if not url and not tty:
+        return no('cli-kit galaxy needs a terminal, at least 43 columns wide and 22 lines tall.')
+    bg, color = (_px_window(), _tc_mode()) if tty else (None, None)
+    s, st, part = galaxy_start(), dict(got=0, size=None, lost=False, end=None, bad=None, seen=[], stop=False, done=False), None
+    if url:
+        part = to + '.part'
+        try:
+            fd = os.open(part, os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o666)
+        except OSError as e:
+            return no('{} could not be made here: {}'.format(part, e.strerror))
+        threading.Thread(target=_gx_fetch, args=(url, fd, st), daemon=True).start()
+
+    def on_int(*_):
+        st['stop'] = True
+
+    def saved():
+        # it only gets its real name once all of it is here
+        if st['end'] and not st['stop']:
+            if not os.path.exists(to):
+                os.rename(part, to)
+                return True
+            st['bad'], st['end'] = 'Another {} turned up while it was downloading, so yours is {}.'.format(to, part), None
+        elif os.path.exists(part):
+            os.remove(part)
+        return False
+    before, t0, ok = signal.signal(signal.SIGINT, on_int), time.time(), None
+    try:
+        if tty:
+            with _PxStrip(21) as strip:
+                last = tick = t0
+                while True:
+                    now = time.time()
+                    if url:
+                        seen = st['seen'] = [q for q in st['seen'] if now - q[0] < 1]
+                        speed = sum(q[1] for q in seen) / max(.25, min(1, now - t0))
+                        if ok is None and (st['done'] or st['stop']):
+                            os.close(fd) if st['done'] else None
+                            ok = saved()
+                        galaxy_step(s, now - last, 0 if ok else speed)
+                        strip.draw(galaxy_lines(s, os.path.basename(to), st['got'], st['size'], speed, st['lost'], now - st['end'] if ok else None, bg, color))
+                        if ok is False or (ok and (st['stop'] or now - st['end'] > 2.2)):
+                            break
+                    else:
+                        galaxy_step(s, now - last, _gx_rate(now - t0))
+                        strip.draw(galaxy_sample(s, now - t0, bg, color))
+                        if st['stop'] or now - t0 > _GX_OVER + 2.4:
+                            break
+                    last, tick = now, max(time.time(), tick + 1 / 30)
+                    time.sleep(max(0, tick - time.time()))
+        else:
+            while not st['done'] and not st['stop']:
+                time.sleep(.05)
+            ok = saved()
+    finally:
+        signal.signal(signal.SIGINT, before)
+    if st['stop'] and not ok:
+        return 130
+    if url and not ok:
+        return no(st['bad'] or 'The connection did not come back, so nothing was saved.')
+    if url and not tty:
+        print('Saved {}, {}'.format(to, _gx_size(st['got'])))
+    return 0
+
+
 # glitch: six glitch spinners
 
 _GL_WHITE, _GL_RED, _GL_CYAN, _GL_GOLD, _GL_GREEN, _GL_GRAY = (255, 255, 255), (255, 34, 46), (0, 220, 255), (255, 214, 40), (48, 230, 96), (128, 128, 136)
@@ -13276,6 +13537,8 @@ def main():
         return _unzip_main(args[1:])
     if args[:1] == ['upload']:
         return _upload_main(args[1:])
+    if args[:1] == ['galaxy']:
+        return _galaxy_main(args[1:])
     if args[:1] == ['glitch']:
         return _glitch_main(args[1:])
     if args[:1] == ['elevator']:

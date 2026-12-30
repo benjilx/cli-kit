@@ -244,6 +244,12 @@ export function galaxyStart(): Galaxy;
 export function galaxyStep(s: Galaxy, seconds: number, speed: number): Galaxy;
 /** The flight: 21 lines, 43 wide. got and size are bytes, and end is how long ago it finished, or null. */
 export function galaxyLines(s: Galaxy, options?: { name?: string; got?: number; size?: number | null; speed?: number; lost?: boolean; end?: number | null; bg?: number[]; color?: boolean | 256 }): string[];
+/** The six git commands: commit, push, pull, merge, stash, and revert. */
+export const GITS: string[];
+/** One git command, t seconds in: three lines, 47 wide. end is when it was done, and bad is what went wrong, such as 'Conflict'. */
+export function gitLines(kind: string, t: number, options?: { end?: number | null; bad?: string | false; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other. */
+export function gitAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six glitch gauges: context, tokens, cost, rate, left, and agents. */
 export const LIMITS: string[];
 /** One gauge, t seconds in: three lines, 47 wide. value is a percent for context and rate, tokens, dollars, seconds, or how many agents. */

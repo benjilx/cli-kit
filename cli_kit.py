@@ -11330,8 +11330,8 @@ def _sheet_percent(text):
     return p
 
 
-def _sheet_run(name, args, rows, cols, hold, seconds, draw, keep=True):
-    """Runs a command and draws while it runs. draw(t, p, end, ok, bg, color) gives the lines. p follows the percent the command prints. keep False leaves at once if it fails."""
+def _sheet_run(name, args, rows, cols, hold, seconds, draw, keep=True, seen=None):
+    """Runs a command and draws while it runs. draw(t, p, end, ok, bg, color) gives the lines. p follows the percent the command prints. keep False leaves at once if it fails. seen is a dict that gets what the command printed."""
     size = _tc_size()
     if not sys.stdout.isatty() or size[0] < cols or size[1] <= rows:
         if not args:
@@ -11360,6 +11360,8 @@ def _sheet_run(name, args, rows, cols, hold, seconds, draw, keep=True):
                 if not d:
                     break
                 st['text'] = (st['text'] + dec.decode(d))[-200000:]
+                if seen is not None:
+                    seen['text'] = st['text']
                 v = _sheet_percent(re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', st['text'][-4000:]))
                 if v is not None:
                     st['p'] = max(st['p'] or 0, v)
@@ -14248,6 +14250,271 @@ def _limits_main(args):
     return 0
 
 
+# git: commit, push, pull, merge, stash, and revert, in the glitch style. Each one runs the real git command
+
+_GT_WOOD = (214, 150, 84)
+
+
+# each one gives the color of a dot, from the middle: x is -30 to 30, y is -6 to 6. u is seconds since it was done, or -1, and bad is what went wrong
+def _gt_commit(t, u, bad):
+    # a fist stamps the changes one after another, and each one joins the line
+    one, ease, seg, floor = _px_one, _gl_ease, _gl_seg, math.floor
+    e = t if u < 0 else t - u
+    n, q = floor(e), t % 1 if u < 0 else 0
+    slid = ease(one(q / .34)) if u < 0 else 1 - (1 - ease(one(e % 1 / .34))) * (1 - one(u / .08))
+    hit = q - .5 if u < 0 else u - .16  # seconds since it landed
+    up = 0 if hit < -.14 else ((hit + .14) / .14) ** 2 if hit < 0 else 1 - ease(one((hit - .16) / .26))
+    low, hop = -6.4 + 12 * up, -1.7 * math.exp(-hit * 9) * abs(math.cos(hit * 16)) if hit > 0 else 0
+
+    def dot(x, y):
+        if low - 3.6 < y < low and abs(x) < 10.4:
+            return _GL_RED + (8,)
+        if up > .02 and _gl_fist(x / .8, (y - low + 8.2) / .62):
+            return _GL_WHITE + (7,)
+        at = x / 21 + n - 1 + slid
+        k = floor(at + .5)
+        X = (at - k) * 21
+        Y = y - .4 - (0 if k == n else hop) - (70 * u * u if u >= 0 and k > n else 0)
+        done = k < n or (k == n and hit >= 0)
+        if abs(X) > 9:
+            return _GL_GOLD + (1,) if k + (.5 if X > 0 else -.5) < n and abs(Y) < .6 else None
+        if abs(Y) > 5.2:
+            return None
+        if abs(X) > 7.9 or abs(Y) > 4.1:
+            return ((_GL_RED if bad and k == n else _GL_GREEN) if done else _GL_WHITE) + (3,)
+        if done and bad and k == n:
+            return _GL_RED + (4,) if abs(X) < 3.4 and abs(abs(X) - abs(Y) * 1.6) < .9 else None
+        if done:
+            return _GL_GREEN + (4,) if min(seg(X, Y, -3.4, .2, -1, 2), seg(X, Y, -1, 2, 3.8, -2)) < 1.05 else None
+        if (abs(Y + 1.2) < .55 and -5.4 < X < 4) or (abs(Y - .9) < .55 and -5.4 < X < 5.4 - 5 * _el_rnd(k, 3)):
+            return _GL_GRAY + (2,)
+        return None
+    return dot
+
+
+def _gt_push(t, u, bad):
+    # two hands shove a block off the edge
+    one, sin, floor = _px_one, math.sin, math.floor
+    heave = sin(t * 7) if u < 0 else 0
+    bx = -4 + 11 * (1 - math.exp(-t / 3)) + 1.2 * heave if u < 0 else 7 + 12 * _gl_ease(one(u / .16))
+    v = 0 if u < .14 else u - .14
+    by, tip, hx = 60 * v * v, v * 7, min(bx, 13) - 6.2
+    ct, st, sink = math.cos(tip), sin(tip), u - .3 if u > .3 else -1
+
+    def dot(x, y):
+        X0, Y0 = x - bx - v * 14, y - .1 - by
+        X, Y = X0 * ct + Y0 * st, Y0 * ct - X0 * st
+        if abs(X) < 5.6 and abs(Y) < 4.2:
+            return _GL_CYAN + (3,) if abs(X) > 4.4 or abs(Y) > 3.1 or abs(abs(X) - abs(Y) * 1.3) < .8 else None
+        for ay, s in ((-2.2, 1), (2.2, -1)):
+            e = hx - 1 + (0 if s > 0 else -1.4 * abs(heave))
+            if e - 2.6 < x < e and abs(y - ay) < 2:
+                return _GL_WHITE + (4,)
+            if x <= e - 2.6 and abs(y - ay - .4 * sin(x * .3 + t * 20) * (.5 if u < 0 else 0)) < 1.05:
+                return (_GL_RED if x < e - 13 else _GL_WHITE) + (3,)
+        if y > 4.4 and x < 15:
+            return _GL_GRAY + (1,) if y < 5.4 or (x + floor(y) * 2) % 5 < 2 else None
+        if 0 < sink < .5 and y > 6 - 9 * sin(one(sink / .5) * math.pi) * (1 - abs(x - 23) / 9) and abs(abs(x - 23) - sink * 34 * .22) < 1.4:
+            return _GL_GOLD + (2,)
+        return _GL_GRAY + (1,) if u < 0 and bx - 5 < x < bx + 9 and abs(y - 3.9) < .5 and _el_rnd(floor(t * 14), floor(x)) < .25 else None
+    return dot
+
+
+def _gt_pull(t, u, bad):
+    # a rope drags a crate in from the dark
+    one, ease, sin, floor, pi = _px_one, _gl_ease, math.sin, math.floor, math.pi
+    tug = t % .8 / .8
+    if u < 0:
+        cx = 24 - 14 * (1 - math.exp(-t / 3.4)) - 2.4 * ease(one(tug / .35)) + 2.4 * ease(one((tug - .5) / .5))
+    else:
+        cx = 24 - 14 * (1 - math.exp(-(t - u) / 3.4)) - 14 * ease(one(u / .24))
+    hx, tight, T = -22 + (2 * sin(tug * pi * 2) if u < 0 else 0), .5 + .5 * math.cos(tug * pi * 2) if u < 0 else one(u * 5) * 2.4, floor(t * 12)
+
+    def dot(x, y):
+        if _gl_fist((x - hx) / .8, (y + .4) / .8):
+            return _GL_WHITE + (4,)
+        if cx - 7.4 < x < cx + 7.4 and -5.2 < y < 4.6:
+            a, b = x - cx, y + .3
+            return _GT_WOOD + (3,) if abs(a) > 6 or abs(b) > 3.6 or abs(a * .62 - b) < .9 or abs(a * .62 + b) < .9 else None
+        if hx + 5 < x < cx - 7:
+            if u >= .2:
+                if 0 < y < 4.6:
+                    return _GL_GOLD + (2,) if abs(y - 3.4 - .7 * sin(x * 1.1)) < .8 else None
+            else:
+                k = (x - hx - 5) / max(1, cx - hx - 12)
+                if abs(y + .4 - 3.2 * tight * sin(k * pi) * .8) < 1.05:
+                    return None if floor(x + y * 1.4 - hx) % 4 == 0 else _GL_GOLD + (2,)
+        if 4.6 < y < 5.7:
+            return _GL_GRAY + (1,)
+        return _GL_GRAY + (0,) if u < 0 and x > 14 and _el_rnd(floor(x) + T * 3, floor(y)) < (x - 14) / 60 else None
+    return dot
+
+
+def _gt_merge(t, u, bad):
+    # two halves of a face slam together. If there is a conflict, they do not line up
+    one, hyp, floor = _px_one, math.hypot, math.floor
+    q = t % 1.15 / 1.15
+    if u < 0:
+        gap = 1.6 + 15 * (_gl_ease(q / .55) if q < .55 else 1 - ((q - .55) / .17) ** 2 if q < .72 else 0)
+    else:
+        gap = 12 * (1 - (u / .09) ** 2) if u < .09 else 1.4 if bad else 0
+    off = 2.1 if bad else .9 * (1 - one(gap / 8)) if u < 0 else 0
+    hit, happy = (q - .72) * 1.15 if u < 0 else u - .09, u >= .2 and not bad
+
+    def dot(x, y):
+        side = -1 if x < 0 else 1
+        X, Y = x - side * gap, y + side * off
+        if 0 <= hit < .3 and abs(x) < 4 + hit * 30 and abs(abs(y) - 2 - hit * 14) < 1.1 and abs(x) > hit * 18 and floor(x) % 3:
+            return _GL_GOLD + (5,)
+        if X * side < 0 or hyp(X / 13, Y / 5.7) > 1:
+            return None
+        ink = _GL_WHITE if side < 0 else _GL_RED if bad and u >= 0 else _GL_CYAN
+        if hyp((abs(X) - 5.2) / 2.5, (Y + 1.3) / 1.4) < 1:  # the eyes shut when it is happy
+            return ink + (3,) if (abs(Y + 1.7) < .55 if happy else hyp(abs(X) - 5.2, Y + 1.3) < .8) else None
+        if abs(X) < 7 and abs(Y - (3.4 - (X / 7) ** 2 * 1.9 if happy else 2.7)) < .95:
+            return ink + (2,) if not happy and floor(X + 30) % 3 == 0 else None
+        return ink + (2,)
+    return dot
+
+
+def _gt_stash(t, u, bad):
+    # everything goes under the rug
+    one, ease, sin, floor, rnd = _px_one, _gl_ease, math.sin, math.floor, _el_rnd
+    q, T = t % 1.05 / 1.05, floor(t / 1.05)
+    stroke = ease(q / .55) if q < .55 else 1 - ease((q - .55) / .45)
+    bx, full = -25 + 21 * stroke if u < 0 else -4 - 20 * ease(one((u - .1) / .3)), 1 - math.exp(-t / 2.6) if u < 0 else 1
+    lift = 2.4 * (sin(one(q / .62) * math.pi) if q < .62 else 0) if u < 0 else 2.4 * (1 - one(u / .12))
+    lump = 2 + 4.4 * full * (1 if u < 0 else 1 - .15 * sin(one(u / .3) * math.pi))
+    bits = []
+    for i in range(6 if u < 0 else 0):
+        home = -19 + i * 3.4 + 2 * rnd(i, T)
+        gx = max(home, bx + 4.6 + i * .7) if q < .55 else home
+        if gx < 6 and not (q > .55 and home < bx + 3):
+            bits.append((gx, 4.4 - (2.2 * rnd(i, T + 9) if gx > home else 0), (_GL_CYAN, _GL_WHITE, _GL_RED)[i % 3]))
+
+    def dot(x, y):
+        top = 4.2 - lump * math.exp(-(((x - 15) / 6.5) ** 2)) - lift * one((8 - x) / 8)
+        if 1 < x < 28 and top < y < top + 2.3:
+            return (_GL_GOLD if floor(x) % 6 < 2 else _GL_RED) + (3,)
+        if 28 <= x < 30 and 3.8 < y < 6 and floor(y * 2) % 2:
+            return _GL_GOLD + (2,)
+        if 1 < x < 28 and top + 2.3 <= y < 5.6 and rnd(floor(x), floor(y)) < .5:
+            return _GL_GRAY + (1,)
+        X = x - bx
+        if .8 < y < 5.4 and abs(X) < 1.6 + (y - .8) * .75:
+            return _GL_RED + (5,) if y < 2.2 else _GL_GOLD + (5,) if floor(X + 40) % 2 else None
+        if _gl_seg(x, y, bx, .6, bx - 5, -6) < .95:
+            return _GT_WOOD + (5,)
+        for gx, gy, ink in bits:
+            if math.hypot(x - gx, y - gy) < 1.15:
+                return ink + (4,)
+        return _GL_GRAY + (0,) if y > 5 else None
+    return dot
+
+
+_GT_CUT = ((-5, -4.4), (0, -5), (5, -4.2), (-3.4, -1.6), (3.2, -2), (0, .6), (0, 3), (-3.6, 5.2), (3.6, 5.2))
+
+
+def _gt_revert(t, u, bad):
+    # a smashed glass flies back together
+    one, sin, hyp, rnd = _px_one, math.sin, math.hypot, _el_rnd
+    e = .4 + .24 * sin(t * 2.2) if u < 0 else .4 * (1 - _gl_ease(u / .24)) if u < .24 else 0
+    bits = []
+    for i, (a, b) in enumerate(_GT_CUT):
+        s, r = e * (1.4 + rnd(i, 3)), e * (rnd(i, 5) - .5) * 5
+        bits.append((a * 2.7 * s, (b + 1.4) * .5 * s - e * 1.2 * (rnd(i, 8) - .3), math.cos(r), sin(r), a, b))
+
+    def wide(Y):
+        return 8.4 * math.sqrt(one(1 - ((Y + 5.6) / 6.8) ** 2)) + .5 if Y < 1 else .95 if Y < 4.2 else 5.4
+
+    def near(x, y):
+        return min(range(9), key=lambda i: hyp(x - _GT_CUT[i][0], (y - _GT_CUT[i][1]) * 1.2))
+
+    def dot(x, y):
+        for i, (bx, by, c, s, a, b) in enumerate(bits):
+            X0, Y0 = x - bx - a, y - by - b
+            X, Y = X0 * c + Y0 * s + a, Y0 * c - X0 * s + b
+            if Y < -5.8 or Y > 5.8 or abs(X) > wide(Y) or (e > 0 and near(X, Y) != i):
+                continue
+            if Y < .4 and abs(X) < wide(Y) - 1.5:
+                if Y > -3 + .4 * sin(X + t * 6):
+                    return _GL_RED + (3,)
+                if e == 0:
+                    return None
+                if Y > -4:
+                    continue
+            return _GL_WHITE + (4,)
+        if .24 <= u < .6 and abs(hyp(x / 1.6, y) - 6 - (u - .24) * 40) < 1.2 and abs(sin(math.atan2(y * 1.6, x) * 6)) > .5:
+            return _GL_GOLD + (2,)
+        if e > .1:
+            for i in range(12):
+                if hyp(x - (rnd(i, 1) - .5) * 62 * e, y - (rnd(i, 2) - .5) * 13 * e) < .75:
+                    return _GL_CYAN + (1,)
+        return None
+    return dot
+
+
+_GT_KINDS = {'commit': (_gt_commit, 'Committing', 'Committed'), 'push': (_gt_push, 'Pushing', 'Pushed'), 'pull': (_gt_pull, 'Pulling', 'Pulled'), 'merge': (_gt_merge, 'Merging', 'Merged'), 'stash': (_gt_stash, 'Stashing', 'Stashed'), 'revert': (_gt_revert, 'Reverting', 'Reverted')}
+GITS = list(_GT_KINDS)
+
+
+def _gt_put(s, row, oy, kind, t, end=None, bad=False, text=None, said=None):
+    draw, busy, done = _GT_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, GITS.index(kind)
+    _gl_paint(s, row, oy, draw(t, u, bad), t, i + 38, u < .1 if u >= 0 else (math.floor(t * 12) + i * 5 + 31) % 23 < 2)
+    if u >= _GL_DONE:
+        s.say(_GL_AT, row + 1, '✖' if bad else '✔', _GL_RED if bad else _GL_GREEN)
+        s.say(_GL_AT + 2, row + 1, bad or said or done, _GL_WHITE)
+    else:
+        s.say(_GL_AT, row + 1, text or busy, _GL_WHITE)
+
+
+def git_lines(kind, t, end=None, bad=False, text=None, said=None, bg=(40, 40, 40), color=True):
+    """One of six git commands, t seconds in: three lines, 47 wide. kind is one of GITS, end is when it was done, and bad is what went wrong."""
+    s = _Sheet(47, 3)
+    _gt_put(s, 0, 0, kind, t, end, bad, text, said)
+    return s.lines(bg, color)
+
+
+def git_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All six, one under the other, each with its name on top."""
+    s = _Sheet(47, 30 if tall else 23)
+    for i, k in enumerate(GITS):
+        if tall:
+            s.say(0, i * 5, k, _GL_WHITE)
+        _gt_put(s, i * 5 + 1 if tall else i * 4, 1 if tall else 0, k, t, _GL_FULL)
+    return s.lines(bg, color)
+
+
+def _git_main(args):
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('Git, six ways: {}. Each one runs the real git command.\n\n  cli-kit git                           all six, without touching anything\n  cli-kit git commit -m "fix login"     runs git commit -m "fix login"\n  cli-kit git push                      runs git push'.format(', '.join(GITS)))
+        return 0
+    if not args:
+        tall = _tc_size()[1] > 30
+        return _sheet_run('git', [], 30 if tall else 23, 47, 0, 8, lambda t, p, end, ok, bg, color: git_all(t, bg, color, tall))
+    kind, seen = args[0], {}
+    if kind not in _GT_KINDS:
+        print('There is no "{}" here. Try one of these: {}'.format(kind, ', '.join(GITS)), file=sys.stderr)
+        return 1
+    # a commit without a message opens your editor, and that needs the whole window
+    if kind == 'commit' and not any(re.match(r'-[a-zA-Z]*[mFC]|--(message|file|reuse-message|no-edit|fixup|dry-run|help)', a) for a in args):
+        try:
+            code = subprocess.call(['git'] + args)
+        except OSError:
+            print('cli-kit git could not find git.', file=sys.stderr)
+            return 127
+        return 1 if code < 0 else code
+
+    def draw(t, p, end, ok, bg, color):
+        bad = False
+        if end is not None and not ok:
+            last = (seen.get('text') or '').strip().split('\n')[-1]
+            bad = 'Conflict' if kind == 'merge' and 'conflict' in last.lower() else 'Did not work'
+        return git_lines(kind, t, end, bad, None, None, bg, color)
+    return _sheet_run('git', ['git'] + args, 3, 47, 1.7, 0, draw, seen=seen)
+
+
 # elevator: opens on the wrong floor until your command is done
 
 _EL_LAP, _EL_GO, _EL_OVER, _EL_WHITE, _EL_RED, _EL_GOLD, _EL_INK = 2.2, 1.64, 5.9, (255, 255, 255), (255, 34, 46), (255, 214, 40), (14, 12, 18)
@@ -14479,6 +14746,8 @@ def main():
         return _upload_main(args[1:])
     if args[:1] == ['galaxy']:
         return _galaxy_main(args[1:])
+    if args[:1] == ['git']:
+        return _git_main(args[1:])
     if args[:1] == ['limits']:
         return _limits_main(args[1:])
     if args[:1] == ['press']:

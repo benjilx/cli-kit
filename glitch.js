@@ -89,6 +89,15 @@
   }
   // the same hand as a fist, seen from the front
   function fist(x, y) { if (Math.abs(x) > 8.6 || y < -5.2 || y > 5.2) return null; if (y < .6) { const i = Math.floor((x + 8.6) / 4.3), c = i * 4.3 - 6.45; return Math.abs(x - c) < 1.6 && (y > -4 || Math.abs(x - c) < 1) ? WHITE : null; } if (y < 1.6) return x > 5 ? WHITE : null; return y < 4.2 || Math.abs(x) < 7 ? WHITE : null; }
-  module.exports = { GLITCHES, glitchLines, glitchAll, main, glitchPen: { paint, hand, fist, seg, rnd, near, clamp, ease, mod, hyp, sin, WHITE, RED, CYAN, GOLD, GREEN, GRAY } };
+  // six pictures as one set. draw is a function for each one, text is [while it runs, when it is done], and names are the ones to show on top
+  function glitchSet(draw, text, { seed = 0, names = {}, mark = '✔', ink = GREEN, wait = DONE } = {}) {
+    const kinds = Object.keys(draw);
+    const put = (s, row, oy, kind, t, { text: busy = text[kind][0], said = text[kind][1], end = null, bad = false, p } = {}) => {
+      const u = end !== null && t >= end ? t - end : -1, i = kinds.indexOf(kind), torn = u >= 0 ? u < .1 : mod(Math.floor(t * 12) + i * 5 + seed, 23) < 2, over = u >= wait;
+      paint(s, row, oy, draw[kind](t, u, { bad, p }), { t, i: i + seed + 7, torn }); if (over) { s.say(32, row + 1, bad ? '✖' : mark, bad ? RED : ink); s.say(34, row + 1, bad || said, WHITE); } else s.say(32, row + 1, busy, WHITE); };
+    return { kinds, put, lines(kind, t, o = {}) { const s = sheet(47, 3); put(s, 0, 0, kind, t, o); return s.lines(o); },
+      all(t, o = {}) { const tall = o.tall !== false, s = sheet(47, tall ? 30 : 23); kinds.forEach((k, i) => { if (tall) s.say(0, i * 5, names[k] || k, WHITE); put(s, i * (tall ? 5 : 4) + (tall ? 1 : 0), tall ? 1 : 0, k, t, { end: o.end }); }); return s.lines(o); } };
+  }
+  module.exports = { GLITCHES, glitchLines, glitchAll, main, glitchPen: { glitchSet, paint, hand, fist, seg, rnd, near, clamp, ease, mod, hyp, sin, WHITE, RED, CYAN, GOLD, GREEN, GRAY } };
   if (require.main === module) main().then(code => process.exit(code || 0));
 })();

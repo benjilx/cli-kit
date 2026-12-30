@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.71.2",
+  "version": "1.72.0",
   "private": true,
   "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more",
   "type": "commonjs",
@@ -73,6 +73,7 @@
     "limits.js",
     "where.js",
     "running.js",
+    "crowd.js",
     "git.js",
     "animals.js",
     "bones.js",
@@ -157,6 +158,7 @@
     "./limits": "./limits.js",
     "./where": "./where.js",
     "./running": "./running.js",
+    "./crowd": "./crowd.js",
     "./git": "./git.js",
     "./animals": "./animals.js",
     "./bones": "./bones.js",

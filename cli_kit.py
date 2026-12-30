@@ -15347,6 +15347,178 @@ def _running_main(args):
     return _sheet_run('running', [], 26 if tall else 17, 47, 0, math.inf, draw)
 
 
+# crowd: your tests as a crowd in a dark room. When one fails, they all turn and look at it
+
+_CR_SEATS = [(r, (7.75 if r % 2 else 15.6) + c * 15.7, 13 + r * 19.6, .86 + .035 * r) for r in range(5) for c in range(6 if r % 2 else 5)]
+_CR_MID = next(i for i, s in enumerate(_CR_SEATS) if s[0] == 2 and abs(s[1] - 47) < 1)
+_CR_ORDER = []  # who sits where, in the order they come in. The middle one is for the first test that fails
+_CR_STOP = re.compile(r'\s*(?:. )?(?:failing tests:?|Failed Tests\b.*|Summary of all failing tests|failures:|[0-9]+ (?:passing|failing)\b.*|=+ (?:FAILURES|ERRORS|short test summary info) =+)$', re.I)
+
+
+def crowd_lines(t, tests, end=None, bg=(40, 40, 40), color=True, note=None):
+    """Your tests as a crowd: 30 lines, 47 wide. tests is a list of {'name', 'ok', 'at'}, and at is when it came in, in seconds. end is when they were all done."""
+    if not _CR_ORDER:
+        _CR_ORDER[:] = sorted((i for i in range(len(_CR_SEATS)) if i != _CR_MID), key=lambda i: _el_rnd(i, 77))
+    g, b9, t12, full, high = _Sheet(47, 30), math.floor(t * 9), math.floor(t * 12), len(_CR_ORDER), 106
+    good, bad = [v for v in tests if v['ok'] and v['at'] <= t], [v for v in tests if not v['ok'] and v['at'] <= t]
+    first = bad[0] if bad else None
+    since = t - first['at'] if first else -1
+    u = t - end if end is not None and t >= end else -1
+    party, look, sits = u >= 0 and not bad and bool(good), _CR_SEATS[_CR_MID], {}
+    for i, v in enumerate(good[-full:]):
+        sits[_CR_ORDER[(len(good) - full + i) % full if len(good) > full else i]] = v
+    for i, v in enumerate(bad[1:9]):
+        sits[_CR_ORDER[full - 1 - i]] = v
+    if first:
+        sits[_CR_MID] = first
+    elif len(good) > full:
+        sits[_CR_MID] = good[0]
+    # people in front cover the ones behind them. Each dot is a color and whether it is part of an eye, or None
+    grid, hyp = [None] * (94 * high), math.hypot
+    for i, (r, sx, sy, sk) in enumerate(_CR_SEATS):
+        v = sits.get(i)
+        if not v:
+            continue
+        q, red = t - v['at'], not v['ok']
+        k, rise = sk * (1.12 if red else 1), (1 - _gl_ease(_px_one(q / .22))) * 20
+        turn = 0 if since < 0 or i == _CR_MID else _gl_ease(_px_one((since - .12 - .22 * _el_rnd(i, 4)) / .16))
+        hop = 3.4 * abs(math.sin(u * 7 + _el_rnd(i, 9) * 3)) * _px_one(1.4 - u) if party else 0
+        cx, cy, dx, dy = sx + (0 if red else .9 * math.sin(t * 1.1 + i * 2)), sy + rise - hop, look[1] - sx, look[2] - sy
+        far = hyp(dx, dy) or 1
+        idle, shade, w = math.floor(t * .9 + _el_rnd(i, 3) * 7), 50 + r * 11, 255 if red else 158 + r * 24
+        gx, gy = (1 - turn) * (_el_rnd(i, idle) - .5) * 2 + turn * dx / far * 1.55, turn * dy / far * 1.45
+        skin, glow = ((168, 8, 26) if red else (shade, shade, shade + 8), 0), ((w, w, w), 1)
+        shut = q > .4 and not turn and not red and (t + _el_rnd(i, 6) * 4) % 3.1 < .12
+        lean, wide, mid = turn * dx / far * 2.2, 3.1 if red else 2.75, gx * .4
+        for y in range(max(0, math.floor(cy - 11)), min(high, math.ceil(cy + 15))):
+            j, Y = (_el_rnd(b9, y + i) - .5) * .7, (y - cy) / k
+            for x in range(max(0, math.floor(cx - 13)), min(94, math.ceil(cx + 14))):
+                X = (x - cx - lean + j) / k
+                head = hyp(X / 7.4, Y / 9.2) < 1
+                if not head and not (Y > 7 and hyp((x - cx + j) / k / 10.6, (Y - 17) / 9.4) < 1):
+                    continue
+                c = skin
+                if head:
+                    ex, ey = X - mid - (3.35 if X - mid > 0 else -3.35), Y + .8 - gy * .3
+                    e = hyp(ex, ey)
+                    if e < wide + .9:
+                        c = glow if (abs(ey) < .7 and e < wide if shut else e < wide and hyp(ex - gx, ey - gy) > 1.25) else None
+                    elif party and abs(X) < 4 and 3.6 - X * X * .1 < Y < 5.8 - X * X * .16:
+                        c = glow
+                    elif red and hyp(X / 2.2, (Y - 5.4) / 1.9) < 1:
+                        c = None
+                grid[y * 94 + x] = c
+    # a character has one color, so an eye keeps its character to itself
+    off = [_tc_near((_el_rnd(t12, n) - .5) * 26) if .05 <= since < .3 else 0 for n in range(18)]
+    for cy in range(27):
+        for cx in range(47):
+            d = []
+            for y in range(cy * 4, min(high, cy * 4 + 4)):
+                for x in (cx * 2, cx * 2 + 1):
+                    X = x - off[y // 6]
+                    c = grid[y * 94 + X] if 0 <= X < 94 else None
+                    if c:
+                        d.append((x, y, c))
+            eye = any(v[2][1] for v in d)
+            for x, y, c in d:
+                if not eye or c[1]:
+                    g.dot(x, y, c[0])
+    if first and .06 < since < .5:
+        for a in range(80):
+            if a % 8 < 5:
+                an, r = a / 80 * math.pi * 2, 12 + since * 90
+                g.dot(look[1] + r * math.cos(an), look[2] + r * math.sin(an), _GL_RED, 60)
+
+    def say(y, parts):
+        x = 0
+        for w, c in parts:
+            g.say(x, y, w, c)
+            x += len(w)
+    for y in (27, 28):
+        g.say(0, y, '\u00a0' * 47)
+    say(27, [('✔ ' if party and u > .2 else '', _GL_GREEN), ('{} passed'.format(len(good)), _GL_WHITE)] + ([('   ' + note[:34], (150, 150, 150))] if not tests and note else []))
+    if first:
+        say(28, [('✖ ', _GL_RED), ('{} failed'.format(len(bad)), _GL_RED), ('  ' + first['name'][:33 - len(str(len(bad)))], _GL_WHITE)])
+    return [l.replace('\u00a0', ' ') for l in g.lines(bg, color)]
+
+
+def crowd_read(text):
+    """The tests in what a command printed: [{'name', 'ok'}]. It reads jest, vitest, mocha, node, pytest, go, cargo, and TAP."""
+    out, files, yes = [], [], 0
+
+    def add(ok, name, to=out):
+        name = re.sub(r'\s*[(\[]?[0-9]+(?:\.[0-9]+)?\s?m?s[)\]]?\s*$', '', name or 'a test')
+        to.append({'ok': ok, 'name': re.sub(r'\s+', ' ', name).strip() or 'a test'})
+    for l in re.split(r'[\r\n]+', re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', str(text))):
+        l = l.rstrip()
+        if _CR_STOP.match(l) or re.match(r'⎯+ Failed Tests', l):
+            break
+        m = re.match(r'\s*(ok|not ok) [0-9]+(?:\s*-)?\s*(.*)$', l)
+        if m:
+            if not re.search(r'# (?:SKIP|TODO)', m.group(2), re.I):
+                add(m.group(1) == 'ok', re.sub(r'\s*#.*$', '', m.group(2)))
+            continue
+        m = re.match(r'\s*([✓✔√✕✖✗×])\s+(.+)$', l)
+        if m:
+            add(m.group(1) in '✓✔√', m.group(2))
+            continue
+        m = re.match(r'\s*--- (PASS|FAIL): (\S+)', l)
+        if m:
+            add(m.group(1) == 'PASS', m.group(2))
+            continue
+        m = re.match(r'test (.+) \.\.\. (ok|FAILED)$', l)
+        if m:
+            add(m.group(2) == 'ok', m.group(1))
+            continue
+        m = re.match(r'(\S+::.+?) (PASSED|FAILED|ERROR)\b', l)
+        if m:
+            add(m.group(2) == 'PASSED', m.group(1).split('::')[-1])
+            continue
+        m = re.match(r'(\S+\.py) ([.FEsxX]+)(?:\s+\[\s*[0-9]+%\])?$', l)
+        if m:
+            for c in m.group(2):
+                if c in '.FE':
+                    add(c == '.', m.group(1))
+            continue
+        m = re.match(r'\s{2,}([0-9]+)\) (.+)$', l)
+        if m and int(m.group(1)) == yes + 1:
+            yes += 1
+            add(False, m.group(2))
+            continue
+        m = re.match(r'(PASS|FAIL)\s+(\S+\.\S+)', l)
+        if m:
+            add(m.group(1) == 'PASS', m.group(2), files)
+    return out or files
+
+
+_CR_SAMPLE = [{'ok': True, 'name': 'a test', 'at': -.5 + 4.7 * (i / 26) ** .8} for i in range(26)] + [{'ok': False, 'name': 'logs in with the wrong password', 'at': 4.7}]
+
+
+def crowd_sample(t, bg=(40, 40, 40), color=True):
+    """A made-up run: 26 pass, and then one does not."""
+    return crowd_lines(t, _CR_SAMPLE, None, bg, color)
+
+
+def _crowd_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Every test that passes is another face in a dark room. When one fails, they all look at it.\n\n  cli-kit crowd               a made-up run\n  cli-kit crowd npm test      your real tests, from jest, vitest, mocha, node, pytest, go, cargo, or TAP')
+        return 0
+    if not args:
+        return _sheet_run('crowd', [], 30, 47, 0, 7.5, lambda t, p, end, ok, bg, color: crowd_sample(t, bg, color))
+    tests, seen, st = [], {}, dict(text=None)
+
+    def draw(t, p, end, ok, bg, color):
+        text = seen.get('text', '')
+        if text is not st['text']:
+            st['text'] = text
+            fresh = crowd_read(text)[len(tests):]
+            tests.extend(dict(v, at=t + min(i * .03, .6 * i / len(fresh))) for i, v in enumerate(fresh))
+        if end is not None and not ok and all(v['ok'] for v in tests):
+            tests.append({'ok': False, 'name': 'the command stopped', 'at': t})
+        return crowd_lines(t, tests, end, bg, color, 'waiting for the first test')
+    return _sheet_run('crowd', args, 30, 47, 2.6, 0, draw, seen=seen)
+
+
 # git: commit, push, pull, merge, stash, and revert, in the glitch style. Each one runs the real git command
 
 _GT_WOOD = (214, 150, 84)
@@ -15845,6 +16017,8 @@ def main():
         return _galaxy_main(args[1:])
     if args[:1] == ['git']:
         return _git_main(args[1:])
+    if args[:1] == ['crowd']:
+        return _crowd_main(args[1:])
     if args[:1] == ['running']:
         return _running_main(args[1:])
     if args[:1] == ['where']:

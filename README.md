@@ -64,7 +64,7 @@ python3 cli_kit.py
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
 | **[Commands you already use](#commands-you-already-use)** | [Glitch git](#glitch-git), [Git log as a subway map](#git-log-as-a-subway-map), [git push as a rocket launch](#git-push-as-a-rocket-launch), [ping as a heart monitor](#ping-as-a-heart-monitor), [cat, quite literally](#cat-quite-literally), [rm -rf, with a fuse](#rm--rf-with-a-fuse), [Toss it in the bin](#toss-it-in-the-bin), [A globe for network requests](#a-globe-for-network-requests), [Autocorrect for the command line](#autocorrect-for-the-command-line) |
-| **[Slow commands](#slow-commands)** | [A toaster for slow commands](#a-toaster-for-slow-commands), [Commands as a checklist](#commands-as-a-checklist), [Parallel bars](#parallel-bars), [A waterfall](#a-waterfall), [A departure board](#a-departure-board), [An aquarium for slow commands](#an-aquarium-for-slow-commands) |
+| **[Slow commands](#slow-commands)** | [A crowd for your tests](#a-crowd-for-your-tests), [A toaster for slow commands](#a-toaster-for-slow-commands), [Commands as a checklist](#commands-as-a-checklist), [Parallel bars](#parallel-bars), [A waterfall](#a-waterfall), [A departure board](#a-departure-board), [An aquarium for slow commands](#an-aquarium-for-slow-commands) |
 | **[Text and charts](#text-and-charts)** | [12 ways to print a line](#12-ways-to-print-a-line), [Thermal typing](#thermal-typing), [Charts](#charts) |
 | **[Games and fun](#games-and-fun)** | [Play snake while the install runs](#play-snake-while-the-install-runs), [Play breakout while your tests run](#play-breakout-while-your-tests-run), [A game while it builds](#a-game-while-it-builds), [Multiplayer terminal](#multiplayer-terminal), [A pet on your prompt](#a-pet-on-your-prompt), [The weather, in the window](#the-weather-in-the-window), [It's snowing in the terminal](#its-snowing-in-the-terminal), [Sunset terminal](#sunset-terminal), [Your day in the terminal, as a map](#your-day-in-the-terminal-as-a-map), [A Christmas tree](#a-christmas-tree) |
 
@@ -1467,6 +1467,24 @@ It waits while a word could still be the start of a longer one, and it never tou
 ## Slow commands
 
 For one that takes a while, or several at once.
+
+### A crowd for your tests
+
+Every test that passes is another face in a dark room. When one fails, they all turn and look at it.
+
+```bash
+cli-kit crowd npm test
+```
+
+<p align="center"><img src="previews/crowd.gif" width="480" alt="A terminal where faces made of gray dots fill five rows, one for each test that passes. Then one test fails, a red face comes up in the middle, and everyone turns to look at it. Under them it says 26 passed, 1 failed, logs in with the wrong password"></p>
+
+- **It reads** jest, vitest, mocha, node, pytest, go, cargo, and TAP.
+- **If a test fails,** you get its name, and then everything your command printed. The exit code stays the same, so it works in a script.
+- **If they all pass,** the crowd jumps.
+- **In a small window,** your command runs as usual, without the crowd.
+- `cli-kit crowd` on its own shows a made-up run.
+
+In code, `crowdRead(text)` gives the tests in what a command printed, and `crowdLines(seconds, tests)` gives the lines to draw. In Python they are `crowd_read` and `crowd_lines`.
 
 ### A toaster for slow commands
 

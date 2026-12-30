@@ -276,6 +276,10 @@ export function runningRead(): Promise<{ id: string; name: string; seconds: numb
 export function runningStep<T extends object>(state: T, agents: { id: string | number; name: string; seconds: number }[], dt: number): T;
 /** A face for each agent, and how long it has been going: 26 lines, 47 wide. state is what runningStep moves. */
 export function runningLines(t: number, agents: { id: string | number; name: string; seconds: number }[], state: object, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** The tests in what a command printed, from jest, vitest, mocha, node, pytest, go, cargo, or TAP. */
+export function crowdRead(text: string): { name: string; ok: boolean }[];
+/** Your tests as a crowd: 30 lines, 47 wide. at is when a test came in, in seconds, and end is when they were all done. */
+export function crowdLines(t: number, tests: { name: string; ok: boolean; at: number }[], options?: { end?: number | null; note?: string | null; bg?: number[]; color?: boolean | 256 }): string[];
 /** What Claude Code used in each project since the start of the day, from the sessions it saves on this computer. The most first. */
 export function whereRead(options?: { day?: number; dir?: string }): Promise<{ name: string; tokens: number }[]>;
 /** A mouth for each project, five at most, and the hungriest is the biggest: 27 lines, 47 wide. */

@@ -21,4 +21,5 @@
     return 0;
   }
   module.exports = { typo, main };
+  if (require.main === module) main(process.argv.slice(2)).then(code => process.exit(code || 0));
 })();

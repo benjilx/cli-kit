@@ -14026,23 +14026,32 @@ def _li_tokens(t, v, u, of, stop):
 
 
 def _li_cost(t, v, u, of, stop):
-    # the receipt gets longer
-    p, sin, floor = v / (v + 1.4), math.sin, math.floor
-    tip, jig = -19 + 49 * p, .4 * sin(t * 40)
+    # a dollar bill burns for every dollar, and the next one is under it
+    p, sin, floor, rnd, hyp = math.floor(v * 100 + .5) / 100 % 1, math.sin, math.floor, _el_rnd, math.hypot
+    T, at = floor(t * 15), 27 - 55 * p
+
+    def bill(x, y):
+        # 1 is the green, 2 is the white in the middle, and the dollar sign is a hole in it
+        X, Y = abs(x), abs(y - .5)
+        if X > 28 or Y > 4.6:
+            return 0
+        if hyp(x / 8.6, (y - .5) / 5) < 1:
+            c, r = floor(x + 2.5), floor(y + 3)
+            return 0 if 0 <= r < 7 and 0 <= c < 5 and (4, 30, 5, 14, 20, 15, 4)[r] >> c & 1 else 2
+        return 0 if (25 < X < 26.6 and Y < 3) or (14 < X < 21 and Y < 1) else 1
 
     def dot(x, y):
-        if -29 < x < -19 and abs(y - jig * .4) < 5.4:
-            if x > -21.4:
-                return None if abs(y) < 4 else _GL_RED + (4,)
-            return _GL_GOLD + (5,) if -3.6 < y < -1 and -27 < x < -23 else _GL_RED + (3,)
-        Y = y - 1.5 * sin(x * .2 - t * 3) * _px_one((x + 19) / 12)
-        if -21 <= x < tip + (1 if floor(y + 9) % 2 else 0) and abs(Y) < 4:
-            if abs(Y) > 2.9:
-                return _GL_WHITE + (2,)
-            n, k = floor((x + 60 - tip + 49) / 4), (x + 60 - tip + 49) % 4
-            if k < 1.7 and -2.2 < Y < 2.2 and Y < 2.2 - 4.4 * _el_rnd(n, 4) * .7:
-                return (_LI_GREY if n % 5 else _GL_GREEN) + (1,)
-        return None
+        d = x - (at + 1.6 * sin(y * 1.1 + t * 5) + 1.1 * (rnd(floor(y + 9), T) - .5))
+        # how far the fire has come, and how high it goes
+        lick = 5.4 + 3.4 * rnd(floor(x / 3) + 40, T) * (1 - _px_one(abs(d - 1) / 6))
+        if -2.6 < d < 5 and 5.6 - lick * 1.5 * (1 - _px_one(abs(d - .8) / 5.2)) < y < 5.8:
+            return (_GL_WHITE if abs(d) < 1.1 else _GL_GOLD if d < 2.4 else _GL_RED) + (5,)
+        if 3 < d < 15 and y < 2 and rnd(floor(x / 2), floor(y + t * 9)) < .05:
+            return (_GL_GOLD if rnd(floor(x), T) < .5 else _GL_RED) + (4,)
+        if d < 0:
+            k = bill(x, y)
+            return (_GL_WHITE if k == 2 else _GL_GREEN) + (3,) if k else None
+        return (58, 104, 74, 1) if abs(x) < 28 and abs(y - .5) < 4.6 and (abs(x) > 26.8 or abs(y - .5) > 3.6) else None
     return dot
 
 
@@ -14175,7 +14184,7 @@ def limits_all(t, bg=(40, 40, 40), color=True, tall=True):
     def step(q):
         return _px_one((p - q) / .06)
     v = dict(context=34 + 58 * p, tokens=84210 + 12690 * p, cost=.84 + 1.27 * p, rate=52 + 48 * _px_one(p / .8), left=_GL_FULL - t, agents=1 + step(.12) + step(.32) + step(.52) + step(.72))
-    for i, k in enumerate(LIMITS):
+    for i, k in enumerate(('agents', 'tokens', 'left', 'rate', 'cost', 'context')):
         if tall:
             s.say(0, i * 5, _LI_NAMES.get(k, k), _GL_WHITE)
         _li_put(s, i * 5 + 1 if tall else i * 4, 1 if tall else 0, k, t, v[k], _GL_FULL, _GL_FULL + .6)

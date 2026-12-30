@@ -19,10 +19,13 @@
       return (x, y) => { const X = x + 17, r = hyp(X / 1.5, y); if (r < 5.9) { const a = abs(Math.atan2(y, X / 1.5)); if (a < open) return a > open - .3 && r > 2.4 && mod(floor(x), 2) ? [...WHITE, 4] : null; if (hyp(X + .5, y + 3.2) < 1.15) return null; return [...RED, 3]; }
         for (let i = 0; i < 5; i++) { if (floor(T) + i + 1 > most) break; const cx = -12 + (i + 1 - mod(T, 1)) * 10.4, d = hyp((x - cx) / 1.3, y - .7 * sin(cx * .3)); if (cx > -13 && d < 3) return d < 1.9 && d > 1.1 ? null : [...GOLD, 2]; } if (abs(X + 1) < 12 && r > 6.6 && r < 8 && !fed && q < .16 && x < -8 && abs(y) > 4) return [...GOLD, 1]; return null; };
     },
-    cost(t, v) { // the receipt gets longer
-      const p = v / (v + 1.4), tip = -19 + 49 * p, wag = x => 1.5 * sin(x * .2 - t * 3) * clamp((x + 19) / 12), jig = .4 * sin(t * 40);
-      return (x, y) => { if (x < -19 && x > -29 && abs(y - jig * .4) < 5.4) { if (x > -21.4) return abs(y) < 4 ? null : [...RED, 4]; return y < -1 && y > -3.6 && x > -27 && x < -23 ? [...GOLD, 5] : [...RED, 3]; }
-        const Y = y - wag(x); if (x >= -21 && x < tip + (mod(floor(y + 9), 2) ? 1 : 0) && abs(Y) < 4) { if (abs(Y) > 2.9) return [...WHITE, 2]; const n = floor((x + 60 - tip + 49) / 4), k = mod(x + 60 - tip + 49, 4); return k < 1.7 && Y < 2.2 && Y > -2.2 && (Y < 2.2 - 4.4 * rnd(n, 4) * .7) ? [...(n % 5 ? DIM : GREEN), 1] : null; } return null; };
+    cost(t, v) { // a dollar bill burns for every dollar, and the next one is under it
+      const p = mod(Math.floor(v * 100 + .5) / 100, 1), T = floor(t * 15), at = 27 - 55 * p, dark = [58, 104, 74];
+      // 1 is the green, 2 is the white in the middle, and the dollar sign is a hole in it
+      const bill = (x, y) => { const X = abs(x), Y = abs(y - .5); if (X > 28 || Y > 4.6) return 0; if (hyp(x / 8.6, (y - .5) / 5) < 1) { const c = floor(x + 2.5), r = floor(y + 3), on = r >= 0 && r < 7 && c >= 0 && c < 5 && [4, 30, 5, 14, 20, 15, 4][r] >> c & 1; return on ? 0 : 2; } return (X > 25 && X < 26.6 && Y < 3) || (X > 14 && X < 21 && Y < 1) ? 0 : 1; };
+      return (x, y) => { const edge = at + 1.6 * sin(y * 1.1 + t * 5) + 1.1 * (rnd(floor(y + 9), T) - .5), d = x - edge, lick = 5.4 + 3.4 * rnd(floor(x / 3) + 40, T) * (1 - clamp(abs(d - 1) / 6)); // how far the fire has come, and how high it goes
+        if (d > -2.6 && d < 5 && y > 5.6 - lick * 1.5 * (1 - clamp(abs(d - .8) / 5.2)) && y < 5.8) return [...(abs(d) < 1.1 ? WHITE : d < 2.4 ? GOLD : RED), 5];
+        if (d > 3 && d < 15 && y < 2 && rnd(floor(x / 2), floor(y + t * 9)) < .05) return [...(rnd(floor(x), T) < .5 ? GOLD : RED), 4]; if (d < 0) { const k = bill(x, y); return k ? [...(k === 2 ? WHITE : GREEN), 3] : null; } return abs(x) < 28 && abs(y - .5) < 4.6 && (abs(x) > 26.8 || abs(y - .5) > 3.6) ? [...dark, 1] : null; };
     },
     rate(t, v, u) { // a hand squeezes the hose shut
       const g = u >= 0 ? ease(clamp((u - .05) / .2)) : 0, sq = u >= 0 ? 1 - g : clamp(v / 100), flow = 1 - sq, T = floor(t * 14), up = -7 * g + (sq > .93 ? .4 * sin(t * 42) : 0), bulge = 2.2 * sq * (u >= 0 ? 0 : 1);
@@ -41,6 +44,7 @@
       return (x, y) => { for (let i = at.length - 1; i >= 0; i--) { const back = i > 4 ? .8 : 1, rise = (i === n - 1 ? 1 - ease(clamp(last)) : 0) * 11, X = (x - at[i] - .5 * sin(t * 1.3 + i * 2)) / back, Y = y - rise - (i % 2 ? .6 : 0) - .3 * sin(t * 2 + i); const head = hyp(X / 3.1, (Y + 2) / 3.3) < 1, body = Y > 1.2 && abs(X) < 5.4 && hyp(X / 5.4, (Y - 5.6) / 4.4) < 1; if (!head && !body) continue; if (head && abs(Y + 2.2) < .75 && abs(abs(X) - 1.35) < .75) { if (mod(t + i * 1.3, 2.7) > .12) return null; } return [...(i > 4 ? [84, 84, 92] : i % 2 ? [150, 150, 158] : WHITE), i > 4 ? 1 : 3 + (i === 0 ? 1 : 0)]; } return y > 5 ? [...GRAY, 0] : null; };
     },
   };
+  const ORDER = ['agents', 'tokens', 'left', 'rate', 'cost', 'context']; // top to bottom
   const LIMITS = Object.keys(DRAW), NAMES = { rate: 'rate limit', left: 'time left', agents: 'agents running' };
   const clock = s => { s = Math.max(0, Math.ceil(s - 1e-6)); const h = floor(s / 3600), m = floor(s / 60) % 60; return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}:${String(s % 60).padStart(2, '0')}`; }, commas = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
   const says = (k, v, u) => k === 'context' ? [Math.round(v) + '%', v > 85 ? 'almost full' : 'full'] : k === 'tokens' ? [commas(v), 'tokens'] : k === 'cost' ? ['$' + (Math.floor(v * 100 + .5) / 100).toFixed(2), 'so far'] : k === 'rate' ? (u >= 0 ? ['0%', 'open again'] : [Math.round(v) + '%', v >= 99.5 ? 'limit hit' : 'used']) : k === 'left' ? (u >= 0 ? ['Reset', ''] : [clock(v), 'until it resets']) : [`${floor(v + 1e-6)}`, floor(v + 1e-6) === 1 ? 'agent' : 'agents'];
@@ -51,7 +55,7 @@
   function limitsLines(kind, t, value, o = {}) { const s = sheet(47, 3); put(s, 0, 0, kind, t, value, o); return s.lines(o); }
   // made-up numbers, to watch all six at once. The clock is a real one
   const sample = t => { const p = clamp(t / FULL), step = q => clamp((p - q) / .06); return { context: 34 + 58 * p, tokens: 84210 + 12690 * p, cost: .84 + 1.27 * p, rate: 52 + 48 * clamp(p / .8), left: FULL - t, agents: 1 + step(.12) + step(.32) + step(.52) + step(.72) }; };
-  function limitsAll(t, o = {}) { const tall = o.tall !== false, s = sheet(47, tall ? 30 : 23), v = sample(t); LIMITS.forEach((k, i) => { if (tall) s.say(0, i * 5, NAMES[k] || k, WHITE); put(s, i * (tall ? 5 : 4) + (tall ? 1 : 0), tall ? 1 : 0, k, t, v[k], { end: FULL, of: FULL + .6 }); }); return s.lines(o); }
+  function limitsAll(t, o = {}) { const tall = o.tall !== false, s = sheet(47, tall ? 30 : 23), v = sample(t); ORDER.forEach((k, i) => { if (tall) s.say(0, i * 5, NAMES[k] || k, WHITE); put(s, i * (tall ? 5 : 4) + (tall ? 1 : 0), tall ? 1 : 0, k, t, v[k], { end: FULL, of: FULL + .6 }); }); return s.lines(o); }
   // the numbers Claude Code gives a status line
   function limitsRead(d, now = Date.now() / 1000) {
     const o = {}, num = v => typeof v === 'number' && isFinite(v) && v >= 0, c = d.context_window || {}, r = (d.rate_limits || {}).five_hour || {}; if (num(c.used_percentage)) o.context = c.used_percentage; if (num(c.total_input_tokens) || num(c.total_output_tokens)) o.tokens = (c.total_input_tokens || 0) + (c.total_output_tokens || 0);

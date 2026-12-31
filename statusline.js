@@ -69,6 +69,16 @@ Antigravity CLI: add to ~/.gemini/antigravity-cli/settings.json
 
 Codex takes a status line only through its experimental provider, OpenCode through a plugin, and T3 Code not at all, so they are not here yet.`;
 
+  // Claude Code tells only its status line how much of the session limit is used, so the last word is kept here for cli-kit xray: a percent and a time, nothing else
+  const limitsFile = () => require('path').join(process.env.XDG_CACHE_HOME || require('path').join(require('os').homedir(), '.cache'), 'cli-kit', 'limits.json');
+  function keep(d) {
+    try {
+      const w = d.rate_limits.five_hour, id = String((d.model && d.model.id) || ''); if (!/claude/i.test(id) || num(w.used_percentage) === null || num(w.resets_at) === null) return;
+      const fs = require('fs'), file = limitsFile(), text = JSON.stringify({ 'Claude Code': { used: w.used_percentage, resets_at: w.resets_at } }); let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch (e) { /* the first time */ } if (old === text) return;
+      fs.mkdirSync(require('path').dirname(file), { recursive: true }); fs.writeFileSync(file + '.' + process.pid, text); fs.renameSync(file + '.' + process.pid, file);
+    } catch (e) { /* it sent no limit */ }
+  }
+
   function main(args = process.argv.slice(2)) {
     const color = !process.env.NO_COLOR, spinner = args.find(a => !a.startsWith('-')) || 'thinking';
     if (args.includes('--setup')) { console.log(SETUP); return 0; }
@@ -76,6 +86,7 @@ Codex takes a status line only through its experimental provider, OpenCode throu
     if (process.stdin.isTTY) { console.log('This runs inside an agent, which hands it the numbers. To see how to set it up:  cli-kit statusline --setup\nTo see one line from sample numbers:               cli-kit statusline --demo'); return 0; }
     let text = ''; try { text = require('fs').readFileSync(0, 'utf8'); } catch (e) { text = ''; }
     let data = {}; try { data = JSON.parse(text); } catch (e) { data = {}; }
+    keep(data);
     // Claude Code says how wide the window is in COLUMNS, and asks for four columns of room
     const cols = parseInt(process.env.COLUMNS, 10);
     console.log(statusline(data, { spinner, color, width: cols > 0 ? cols - 4 : undefined }));
@@ -83,7 +94,7 @@ Codex takes a status line only through its experimental provider, OpenCode throu
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = { statusline, statuslinePieces: pieces, statuslineRead: read, main };
+    module.exports = { statusline, statuslinePieces: pieces, statuslineRead: read, limitsFile, main };
     if (require.main === module) process.exit(main() || 0);
   }
 })();

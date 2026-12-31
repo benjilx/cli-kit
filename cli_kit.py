@@ -9539,6 +9539,7 @@ def _statusline(args):
         data = json.loads(sys.stdin.read())
     except ValueError:
         data = {}
+    _xr_keep(data)
     cols = os.environ.get('COLUMNS', '')
     print(statusline(data, None, spinner, int(cols) - 4 if cols.isdigit() and int(cols) > 0 else None, color))
     return 0
@@ -16007,6 +16008,270 @@ def _running_main(args):
     return _sheet_run('running', [], 26 if tall else 17, 47, 0, math.inf, draw)
 
 
+# xray: the coding agents running on this computer, under an X-ray. A heart slows down as the session limit runs out, and stops at zero
+
+_XR_SCAN = 1.5
+_XR_PULSE = ((0, 0), (1.4, -4.8), (3.2, 3.4), (4.6, 0))
+_xr_last = {}
+
+
+def _xr_load(text, ids):
+    """Adds up an agent and all it started, from a list of number, parent, and percent."""
+    kids, own, out = {}, {}, []
+    for l in text.split('\n'):
+        m = re.match(r'\s*([0-9]+)\s+([0-9]+)\s+([0-9.,]+)', l)
+        if m:
+            own[m.group(1)] = float(m.group(3).replace(',', '.'))
+            kids.setdefault(m.group(2), []).append(m.group(1))
+    for id in ids:
+        total, go, seen = 0, [id], set()
+        while go:
+            k = go.pop()
+            if k not in seen:
+                seen.add(k)
+                total += own.get(k, 0)
+                go += kids.get(k, [])
+        out.append(total)
+    return out
+
+
+def _xr_work(folder='/proc', now=None):
+    """On Linux ps only gives the average since a program started, so there it compares two looks at how much work each one has done, in hundredths of a second."""
+    now, work, lines = time.time() if now is None else now, {}, []
+    for id in os.listdir(folder):
+        if not re.match(r'[0-9]+$', id):
+            continue
+        try:
+            with open('{}/{}/stat'.format(folder, id), encoding='utf-8', errors='replace') as f:
+                l = f.read()
+        except OSError:
+            continue
+        v = l[l.rfind(')') + 2:].split(' ')
+        work[id] = int(v[11]) + int(v[12])
+        was = _xr_last['work'].get(id) if _xr_last and now > _xr_last['now'] else None
+        lines.append('{} {} {:.1f}'.format(id, v[1], 0 if was is None else max(0, work[id] - was) / (now - _xr_last['now'])))
+    _xr_last.update(now=now, work=work)
+    return '\n'.join(lines)
+
+
+def _xr_limits_file():
+    return os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.join(os.path.expanduser('~'), '.cache'), 'cli-kit', 'limits.json')
+
+
+def _xr_keep(d):
+    """Claude Code tells only its status line how much of the session limit is used, so the last word is kept here for cli-kit xray: a percent and a time, nothing else."""
+    import json
+    try:
+        w, id = d['rate_limits']['five_hour'], str((d.get('model') or {}).get('id') or '')
+        used, at = w['used_percentage'], w['resets_at']
+        if 'claude' not in id.lower() or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (used, at)):
+            return
+        file, text = _xr_limits_file(), json.dumps({'Claude Code': {'used': used, 'resets_at': at}}, separators=(',', ':'))
+        try:
+            with open(file, encoding='utf-8') as f:
+                if f.read() == text:
+                    return
+        except OSError:
+            pass
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        part = '{}.{}'.format(file, os.getpid())
+        with open(part, 'w', encoding='utf-8') as f:
+            f.write(text)
+        os.replace(part, file)
+    except (KeyError, TypeError, AttributeError, OSError):
+        pass
+
+
+def _xr_left(used, at, now):
+    if isinstance(used, bool) or not isinstance(used, (int, float)) or not at or not at > 0:
+        return {}
+    return {'left': 100, 'resets': None} if at <= now else {'left': 100 * _px_one(1 - used / 100), 'resets': at - now}
+
+
+def _xr_limit(name, now=None):
+    """The session limit as each agent last said it: {'left', 'resets'}, or {}. Once it has reset, all of it is back."""
+    import json
+    now = time.time() if now is None else now
+    try:
+        if name == 'Claude Code':
+            with open(_xr_limits_file(), encoding='utf-8') as f:
+                v = json.load(f)[name]
+            return _xr_left(v['used'], v['resets_at'], now)
+        if name == 'Codex':  # the newest session, from its end
+            d = os.path.join(os.environ.get('CODEX_HOME') or os.path.join(os.path.expanduser('~'), '.codex'), 'sessions')
+            for _ in range(3):
+                d = os.path.join(d, max(v for v in os.listdir(d) if v.isdigit()))
+            file = max((os.path.join(d, v) for v in os.listdir(d) if v.endswith('.jsonl')), key=os.path.getmtime)
+            with open(file, 'rb') as f:
+                f.seek(max(0, os.path.getsize(file) - (1 << 20)))
+                text = f.read().decode('utf-8', 'replace')
+            for l in reversed(text.split('\n')):
+                if '"rate_limits"' not in l:
+                    continue
+                try:
+                    e = json.loads(l)
+                except ValueError:
+                    continue
+                r = (e.get('payload') or {}).get('rate_limits') or {}
+                w = next((v for v in (r.get('primary'), r.get('secondary')) if v and v.get('window_minutes', 9999) <= 300), None)
+                if w:
+                    at = w.get('resets_at')
+                    if not at:
+                        import datetime
+                        at = datetime.datetime.fromisoformat(e['timestamp'].replace('Z', '+00:00')).timestamp() + w['resets_in_seconds']
+                    return _xr_left(w['used_percent'], at, now)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass  # it has not said yet
+    return {}
+
+
+def xray_read():
+    """Who is running on this computer: [{'id', 'name', 'seconds', 'cpu', 'left', 'resets'}], or None if it cannot tell. left is the percent of the session limit that is left, or None when the agent does not say, and resets is seconds from now."""
+    agents = running_read()
+    if agents is None:
+        return None
+    try:
+        out = _xr_work() if sys.platform.startswith('linux') else subprocess.run(['ps', '-axo', 'pid=,ppid=,pcpu='], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.decode('utf-8', 'replace')
+    except (OSError, ValueError, IndexError):
+        out = ''
+    return [dict(dict(a, cpu=c, left=None, resets=None), **_xr_limit(a['name'])) for a, c in map(lambda a, c: (a, c), agents, _xr_load(out, [a['id'] for a in agents]))]
+
+
+def _xr_rate(a):  # beats a minute
+    if a.get('left') is None:
+        return 48 + 100 * _px_one(a.get('cpu', 0) / 100) ** .6
+    return 34 + 60 * _px_one(a['left'] / 100) ** .6 if a['left'] > 0 else 0
+
+
+def xray_start():
+    return {'t': 0, 'who': {}}
+
+
+def xray_step(s, agents, dt):
+    """Beats every heart. dt is in seconds."""
+    s['t'] += dt
+    who = s['who']
+    for a in agents:
+        r = _xr_rate(a)
+        if a['id'] not in who:
+            who[a['id']] = {'born': s['t'], 'beat': _el_rnd(len(who), 5), 'rate': r or 34, 'gone': 0 if r else 9}
+        w = who[a['id']]
+        w['low'] = a.get('left') is not None and a['left'] < 15
+        if r:
+            w['gone'] = 0
+            w['rate'] += (r - w['rate']) * (1 - math.exp(-dt * 4))
+            w['beat'] += dt * w['rate'] / 60
+        else:
+            w['gone'] += dt
+    here = {a['id'] for a in agents}
+    for id in [k for k in who if k not in here]:
+        del who[id]
+    return s
+
+
+def _xr_pulse(d):
+    for i in range(1, 4):
+        (a, b), (c, e) = _XR_PULSE[i - 1], _XR_PULSE[i]
+        if d < c:
+            return b + (e - b) * (d - a) / (c - a)
+    return 0
+
+
+def _xr_body(t, w, ink):
+    """A skull, a rib cage with the heart in it, and the heartbeat. The scan goes along once, and shows the bones where it has been."""
+    age, dead, p = t - w['born'], w['gone'] > 0, w['beat'] % 1
+    scan, gap = -30 + 62 * _px_one(age / _XR_SCAN), max(6, 12 * 60 / w['rate'])
+    kick = 0 if dead else math.sin(p / .2 * math.pi) if p < .2 else .5 * math.sin((p - .28) / .18 * math.pi) if .28 < p < .46 else 0
+    size = .86 + .3 * kick
+
+    def at(x):  # a heart that has stopped leaves a flat line
+        d = 29 - x - w['gone'] * 12
+        return 0 if dead and d < 0 else _xr_pulse((w['beat'] - d / gap) % 1 * gap)
+
+    def fn(x, y):
+        if age < _XR_SCAN + .1 and abs(x - scan) < .8:
+            return _GL_CYAN + (9,)
+        if x > scan:
+            flesh = math.hypot((x + 21) / 8, y / 5.9) < 1 or (-15 < x < -10 and abs(y) < 2.4) or (-11 <= x < 11 and abs(y) < 5.8 - 1.4 * _px_one((x - 2) / 9))
+            return ink + (2,) if flesh else None
+        k = _bn_skull(x + 21, y, jaw=.9 * kick if w['low'] else 0, shut=dead)
+        if k >= 0:
+            return ink + (4,) if k else None
+        hx, hy = x / size, (y + .4) / size
+        if math.hypot(abs(hx) - 1.9, hy + .9) < 2.3 if hy < 0 else abs(hx) < 4.1 - hy * .98 and hy < 4.4:
+            return _RU_GREY + (8,) if dead else _GL_RED + (8,)
+        if abs(x) < 6 and abs(y) < 5:
+            return ink + (3,) if abs(x) < 1.1 and abs(y) > 4.9 else None
+        if abs(y) < .9 and -13.5 < x < 13:
+            return ink + (3,)
+        for cx, h in ((-10.5, 4.4), (-7, 5.4), (6.4, 5.2), (10, 4)):
+            if abs(y) < h and abs(x - cx - 1.6 * (y / h) ** 2) < 1:
+                return ink + (3,)
+        if 14.5 < x < 29.5:
+            a, b = at(x - .5), at(x + .5)
+            if min(a, b) - .6 < y < max(a, b) + .6:
+                return _GL_RED + (5,)
+        return None
+    return fn
+
+
+def xray_lines(s, agents, bg=(40, 40, 40), color=True, tall=True):
+    """The agents under an X-ray, five at most: 27 lines, 47 wide. agents is what xray_read gives, and s is what xray_step moves. With tall=False, four in 22 lines."""
+    most, foot, T = 5 if tall else 4, 26 if tall else 21, math.floor(s['t'] * 12)
+    g, n = _Sheet(47, foot + 1), len(agents)
+    for i, a in enumerate(agents[:most]):
+        w = s['who'].get(a['id'])
+        if not w:
+            continue
+        y, ink, left = i * 5, _RU_TINT.get(a['name'], _GL_WHITE), a.get('left')
+        g.say(0, y, a['name'], ink)
+        _gl_paint(g, y + 1, 1, _xr_body(s['t'], w, ink), s['t'], i + 131, s['t'] - w['born'] > _XR_SCAN and (T + i * 5 + 3) % 33 < 1, shaky=.5)
+        if left is None:
+            g.say(32, y + 2, _ru_ago(a['seconds']), _RU_GREY)
+            continue
+        left = math.ceil(left - 1e-9)
+        g.say(32, y + 2, '{}% left'.format(left), _GL_RED if left <= 20 else _GL_WHITE)
+        if a.get('resets') is not None:
+            g.say(32, y + 3, 'resets ' + _ru_ago(a['resets']), _RU_GREY)
+    g.say(0, foot, '{} {} running'.format(n, 'agent' if n == 1 else 'agents'), _GL_WHITE)
+    if n > most:
+        g.say(18, foot, 'and {} not shown'.format(n - most), _RU_GREY)
+    return g.lines(bg, color)
+
+
+def xray_sample(t):
+    """Made-up agents, for the picture. The clocks are real ones."""
+    return [{'id': id, 'name': name, 'seconds': 60 + t, 'cpu': 0, 'left': a if t < at else b, 'resets': resets - t} for id, (name, resets, a, b, at) in enumerate((('Claude Code', 10032, 62, 61, 4.6), ('Codex', 15741, 88, 88, 9), ('Antigravity', 3927, 34, 33, 5.4), ('Grok Build', 2304, 9, 8, 2.4), ('OpenCode', 727, 1, 0, 3.2)))]
+
+
+def _xray_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('The coding agents running on this computer, under an X-ray. A heart slows down as the session limit runs out, and stops at zero.\n\n  cli-kit xray\n\nCodex saves its limit. For Claude Code, turn on the status line: cli-kit statusline --setup\nThe others do not say theirs, so you see how long they have been going, and the heart beats faster while they work.\n\nIt works on macOS and Linux. Ctrl-C stops it.')
+        return 0
+    st, s, tall = dict(list=xray_read(), read=0, next=2, was=0), xray_start(), _tc_size()[1] > 27
+    if st['list'] is None:
+        print('It could not see what is running here. This needs macOS or Linux.', file=sys.stderr)
+        return 1
+    if not sys.stdout.isatty():
+        print('\n'.join('{}: {}{}'.format(a['name'], '' if a['left'] is None else '{}% left, '.format(math.ceil(a['left'] - 1e-9)), _ru_ago(a['seconds'])) for a in st['list']) or '0 agents')
+        return 0
+
+    def look(at):
+        got = xray_read()
+        if got is not None:
+            st['list'], st['read'] = got, at
+
+    def draw(t, p, end, ok, bg, color):
+        if t > st['next']:
+            st['next'] = t + 2
+            threading.Thread(target=look, args=(t,), daemon=True).start()
+        agents, gone = st['list'], max(0, t - st['read'])
+        xray_step(s, agents, t - st['was'])
+        st['was'] = t
+        return xray_lines(s, [dict(a, seconds=a['seconds'] + gone, resets=None if a['resets'] is None else max(0, a['resets'] - gone)) for a in agents], bg, color, tall)
+    return _sheet_run('xray', [], 27 if tall else 22, 47, 0, math.inf, draw)
+
+
 # crowd: your tests as a crowd in a dark room. When one fails, they all turn and look at it
 
 _CR_SEATS = [(r, (7.75 if r % 2 else 15.6) + c * 15.7, 13 + r * 19.6, .86 + .035 * r) for r in range(5) for c in range(6 if r % 2 else 5)]
@@ -16677,6 +16942,8 @@ def main():
         return _galaxy_main(args[1:])
     if args[:1] == ['git']:
         return _git_main(args[1:])
+    if args[:1] == ['xray']:
+        return _xray_main(args[1:])
     if args[:1] == ['crowd']:
         return _crowd_main(args[1:])
     if args[:1] == ['running']:

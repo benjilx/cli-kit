@@ -13728,6 +13728,666 @@ def _animals_main(args):
     return _sheet_run('animals', cmd, 3, 47, 1.8, 8.4, lambda t, p, end, ok, bg, color: animal_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, None, None, bg, color), False)
 
 
+# critters: twelve more glitch animals
+
+# a picture is a list of shapes, the front one first: a line with a thickness, an oval, or a gear. A color can be a function of the place, and None cuts through
+def _ct_line(a, b, c, d, r, ink):
+    return 0, a, b, c, d, r, ink, min(a, c) - r, max(a, c) + r, min(b, d) - r, max(b, d) + r
+
+
+def _ct_oval(x, y, rx, ry, ink, turn=0):
+    r = max(abs(rx), abs(ry))
+    return 1, x, y, rx or 1e-9, ry or 1e-9, turn, ink, x - r, x + r, y - r, y + r
+
+
+def _ct_gear(x, y, r, turn, ink):
+    return 2, x, y, r, turn, 0, ink, x - r - 1, x + r + 1, y - r - 1, y + r + 1
+
+
+def _ct_path(pts, r, ink):
+    return [_ct_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], r(i) if callable(r) else r, ink) for i in range(len(pts) - 1)]
+
+
+def _ct_in(s, x, y):
+    if x < s[7] or x > s[8] or y < s[9] or y > s[10]:
+        return False
+    if s[0] == 0:
+        return _gl_seg(x, y, s[1], s[2], s[3], s[4]) < s[5]
+    X, Y = x - s[1], y - s[2]
+    if s[0] == 1:
+        c, n = math.cos(s[5]), math.sin(s[5])
+        return math.hypot((X * c + Y * n) / s[3], (Y * c - X * n) / s[4]) < 1
+    r = math.hypot(X, Y)
+    return 1.1 < r < s[3] + (1 if math.cos(6 * (math.atan2(Y, X) - s[4])) > .1 else -.2)
+
+
+def _ct_show(shapes, back=None):
+    top = len(shapes) + 5
+
+    def pic(x, y):
+        for i, s in enumerate(shapes):
+            if _ct_in(s, x, y):
+                c = s[6]
+                if callable(c):
+                    c = c(x, y)
+                return c and (c[0], c[1], c[2], top - i)
+        return back(x, y) if back else None
+    return pic
+
+
+def _ct_leg(hx, hy, fx, fy, long, bend, r, ink):
+    """A leg from hip to foot, with a knee. bend is which way the knee goes."""
+    d = math.hypot(fx - hx, fy - hy) or 1
+    h = min(2.8, math.sqrt(max(0, long * long - d * d)) / 2) * bend
+    return _ct_path([(hx, hy), ((hx + fx) / 2 - (fy - hy) / d * h, (hy + fy) / 2 + (fx - hx) / d * h), (fx, fy)], r, ink)
+
+
+def _ct_ground(x, y, far, gap):
+    return _GL_GRAY + (0,) if y > 5 and (x + far) % 11 < gap else None
+
+
+def _ct_dim(c, k):
+    return tuple(v * k for v in c)
+
+
+def _ct_dog(t, u):
+    # around and around, after its own tail
+    sin, cos, pi, mix, line, oval, white = math.sin, math.cos, math.pi, _an_mix, _ct_line, _ct_oval, _GL_WHITE
+    if u >= .1:
+        v = u - .1
+        hx, hy = 7 + 1.2 * sin(v * 26) * max(0, 1 - v / .75), -2.4
+        return _ct_show([oval(hx - .6, hy - .6, .75, .75, None), line(hx + 1.6, hy - 1, hx + 2.7, hy + 1.6, 1, _GL_GOLD), oval(hx, hy, 2.4, 2, white), line(hx, hy + .6, hx - 3.8, hy + .8, 1.1, white)]
+                        + _ct_path([(hx - 5, hy + .4), (hx - 8, hy - 1.4), (hx - 11.5, hy - 2.2)], .85, _GL_RED)
+                        + _ct_path([(hx - 11.5, hy - 2.2), (-9.5, -4.6), (-12.6, -2.6), (-11.6, .4), (-9, 1.4)], .75, white)
+                        + [line(7.6, 1, hx + .8, hy + 1, 1.6, white), line(-8.4, 1.7, 7.4, 1.5, 1.75, white)]
+                        + [line(x, 2, x - .3, 5.2, .95, white) for x in (-9, 7.6)] + [line(x, 2, x + .2, 5, .8, _GL_GRAY) for x in (-6, 4.8)], lambda x, y: _ct_ground(x, y, 0, 11))
+    n, q = math.floor(t / 1.7), t % 1.7 / 1.7
+    d, a, bits = -1 if n % 2 else 1, pi / 2 + 1.55 + 6 * pi * (q * q * 1.18 if q < .85 else mix(.8526, 1, sin((q - .85) / .15 * pi / 2))), []
+    cx = 9 * sin(t * 1.85) + 2 * sin(t * 5.1)
+
+    def at(b, up=0):
+        return cx + d * 10 * cos(b), -.3 + 1.5 * sin(b) - up, sin(b)
+
+    def ink(z, c=white):
+        return _GL_GRAY if z < -.45 and c is white else c
+    for i in range(7):
+        p, o = at(a - i * .36), at(a - (i + 1) * .36)
+        bits.append(((p[2] + o[2]) / 2, line(p[0], p[1], o[0], o[1], 1.9, ink(p[2]))))
+    for b, k in ((.1, 0), (.45, 1), (2.1, 1), (2.45, 0)):
+        p, f = at(a - b), at(a - b + .38 * sin(t * 30 + k * pi + b))
+        bits.append((p[2] - .02, line(p[0], p[1] + 1, f[0], 4.4 + .8 * p[2] - 1.2 * max(0, cos(t * 30 + k * pi + b)), .85, ink(p[2], _GL_GRAY if k else white))))
+    h, m, e, e2, eye = at(a + .42, 2.4), at(a + .88, 1.8), at(a + .2, 3.6), at(a + .06, 1.6), at(a + .56, 3)
+    bits += [(h[2] + .3, oval(eye[0], eye[1], .6, .6, None)), (h[2] + .2, line(e[0], e[1], e2[0], e2[1], 1.05, _GL_GOLD)), (h[2] + .1, oval(h[0], h[1], 2.5, 2.1, ink(h[2]))), (h[2] + .1, line(h[0], h[1] + .4, m[0], m[1], 1.1, ink(h[2])))]
+    wag = .8 * sin(t * 22)
+    tail = [at(a - 2.6, .6), at(a - 3.1, 2 + wag * .4), at(a - 3.6, 3 + wag), at(a - 4.15, 3.2 + wag)]
+    for i in range(3):
+        bits.append((tail[i][2], line(tail[i][0], tail[i][1], tail[i + 1][0], tail[i + 1][1], .95 if i > 1 else .85, _GL_RED if i > 1 else ink(tail[i][2]))))
+    bits.sort(key=lambda b: -b[0])
+    dust = []
+    for i in range(7):
+        l, k = (t * 2.6 + i / 7) % 1, math.floor(t * 2.6 + i / 7)
+        dust.append(oval(cx + (-1 if _el_rnd(k, i) < .5 else 1) * (11 + 11 * l), 5 - 5 * l * _el_rnd(k, i + 9), .7, .7, _GL_GOLD))
+    return _ct_show([b[1] for b in bits] + dust, lambda x, y: _ct_ground(x, y, 0, 11))
+
+
+def _ct_octopus(t, u):
+    # it shoots from place to place, and every arm does its own thing
+    sin, cos, pi, mix, ease, one, oval = math.sin, math.cos, math.pi, _an_mix, _gl_ease, _px_one, _ct_oval
+    spots, size = (-15, 12, -5, 17, -11, 6), .95
+    n, q, wait = math.floor(t / size), t % size, u < 0
+    done, was = 0 if wait else ease(one(u / .3)), t if wait else t - u
+    wn = math.floor(was / size)
+    home, go, here, there = mix(spots[wn % 6], spots[(wn + 1) % 6], ease(one(was % size / .5))), one(q / .5), spots[n % 6], spots[(n + 1) % 6]
+    jet, way = sin(pi * go) if wait else 0, 1 if there > here else -1
+    cx, hop = mix(here, there, ease(go)) if wait else mix(home, 0, done), 0 if wait else 1.6 * sin(pi * one((u - .2) / .4))
+    cy = (.5 * sin(t * 4) if wait else 0) - .3 + .8 * done - hop
+    L = [oval(cx - 1.6 + way * jet, cy + .2, .75, 1.05, None), oval(cx + 1.6 + way * jet, cy + .2, .75, 1.05, None), _ct_line(cx, cy, cx + way * 5.5 * jet, mix(cy - 2.2, cy - .3, jet), 3.2 - .3 * jet, _GL_WHITE)]
+    for i in range(8):
+        k = i - 3.5
+        s, m, w, w2 = -1 if k < 0 else 1, abs(k) + .5, sin(t * (5 + i * 1.3) + i * 2), cos(t * (6 + i * .9) + i * 3)
+        up, wave = 0 if wait else ease(one((u - .12 - m * .05) / .32)), 0 if wait else sin((u - .4) * 26 + i) * max(0, 1 - u / .9)
+        e = ((cx + k * 2.9, cy + 3.6 + w * .8), (cx + k * 4.6 + w2 * 1.2, cy + 3.2 - w * 1.9 - m * .5), (cx + k * 5.5 + w * 1.6, cy + 3 + w2 * 2.6 - m * .7))
+        j = ((cx - way * 5, cy + 1.5 + k * .4), (cx - way * (10 + m), cy + 1 + k * .75 + w * .5), (cx - way * (14 + 1.4 * i), cy + .8 + k * 1.05 + w2 * .7))
+        h = ((s * m * 3, 3.9), (s * (m * 5.4 + 1.6), 2.4 - m * .2), (s * (m * 5.6 + 2.6) + wave, -4.3))
+        p = [(mix(mix(e[g][0], j[g][0], jet), h[g][0], up), min(5, max(-5, mix(mix(e[g][1], j[g][1], jet), h[g][1], up)))) for g in range(3)]
+        L.append(oval(p[2][0], p[2][1], 1.25, 1.25, _GL_GREEN if up > .5 else (_GL_RED, _GL_GOLD, _GL_CYAN)[i % 3]))
+        L += _ct_path([(cx + k * .75, cy + 2)] + p, lambda g: (1.1, .9, .75)[g], _GL_WHITE if math.floor(abs(k)) % 2 else _GL_GRAY)
+    for i in range(6 if u < .4 else 0):
+        l = (t * 1.3 + i / 6) % 1
+        L.append(oval(cx - way * (8 + 20 * l * _el_rnd(math.floor(t * 1.3 + i / 6), i)), 4 - 9.5 * l, .7, .7, _GL_CYAN))
+    return _ct_show(L)
+
+
+# the t. rex, dot by dot: o is the eye, and w is a tooth
+_CT_HEAD = ('..##########..', '.###oo########', '##############', '##############', '#####w.w.w.w..')
+_CT_JAW = ('####..........', '############..')
+_CT_BODY = ('....................#####', '#................#########', '####...........###########', '.#######################..', '...####################...')
+
+
+def _ct_at(art, x, y):
+    x, y = math.floor(x), math.floor(y)
+    c = art[y][x] if 0 <= y < len(art) and 0 <= x < len(art[y]) else '.'
+    return '' if c == '.' else c
+
+
+def _ct_trex(t, u):
+    # it stomps up, and roars in your face
+    sin, cos, pi, ease, one, floor, green = math.sin, math.cos, math.pi, _gl_ease, _px_one, math.floor, _GL_GREEN
+    run, v, q = u < .1, u - .1, (t + .35) % 2.3 / 2.3
+    close = ease(one((q - .3) / .24)) * (1 - ease(one((q - .8) / .16))) if run else 0
+    S, f = 1 + .75 * close, t * 2 * pi * 1.35
+    hit = max(0, 1 - (f / pi + .1) % 1 * 3) if run else 0
+    bx, by = 4.5 * sin(t * 2.1) * (1 - close) - 2 - 13 * close if run else -3, (.9 if hit > .5 else 0) * (1 - close) - .5 * abs(sin(f)) if run else 0
+    roar = one((close - .35) * 2.2) * (.8 + .2 * sin(t * 44)) if run else 0
+    rage, clap = .7 * sin(t * 50) if roar > .3 else 0, abs(sin(v * 3 * pi / .8)) if not run and v < .8 else 0
+    gape, up, L = .5 * max(0, sin(f)) * (1 - roar) + 2.3 * roar if run else 0, -.2 * roar, []
+    for o, far in ((0, 0), (pi, 1)):
+        c, ink, hip = f + o, _GL_GRAY if far else green, -.5 if far else -4
+        fx, fy = (hip + 4.6 * cos(c), 5 - 2.8 * max(0, sin(c))) if run else (hip - .5, 5)
+        L += [_ct_line(fx, fy, fx + 2.4, fy, .75, ink)] + _ct_leg(hip, 1.4, fx, fy, 5.4, -1, .9 if far else 1.2, ink)
+    if run:
+        L += _ct_path([(7, 1), (9.6, 2.2 + .8 * sin(f * 2)), (11, 1.4 + .8 * sin(f * 2))], .6, green)
+    else:
+        for g in (-1, 1):
+            y = 2.7 + g * (1.95 - .8 * clap)
+            L += [_ct_oval(13, y + g * .1, 1.5, .8, green)] + _ct_path([(6.5, 1.8), (9.4, 2.7 + g * (1.5 - .4 * clap)), (12, y)], .6, green)
+    limbs, step, jaw, skin, tooth = _ct_show(L), floor(f / pi + .1), gape > .8, green + (60,), _GL_WHITE + (60,)
+
+    def pic(x, y):
+        c, r = x + 16, y + 6
+        hx, hy = c - 20 - rage, r - up
+        if not run and 5 < hx < 13 and 4 <= hy < 5:
+            return skin
+        k = _ct_at(_CT_HEAD, hx, hy)
+        if k:
+            return None if k == 'o' else tooth if k == 'w' and roar > .3 else skin
+        if _ct_at(_CT_JAW, hx + gape * .35, hy - 4 - gape):
+            return skin
+        if jaw and 4 < hx < 10 - gape * .3 and 4 <= hy < 5 + gape:
+            return _GL_RED + (58,) if hy > 4.8 else None
+        wag = (1.1 * sin(f - (13 - c) * .16) if run else 0) * (13 - c) / 13 if c < 13 else 0
+        return green + (40,) if _ct_at(_CT_BODY, c, r - 3 - wag) else limbs(x, y)
+
+    def trex(x, y):
+        c = pic((x - bx) / S, (y - by + 6) / S - 6)
+        if c:
+            return c
+        if hit > .05:
+            for i in range(7):
+                if math.hypot(x - bx - 13 * close + (_el_rnd(step, i) - .5) * 52, y - 5 + 8 * (1 - hit) * _el_rnd(i, 7)) < .75:
+                    return _GL_GOLD + (1,)
+        return _ct_ground(x, y - (1 if hit > .4 and _tc_near(x) % 5 < 2 else 0), t * 30 if run else 0, 8 if run else 11)
+    return trex
+
+
+def _ct_crab(t, u):
+    # sideways, at full speed, and never where it is looking
+    sin, cos, pi, mix, ease, one, line, oval, red = math.sin, math.cos, math.pi, _an_mix, _gl_ease, _px_one, _ct_line, _ct_oval, _GL_RED
+    spots, size, wait = (-14, 13, -2, 14, -9, 6, -14, 3), .62, u < 0
+
+    def place(v):
+        k = math.floor(v / size)
+        return mix(spots[k % 8], spots[(k + 1) % 8], ease(one(v % size / size / .74)))
+    q, done = t % size / size, 0 if wait else ease(one(u / .3))
+    cx, go = place(t) if wait else mix(place(t - u), -3, done), q < .74 if wait else u < .3
+    cy = 1 + (.5 * sin(t * 40) if go else 0) - (.9 * sin(pi * one((u - .3) / .25)) if u > .3 else 0)
+    lean, lift, L = (1 if place(t + .03) > cx else -1) * sin(pi * one(q / .74)) if wait and go else 0, 0 if wait else ease(one((u - .2) / .35)), []
+    for s in (-1, 1):
+        ex = cx + s * 2.1 - lean * 1.6
+        L += [oval(ex, cy - 4.6, .5, .5, None), oval(ex, cy - 4.5, 1.35, 1.35, _GL_WHITE), line(cx + s * 1.8, cy - 1.5, ex, cy - 3.5, .55, red)]
+    L += [line(cx - 1.6, cy + .9, cx + 1.6, cy + .9, .5, None), oval(cx, cy, 6.6, 2.7, red)]
+    for s in (-1, 1):
+        hold, an = lift if s > 0 else 0, s * .35
+        snap = .5 + .5 * sin(t * 19 + s) if wait else .75 if s > 0 else .5 * (1 - one(u / .9)) * (1 + sin(u * 24)) + .12
+        bx, by = cx + s * (10.5 + 1.2 * hold), cy - 2 - .9 * hold + (1.1 * sin(t * 9 + s * 2) if wait else 0)
+        for o in (-1, 1):
+            g = an + o * (.18 + .62 * snap)
+            L.append(line(bx + 1.7 * sin(g + o * .5), by - 1 * cos(g), bx + 4.2 * sin(g), by - 3.6 * cos(g), .95, red))
+        L += [oval(bx, by, 1.9, 1.7, red)] + _ct_path([(cx + s * 5.4, cy - .2), (cx + s * 8.6, cy + .5), (bx, by)], .85, red)
+        if hold > .05:
+            L.insert(0, _ct_gear(_tc_near(bx + 4.4 * hold), _tc_near(by - .4 * hold), 3.1 * hold, u * 5, _GL_GOLD))
+        for i in range(3):
+            f, x = t * 34 + i * 2.1 + s if go else i, cx + s * (6 + i * 2.6)
+            L += _ct_path([(cx + s * (4 - i), cy + 1), (x - s * .8, cy + 1.2 - i * .3), (x + 1.4 * cos(f) * (1 - done), 5 - (1.6 * max(0, sin(f)) if go else 0))], .7, _ct_dim(red, .62) if i == 1 else red)
+    for i in range(6 if wait and go else 0):
+        l = (t * 3 + i / 6) % 1
+        L.append(oval(cx - lean * (12 + 12 * l), 5 - 4 * l * _el_rnd(math.floor(t * 3 + i / 6), i), .7, .7, _GL_GOLD))
+    return _ct_show(L, lambda x, y: _ct_ground(x, y, 0, 11))
+
+
+def _ct_ostrich(t, u):
+    # flat out, past every warning
+    sin, cos, pi, mix, rnd, line, oval, white = math.sin, math.cos, math.pi, _an_mix, _el_rnd, _ct_line, _ct_oval, _GL_WHITE
+    run, a, v, far, L = u < .1, t * 2 * pi * 2.7, u - .1, t * 78, []
+    bx, by = 5 * sin(t * 1.7) - 4 if run else -5, -.9 - .7 * abs(sin(a)) if run else .1
+    down, shake = 0 if run else _gl_ease(_px_one(v / .16)), 0 if run else sin(v * 34) * max(0, 1 - v / .8)
+    if run:
+        nx, ny = bx + 8.2 + .9 * sin(a * 2), -4.4 + .4 * cos(a * 2)
+        L += [oval(nx + .4, ny - .3, .5, .5, None), line(nx + 1.8, ny + .3, nx + 4, ny + .6, .7, _GL_GOLD), oval(nx + .3, ny, 1.75, 1.35, white)] + _ct_path([(bx + 3.8, by - .4), (bx + 6.4, by - .7), (nx - .4, ny + .4)], .8, white)
+    else:
+        hx = bx + 13.5
+        L += [oval(hx, 5.8, 5.2, 1.9 + .5 * down, _GL_GOLD)] + _ct_path([(bx + 4, by - .6), (bx + 8.6, by - 2.6 + 1.2 * down), (hx - 1.4, mix(0, 2, down)), (hx, 5)], .9, white)
+        for i in range(8 if v < .55 else 0):
+            L.append(oval(hx + (rnd(i, 2) - .5) * 50 * v, 4 - 26 * v * (.5 + rnd(i, 3) * .5) + 56 * v * v, .75, .75, _GL_GOLD))
+    L += [line(bx - 1.5, by + .2, bx + 1.8, by + .5, .7, _GL_GRAY), oval(bx, by, 5.4, 2.6, white, -.1 if run else .12)]
+    for k in (-.7, 0, .7):
+        L.append(line(bx - 4, by - .6, bx - 8 + abs(k) * .6, by - 1.8 + k * 1.9 + (.5 * sin(a * 2 + k) if run else -1.2 + shake * .9), .85, _GL_GRAY))
+    for o, r, ink in ((0, .95, white), (pi, .85, _GL_GRAY)):
+        f = a + o
+        L += _ct_leg(bx + .2, by + 1.8, bx + .4 + 7.4 * cos(f), 5.1 - 3.6 * max(0, -sin(f)), 8, -1, r, ink) if run else _ct_leg(bx + (1.6 if o else -.6), by + 1.8, bx + (2.4 if o else -1.6), 5.1, 4.2, -1, r, ink)
+    for i in range(6 if run else 0):
+        l = (t * 3 + i / 6) % 1
+        L.append(oval(bx - 5 - 15 * l, 5 - 4.5 * l * rnd(math.floor(t * 3 + i / 6), i), .7, .7, _GL_GOLD))
+    pic = _ct_show(L)
+
+    def ostrich(x, y):
+        c = pic(x, y)
+        if c:
+            return c
+        if run:
+            X, Y = (x + far) % 41 - 20, y + 4.8
+            if 0 < Y < 8 and abs(X) < Y * .72 + .3:
+                return None if abs(X) < .8 and (2.6 < Y < 5 or 6 < Y < 7) else _GL_RED + (1,)
+            for i, n in enumerate((-5.2, -2.8, .4, 3.2)):
+                if abs(y - n) < .5:
+                    z = x + far * (.9 + i * .13)
+                    k = math.floor(z / 34)
+                    if z % 34 < 5 + 9 * rnd(k, i) and rnd(k, i + 40) < .5:
+                        return _GL_GRAY + (0,)
+        return _ct_ground(x, y, far if run else 0, 8 if run else 11)
+    return ostrich
+
+
+def _ct_chameleon(t, u):
+    # each color goes by, and it catches up a moment later
+    sin, cos, pi, one, near, line, oval = math.sin, math.cos, math.pi, _px_one, _tc_near, _ct_line, _ct_oval
+    run, inks = u < 0, (_GL_RED, _GL_GOLD, _GL_CYAN, _GL_GREEN)
+    T = t if run else t - u + min(u, .4) - min(u, .4) ** 2 / .8
+    far, late, gone = T * 27, 13 if run else 13 * (1 - _gl_ease(one(u / .45))), -40 if run else _an_mix(-24, 18, one((u - .45) / .5))
+    a, k = T * 2 * pi * 1.9, 1 if run else 1 - one(u / .4)
+    cx, by = 5 * sin(T * 1.6) * k - 2, -.2 - .5 * abs(sin(a)) * k
+
+    def tint(p):
+        return inks[math.floor(p / 21) % 4]
+
+    def back(x, y, o=0):
+        X, Y = near(x + 29.5 + far) + o, near(y + 5.5)
+        return _ct_dim(tint(x + far), .62) if (X + (0 if Y % 4 < 2 else 2)) % 4 == 0 and Y % 2 == 0 else None
+
+    def ink(x, y):
+        return back(x, y, 2) if x < gone else tint(x + far - late)
+
+    def shade(x, y):
+        c = ink(x, y)
+        return _ct_dim(c, .6) if c and x >= gone else c
+    hx, hy = cx + 8.6, by - 1.5
+    ex, ey, look = near(hx + .5), -2, (0, 1, 0, -1)[math.floor(t * 2.6) % 4] if run else 0
+    out = sin(pi * one((t % 1.5 - .9) / .34)) if run else sin(pi * one((u - .05) / .3))
+    L = [oval(ex + look, ey, 1, 1, None), oval(ex, ey, 2.6, 2.6, _GL_WHITE), oval(ex, ey, 3.7, 4.2, None)]
+    if out > .03:
+        e = hx + 4 + 14 * out
+        L += [oval(e, hy + 1, 1.35, 1.25, _GL_RED), line(hx + 3, hy + 1, e, hy + 1, .65, _GL_RED)]
+    L += [line(hx + 1, hy + .9, hx + 4.4, hy + 1.3, 1.35, ink)] + _ct_path([(hx - 5, hy - 3.2), (hx - 3, hy - 1), (hx + 1.6, hy - 1.4)], 1.2, ink)
+    L += [line(hx - 3, hy + .6, hx, hy + .6, 2.1, ink), oval(cx + .4, by - .1, 6.6, 2.5, ink), oval(cx - 1, by - 1.6, 4.2, 1.7, ink)]
+    C = [(cx - 5.4, by + .2), (cx - 9.5, by - .6)]
+    for i in range(15):
+        g, r = -.35 - i * .56, 4.3 - i * .24
+        C.append((cx - 14.2 + 1.25 * r * cos(g), by + .9 + r * sin(g)))
+    L += _ct_path(C, lambda i: 1.1 if i < 2 else .72, ink)
+    for x, o, behind in ((4.4, 0, 0), (-3.6, pi, 0), (6.8, pi, 1), (-1.2, 0, 1)):
+        f, c = a + o, shade if behind else ink
+        fx, fy = cx + x + 2.6 * cos(f) * k, 5 - 2.2 * max(0, -sin(f)) * k
+        L += [line(fx - .8, fy, fx + 1.2, fy, .6, c)] + _ct_leg(cx + x, by + 1.4, fx, fy, 4.8, 1 if x > 0 else -1, .8, c)
+    pic = _ct_show(L, back)
+
+    def solid(x, y):
+        return x >= gone and any(_ct_in(p, x, y) for p in L)
+
+    def chameleon(x, y):
+        c = pic(x, y)
+        if not c or len(c) > 3:
+            return c
+        return None if math.hypot(x - ex, y - ey) < 5.4 or solid(x - 2, y) or solid(x + 2, y) or solid(x, y - 1.5) or solid(x, y + 1.5) else c
+    return chameleon
+
+
+_CT_BROWN = (184, 115, 62)
+
+
+def _ct_monkey(t, u):
+    # hand over hand, from branch to branch
+    sin, cos, pi, mix, line, oval, path = math.sin, math.cos, math.pi, _an_mix, _ct_line, _ct_oval, _ct_path
+    D, L, white, brown, shade = 8.2, [], _GL_WHITE, _CT_BROWN, _ct_dim(_CT_BROWN, .7)
+    if u >= .1:
+        v = u - .1
+        b = 1.1 * sin(v * 24) * max(0, 1 - v / .75)
+        y = -1.1 + b * .4
+        L += [oval(s * 1.7, y - .5, .6, .9, None) for s in (-1, 1)]
+        L += [line(-1.3, y + 2.1, 1.3, y + 2.1, .5, None), oval(-1.6, y - .5, 2, 2, white), oval(1.6, y - .5, 2, 2, white), oval(0, y + 1.8, 3.1, 1.7, white)]
+        for s in (-1, 1):
+            L += [oval(s * 6.2, y - .2, 1.9, 1.9, brown)] + path([(s * 3.6, 4), (s * 9.4, 3.4), (s * 11.6, -2.6 + b * s)], 1, brown) + [oval(s * 11.7, -3.6 + b * s, 1.3, 1.3, white)]
+        L += [oval(0, y, 5.2, 4.3, brown), oval(0, 4.4, 4.4, 1.6, brown)] + path([(4, 4.4), (15, 4.4), (18.4, 2.6), (17.6, .2), (15.6, .8)], .75, brown)
+        L += [oval(x, 4.4, 1.6, .9, _GL_GREEN) for x in (-22, -15, 23)]
+        return _ct_show(L, lambda x, y: _ct_ground(x, y, 0, 11))
+    k = t / .64
+    n = math.floor(k)
+    q = k - n
+    g, C, e = -.908 * cos(pi * q), 4 * sin(t * 1.3), _gl_ease(q)
+
+    def at(m):
+        return m * D - (k - .5) * D + C
+    px = at(n)
+    sx, sy = px + 5.2 * sin(g), -5.2 + 5.2 * cos(g)
+    hx, hy = sx + 3.4 * sin(g), sy + 3.4 * cos(g)
+    fx, fy, mx, my = mix(px - D, px + D, e), -5.2 + 5.6 * sin(pi * e), sx + 2.4, sy - .5
+    L += [oval(mx + 1, my - .4, .55, .7, None), oval(mx + 1.6, my + .4, 1.4, 1.3, white), oval(mx - 2.6, my - .4, 1.1, 1.1, brown), oval(mx, my, 2.7, 2.4, brown), oval(mx, my, 3.5, 3.2, None)]
+    L += path([(sx, sy), ((sx + px) / 2 - .6, (sy - 5.2) / 2), (px, -5)], .85, brown) + path([(sx, sy), ((sx + fx) / 2, (sy + fy) / 2 + 1.2), (fx, fy)], .75, shade) + [line(sx, sy + .4, hx, hy, 1.7, brown)]
+    L += path([(hx, hy), (hx + 2.6 + g, hy + .3), (hx + 3 + g * 2.4, hy + 1.7)], .8, brown) + path([(hx, hy), (hx + .6 + g, hy + 1.2), (hx - .4 + g * 2.6, hy + 2)], .75, shade)
+    L += path([(hx, hy), (hx - 3.4, hy + .6 - g * .6), (hx - 6.4, hy - .6 - g), (hx - 7.4, hy - 3 - g), (hx - 5.6, hy - 3.8 - g)], .65, brown)
+    for m in range(n - 5, n + 6):
+        x = at(m)
+        L += [oval(x + 2.6 - 5 * _el_rnd(m, 3), -4.6, 1.1, .8, _GL_GREEN), line(x - 2.4, -5.6, x + 2.4, -5.6, .7, _GL_GRAY)]
+    return _ct_show(L)
+
+
+def _ct_kangaroo(t, u):
+    # one hop, one parcel, straight into the pouch
+    sin, cos, pi, mix, line, oval, gold = math.sin, math.cos, math.pi, _an_mix, _ct_line, _ct_oval, _GL_GOLD
+    run, v, k, inks, L = u < .1, u - .1, t / .72, (_GL_RED, _GL_CYAN, _GL_GREEN), []
+    n = math.floor(k)
+    q = k - n
+    up = sin(pi * ((q - .14) / .86 if run and q > .14 else 0))
+    h, cx = 2.5 * up, -5 + 3 * sin(t * 1.2) if run else -4
+    by, a = (.8 * max(0, 1 - q / .14) if run else 1.1 * abs(sin(v * 13)) * max(0, 1 - v / .7)) - h, -.5 + .25 * up if run else -.5
+
+    def box(x, y, ink, r=1.5):
+        L.append(line(x - .8, y, x + .8, y, r, ink))
+
+    def at(x, y):
+        c, s = cos(a + .5), sin(a + .5)
+        return cx + x * c - y * s, by + 1 + x * s + y * c
+
+    def bit(x, y, X, Y, r):
+        L.append(line(*(at(x, y) + at(X, Y) + (r, gold))))
+    px, py = at(4.2, 1.2)
+    flick = .5 * sin(t * 17) if run else 0
+    if run:
+        p = _px_one((q - .1) / .72)
+        if p < 1:
+            box(mix(px + 24, px + .8, p), mix(-9, py - .6, p ** .8), inks[n % 3])
+        else:
+            box(px + .6, py - .6 + (q - .82) * 9, inks[n % 3])
+    else:
+        f = [_px_one((v - i * .1) / .28) ** 2 for i in range(3)]
+        box(px + .8, py - .8, _GL_RED, 1.3)
+        box(px + 9.6, mix(-14, 3.7, f[0]), _GL_CYAN, 1.7)
+        box(px + 15.6, mix(-14, 3.7, f[1]), _GL_RED, 1.7)
+        box(px + 12.6, mix(-14, .4, f[2]), _GL_GREEN, 1.7)
+    e, m = at(6.9, -4.6), at(6.4, -4.1)
+    L.append(oval(e[0], e[1], .6, .65, None))
+    bit(7.4, -3.7, 9, -3.3, .95)
+    bit(5.6, -4.8, 4.4, -7 + flick, .7)
+    bit(6.6, -5, 6.4, -7.2 - flick, .7)
+    L.append(oval(m[0], m[1], 2, 1.5, gold))
+    bit(3, -1.4, 5.6, -3.6, 1.25)
+    L.append(oval(px, py + .5, 1.9, 1.5, _GL_WHITE))
+    bit(3.4, -.8, 6.2, .2 + flick, .6)
+    L += [oval(cx + .4, by + 1.2, 4.4, 2.7, gold, a), oval(cx - 1.4, by + 2.4, 3, 2.1, gold)]
+    fy, back, w = 5 - h, 5.4 * up, up * 2.6 if run else 0
+    L += _ct_path([(cx - 1.6, by + 3.4), (cx - 2.6 - back * .4, fy - .6), (cx + 3 - back * 1.3, fy + .1 + up * .5)], .85, gold)
+    L += _ct_path([(cx - 3.4, by + 2.4), (cx - 7, 4 - h * .9), (cx - 11, 4.8 - h * .7 - w * .4), (cx - 14, 4.6 - h * .5 - w)], lambda i: (1.35, 1, .75)[i], gold)
+    for i in range(6 if run and q < .4 else 0):
+        L.append(oval(cx + (1 if i % 2 else -1) * (3 + q * 20 * (.5 + _el_rnd(n, i))), 5 - 7 * q * (1 - q * 2) * _el_rnd(i, n), .75, .75, _GL_WHITE))
+    return _ct_show(L, lambda x, y: _ct_ground(x, y, t * 34 if run else 0, 8 if run else 11))
+
+
+def _ct_beaver(t, u):
+    # log after log, until the dam holds. Sometimes it does not
+    sin, cos, pi, mix, one, line, oval, brown = math.sin, math.cos, math.pi, _an_mix, _px_one, _ct_line, _ct_oval, _CT_BROWN
+    spots, run, k, L = ((11.5, 3.9), (16, 3.9), (20.5, 3.9), (13.7, .2), (18.2, .2), (15.9, -3.5)), u < .1, (t + 5.1) / .95, []
+
+    def log(x, y):
+        L.extend((oval(x, y, .75, .75, None), oval(x, y, 2.05, 1.95, _GL_WHITE)))
+    n, f = math.floor(k) % 6, k - math.floor(k)
+    q, burst = f if n else one((f - .4) / .6), f / .4 if run and not n and f < .4 else -1
+    go = q < .5
+    d, bx = (1 if go else -1) if run else 1, (mix(-38, -1, sin(q * pi)) if go else mix(-1, -38, _gl_ease((q - .5) * 2))) if run else -3.5
+    a, v = t * 34, u - .1
+    slap, by = .9 * sin(t * 20) if run else -3.4 * abs(sin(v * 11)) * max(0, 1 - v / .8), 1.4 - (.6 * abs(sin(a / 2)) if run else 0)
+    if run and burst < 0:
+        p, (ex, ey) = one((q - .44) / .16), spots[n]
+        if p < 1:
+            log(mix(bx + 9.4, ex, p), mix(by + .2, ey, p) - 3 * sin(pi * p))
+        else:
+            log(ex, ey)
+    L += [oval(bx + d * 5.4, by - 1.6, .6, .7, None), line(bx + d * 6.9, by + .9, bx + d * 6.9, by + 1.9, .7, _GL_WHITE), oval(bx + d * 2.9, by - 3.6, 1, 1, brown), oval(bx + d * 6.6, by - .3, 1.6, 1.3, brown),
+          oval(bx + d * 4.4, by - .9, 3, 2.6, brown), oval(bx + d * 4.4, by - .9, 3.9, 3.4, None), oval(bx - d * 1.4, by + .5, 5, 2.9, brown)]
+    L += [line(bx + x, by + 2.6, bx + x + (1.6 * cos(a + o) if run else .6), 5.1, .85, brown) for x, o in ((-3, 0), (3, pi))]
+    L += [line(bx - d * 5, by + 2, bx - d * 7, by + 2, .9, _GL_GRAY), oval(bx - d * 9.6, by + 2 + slap * .5, 3.9, 1.35, _GL_GRAY, d * slap * .16)]
+    if burst < 0:
+        for i in range(n if run else 6):
+            log(*spots[i])
+    else:
+        for i, (x, y) in enumerate(spots):
+            log(x - burst * (44 + 9 * _el_rnd(i, 2)), mix(y, 2.4, one(burst * 2)) + sin(burst * 9 + i))
+    front, level = 23.4 if burst < 0 else mix(23, -46, burst), mix(4.4, -3.6, n / 6 if run else 1) if burst < 0 else mix(-3, 3.6, one(burst * 1.4))
+    pic, flow = _ct_show(L), t * 7 if run else (t - u) * 7 + v * 4
+
+    def beaver(x, y):
+        c = pic(x, y)
+        if c:
+            return c
+        return _GL_CYAN + (0,) if x > front + sin(y * 1.4 + t * 9) * .6 and y > level + .7 * sin(x * .8 + flow) else _ct_ground(x, y, 0, 11)
+    return beaver
+
+
+def _ct_cat(t, u):
+    # looks right at you, and does it anyway
+    sin, pi, mix, ease, one, line, oval, path, rnd, white = math.sin, math.pi, _an_mix, _gl_ease, _px_one, _ct_line, _ct_oval, _ct_path, _el_rnd, _GL_WHITE
+    run, v, L, k = u < .1, u - .1, [], (t + .35) / 1.45
+    q = k - math.floor(k)
+
+    def page(x, y, a):
+        c, n = math.cos(a), sin(a)
+        L.extend((line(x - .9 * c + .9 * n, y - .9 * n - .9 * c, x + .9 * c + .9 * n, y + .9 * n - .9 * c, .4, None), line(x - .9 * c - .7 * n, y - .9 * n + .7 * c, x + .9 * c - .7 * n, y + .9 * n + .7 * c, .4, None),
+                  line(x + 1.1 * n, y - 1.1 * c, x - 1.1 * n, y + 1.1 * c, 2.1, _GL_CYAN)))
+
+    def tap(p):
+        return ease(one((q - p) / .07))
+    push, back, fall = 1.5 * tap(.3) + 1.6 * tap(.42) + 4.6 * tap(.56) if run else 0, ease(one((q - .66) / .12)) if run else 1, one((q - .6) / .3)
+    fx, lick, hx, hy = 4.6 + push + 7 * fall, 0 if run else max(0, sin(v * 16)) * max(0, 1 - v / .8), -4, -1.5
+    for s in (-1, 1):
+        L.append(oval(hx + s * 1.6 + (0 if .28 < q < .66 else .5), hy - .1, .65, 1.05, None) if run else line(hx + s * 1.7 - .7, hy - .1, hx + s * 1.7 + .7, hy - .1, .5, None))
+    L.append(oval(hx, hy + 1.2, .7, .5, None))
+    for s in (-1, 1):
+        L += path([(hx + s * 3.1, hy - 1), (hx + s * 2.9, hy - 3.7)], .8, white) + [line(hx + s * 1.8, hy - 1.8, hx + s * 2.8, hy - 3.2, .8, white)]
+    L.append(oval(hx, hy, 4, 2.7, white))
+    if run:
+        px, up = mix(fx - 2.6 - 7 * fall, 0, back), 1.6 * ease(one((q - .18) / .1)) if q < .3 else 1.6 * (1 - back)
+        L += path([(-3, 1), ((px - 3) / 2, 1.2 - up * .5), (px, 1.5 - up)], 1, white)
+        page(fx, mix(-9, 0, (q / .16) ** 2) if q < .16 else -.1 + 11 * fall * fall, fall * 2.6)
+    else:
+        L += path([(-3, 1), (-1, 1.6 - lick), (-1.5, 1.4 - 2 * lick)], 1, white)
+    w = sin(t * 5) if run else sin(v * 9) * max(0, 1 - v / .84)
+    L += [oval(hx, hy + .2, 5, 3.7, None), oval(-9, .2, 5, 2.6, white), line(-5, 1, -5, 2, 1.2, white)] + path([(-13, 1.6), (-16.6, 1.8), (-18.6 - w, 3.4), (-18 - 2 * w, 5.4)], .9, white) + [line(-30, 3, 8.4, 3, .7, _GL_GRAY)]
+    if not run:
+        page(13, 4.1, 1.3)
+        page(18.6, 3.7, -.5)
+        page(23.6, 4.2, 1.75)
+    else:
+        for i in range(7):
+            l, a = one((q - .88) / .12) or (1 + q * 3 if q < .2 else 0), pi * (.1 + .8 * rnd(i, 4))
+            if 0 < l < 1.6:
+                L.append(oval(16.5 + 11 * l * math.cos(a), 5.4 - 7 * l * sin(a) + 5 * l * l, .75, .75, _GL_CYAN))
+    return _ct_show(L, lambda x, y: _ct_ground(x, y, 0, 11) if x > 9.4 else None)
+
+
+def _ct_elephant(t, u):
+    # drinks in everything, and fills up
+    sin, cos, pi, mix, ease, one, line, oval, rnd, gray = math.sin, math.cos, math.pi, _an_mix, _gl_ease, _px_one, _ct_line, _ct_oval, _el_rnd, _GL_GRAY
+    run, v, k, inks, L = u < .1, u - .1, t / 2.4, (_GL_CYAN, _GL_GOLD, _GL_GREEN, _GL_RED), []
+    k -= math.floor(k)
+    full, cx, a = ease(k) * (1 - ease(one((k - .9) / .1))) if run else 1, -7 + 1.5 * sin(t * 1.4) if run else -7, t * 9
+    B, up = -.5 + (.35 * sin(a * 2) if run else -.5 * sin(pi * one(v / .3))), 0 if run else ease(one(v / .3))
+    P = ((cx + 8.5, B - .6), (cx + 11.6, mix(B + 1.4, B, up)), (cx + 13.2, mix(3.6, -2.4, up)), (cx + 16.2 + (.7 * sin(t * 13) if run else 0), mix(4.6, -4.9, up)))
+    L += [oval(cx + 7.4, B - 1.7, .65, .75, None), line(cx + 8.2, B + 1.6, cx + 11, B + 3, .7, _GL_WHITE)]
+    for i in range(3 if run else 0):
+        l = 3 * (1 - (t * 1.9 + i / 3) % 1)
+        j = min(2, math.floor(l))
+        L.append(oval(mix(P[j][0], P[j + 1][0], l - j), mix(P[j][1], P[j + 1][1], l - j), 1.75, 1.5, gray))
+    L += _ct_path(P, lambda i: (1.6, 1.25, .95)[i], gray)
+    flap = .7 * sin(t * 6) if run else .9 * sin(v * 20) * max(0, 1 - v / .8)
+    L += [oval(cx + 3 - flap * .4, B - .5, 2.7 + flap * .5, 3.3, _GL_WHITE), oval(cx + 3 - flap * .4, B - .5, 3.6 + flap * .5, 4.1, None), oval(cx + 6.4, B - 1, 3.6, 3.3, gray), oval(cx - 4, B, 7.2 + 1.7 * full, 3.3 + 1.3 * full, gray)]
+    for x, o, far in ((-8.6, 0, 0), (1, pi, 0), (-5.4, pi, 1), (-2, 0, 1)):
+        L.append(line(cx + x, B + 2, cx + x + (cos(a + o) if run else 0), 5 - (1.2 * max(0, sin(a + o)) if run else 0), 1.35, _ct_dim(gray, .6) if far else gray))
+    L += _ct_path([(cx - 11 - full, B - 1), (cx - 14 - full, B + .6), (cx - 14.6 - full + flap, B + 2.6)], .6, gray)
+    for i in range(12):
+        if run:
+            c = t * 1.5 + i / 12
+            n = math.floor(c)
+            e = (c - n) * (c - n)
+            L.append(oval(mix(31, P[3][0] + 1, e), mix(-5 + 10 * rnd(n, i), 4.6, e), .85, .85, inks[(i + n) % 4]))
+        else:
+            l = v - .16 - .15 * rnd(i, 8)
+            if l > 0:
+                L.append(oval(cx + 17 + (rnd(i, 6) - .35) * 32 * min(l, .5), min(-5 - 9 * l + 46 * l * l * (.8 + .4 * rnd(i, 5)), 4.4), .85, .85, inks[i % 4]))
+    return _ct_show(L, lambda x, y: _ct_ground(x, y, 0, 11))
+
+
+def _ct_penguin(t, u):
+    # on its belly, with the parcel on its back
+    sin, cos, pi, line, oval, rnd, white, cyan, gold, red = math.sin, math.cos, math.pi, _ct_line, _ct_oval, _el_rnd, _GL_WHITE, _GL_CYAN, _GL_GOLD, _GL_RED
+    L, far, gap = [], t * 62, 58
+    if u >= .1:
+        v = u - .1
+        y, w = -1.4 * abs(sin(v * 13)) * max(0, 1 - v / .6), 1.4 * sin(v * 24) * max(0, 1 - v / .8)
+        L += [oval(-5.4, y - 3.5, .55, .7, None), line(-2, y - 2.6, .4, y - 2.3, .75, gold), oval(-4.4, y - 2.5, 1.5, 1.2, white), oval(-5, y + 1.9, 1.7, 2.9, white), oval(-8, 5, 1.7, .8, gold), oval(-4, 5, 1.7, .8, gold), oval(-6, y - 3, 3.6, 2.9, cyan), oval(-6, y + 1.2, 4.3, 4, cyan)]
+        L += _ct_path([(-9.6, y - .4), (-13, y + 1.6)], 1, cyan) + _ct_path([(-2.6, y - .4), (1.4, y - 3.4 + w)], 1, cyan) + [line(9.5, .6, 9.5, 5, .7, white), line(6.4, 1.4, 12.6, 1.4, 1.2, red), line(6.4, 3.9, 12.6, 3.9, 1.3, red)]
+        return _ct_show(L, lambda x, y: _ct_ground(x, y, 0, 11))
+    cx = -3 + 4 * sin(t * 1.5)
+    z = (cx + far) % gap
+    jump = _px_one((z - 20) / 30)
+    h = 2.6 * sin(pi * jump) if 20 < z < 50 else 0
+    tilt, by, wob = -.22 * cos(pi * jump) if h else 0, 2 - h, -.8 if h else .3 * sin(t * 30)
+
+    def at(x, y):
+        return cx + x * cos(tilt) - y * sin(tilt), by + x * sin(tilt) + y * cos(tilt)
+
+    def O(x, y, rx, ry, ink):
+        p = at(x, y)
+        L.append(oval(p[0], p[1], rx, ry, ink, tilt))
+
+    def bar(a, b, c, d, r, ink):
+        L.append(line(*(at(a, b) + at(c, d) + (r, ink))))
+    O(8.4, -2, .55, .65, None)
+    bar(10.4, -1.2, 12.8, -.8, .75, gold)
+    O(8.8, -1, 1.7, 1.2, white)
+    O(7.6, -1.4, 3, 2.4, cyan)
+    bar(-1, -4.6 + wob, -1, -2 + wob, .55, None)
+    bar(-3, -3.6 + wob, 1, -3.6 + wob, 1.6, red)
+    O(-.4, -.8, 7.4, 1.4, cyan)
+    O(1.4, 2.5, 6.4, 1.1, white)
+    O(0, .5, 8, 2.5, cyan)
+    bar(3, .6, -2.4, -.4 - (1.6 if h else 0) + .5 * sin(t * 18), .9, _ct_dim(cyan, .62))
+    bar(-7.4, .8, -10.6, .2 + .8 * sin(t * 24), .8, gold)
+    bar(-7, 1.4, -10, 1.8 - .8 * sin(t * 24), .7, gold)
+    for i in range(0 if h else 8):
+        c = t * 3.4 + i / 8
+        l = c - math.floor(c)
+        L.append(oval(cx - 8 - 16 * l, 4.8 - 6 * l * (1 - l * .5) * rnd(math.floor(c), i), .75, .75, white))
+    pic = _ct_show(L)
+
+    def penguin(x, y):
+        c = pic(x, y)
+        if c:
+            return c
+        w = (x + far) % gap - 35
+        hill = abs(w) < 8
+        if y > (5 - 2.4 * cos(w / 8 * pi / 2) if hill else 5):
+            return None if y > 5 and (x + far) % 11 > 8 and abs(w) > 8 else (white if hill else _GL_GRAY) + (0,)
+        for i, n in enumerate((-5, -2.6, .6)):
+            if abs(y - n) < .5:
+                g = x + far * (.9 + i * .1)
+                m = math.floor(g / 30)
+                if g % 30 < 4 + 8 * rnd(m, i + 3) and rnd(m, i + 60) < .55:
+                    return _GL_GRAY + (0,)
+        return None
+    return penguin
+
+
+_CT_KINDS = {'dog': (_ct_dog, 'Fixing the loop', 'Loop closed'), 'octopus': (_ct_octopus, 'Running agents', 'All 8 done'), 'trex': (_ct_trex, 'Legacy code', 'Up to date'), 'crab': (_ct_crab, 'Moving to Rust', 'Rewritten'), 'ostrich': (_ct_ostrich, 'Hiding warnings', '0 warnings'), 'chameleon': (_ct_chameleon, 'Matching design', 'Matched'),
+             'monkey': (_ct_monkey, 'Switching branches', 'On main'), 'kangaroo': (_ct_kangaroo, 'Installing packages', 'Installed'), 'beaver': (_ct_beaver, 'Building', 'Built'), 'cat': (_ct_cat, 'Deleting files', 'All gone'), 'elephant': (_ct_elephant, 'Loading memory', 'Never forgets'), 'penguin': (_ct_penguin, 'Shipping it', 'Shipped')}
+CRITTERS = list(_CT_KINDS)
+
+
+def _ct_put(s, row, oy, kind, t, end=None, text=None, said=None, over=False):
+    draw, busy, done = _CT_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, CRITTERS.index(kind)
+    # the picture tears now and then, and once more when it is done. After that it does not move at all
+    at = end + _AN_STILL if u > _AN_STILL else t
+    _gl_paint(s, row, oy, draw(at, min(u, _AN_STILL)), at, i + 51, u < .12 if u >= 0 else (math.floor(t * 12) + i * 5 + 8) % 19 < 2, 60, (), 0 if u >= _AN_STILL or kind == 'chameleon' else .7)
+    # what it is doing goes on the right, or on the line above
+    c, r = (11, row - 1) if over else (_GL_AT, row + 1)
+    if u >= _GL_DONE:
+        s.say(c, r, '✔', _GL_GREEN)
+        s.say(c + 2, r, said or done, _GL_WHITE)
+    else:
+        s.say(c, r, text or busy, _GL_WHITE)
+
+
+def critter_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """One of twelve more glitch animals, t seconds in: three lines, 51 wide. kind is one of CRITTERS, and end is when the job was done."""
+    s = _Sheet(51, 3)
+    _ct_put(s, 0, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+class _CtHalf:
+    """The right half of a sheet, as if it started at 0."""
+
+    def __init__(self, s):
+        self.s = s
+
+    def dot(self, x, y, c, over=0):
+        self.s.dot(x + 66, y, c, over)
+
+    def say(self, x, y, text, c=None):
+        self.s.say(x + 33, y, text, c)
+
+
+def critters_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All twelve, two side by side, each with its name on top. In a small window (tall=False) it is six, and then the other six."""
+    if not tall:
+        s, later = _Sheet(51, 23), t >= _CT_TURN
+        for i in range(6):
+            _ct_put(s, i * 4, 0, CRITTERS[i + 6 * later], t - _CT_TURN * later, _AN_FULL)
+        return s.lines(bg, color)
+    s = _Sheet(63, 35)
+    for i, k in enumerate(CRITTERS):
+        p, row = _CtHalf(s) if i > 5 else s, i % 6 * 6
+        p.say(0, row, 't. rex' if k == 'trex' else k, _GL_GRAY)
+        _ct_put(p, row + 1, 1, k, t, _AN_FULL, over=True)
+    return s.lines(bg, color)
+
+
+_CT_TURN = 8
+
+
+def _critters_main(args):
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('Twelve more glitch animals: {}.\n\n  cli-kit critters                  all twelve\n  cli-kit critters dog npm test     runs it, and the dog gets its tail when it is done'.format(', '.join(CRITTERS)))
+        return 0
+    if not args:
+        size = _tc_size()
+        tall = size[0] >= 63 and size[1] > 35
+        return _sheet_run('critters', [], 35 if tall else 23, 63 if tall else 51, 0, 8.4 if tall else _CT_TURN + 8.4, lambda t, p, end, ok, bg, color: critters_all(t, bg, color, tall))
+    kind, cmd = args[0], args[1:]
+    if kind not in _CT_KINDS:
+        print('No critter called "{}". Try one of these: {}'.format(kind, ', '.join(CRITTERS)), file=sys.stderr)
+        return 1
+    return _sheet_run('critters', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: critter_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, None, None, bg, color), False)
+
+
 # bones: one skeleton, six agent jobs
 
 def _bn_skull(x, y, jaw=0, look=0, down=0, shut=False):
@@ -16031,6 +16691,8 @@ def main():
         return _working_main(args[1:])
     if args[:1] == ['bones']:
         return _bones_main(args[1:])
+    if args[:1] == ['critters']:
+        return _critters_main(args[1:])
     if args[:1] == ['animals']:
         return _animals_main(args[1:])
     if args[:1] == ['glitch']:

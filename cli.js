@@ -50,6 +50,7 @@
 // cli-kit galaxy URL                    a download that flies you to a galaxy, as fast as your connection
 // cli-kit working searching npm test    one of six glitch agents: thinking, searching, writing, running, asking, done
 // cli-kit animals cheetah npm test      one of six glitch animals: cheetah, bat, shark, python, frog, spider. They run around until the command is done
+// cli-kit critters dog npm test         one of twelve more glitch animals: dog, octopus, trex, crab, ostrich, chameleon, monkey, kangaroo, beaver, cat, elephant, penguin
 // cli-kit bones writing npm test        a skeleton for each agent state: thinking, reading, writing, searching, waiting, finishing. It works until the command is done
 // cli-kit glitch eyes npm test          one of six glitch spinners, until the command is done
 // cli-kit action slots npm test         six action spinners: plane, coin, hypnosis, slots, siren, chair. The reels line up when the command is done
@@ -111,6 +112,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'action') return void require('./action.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'glitch') return void require('./glitch.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'bones') return void require('./bones.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'critters') return void require('./critters.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'animals') return void require('./animals.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'working') return void require('./working.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'press') return void require('./press.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

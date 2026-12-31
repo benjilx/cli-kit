@@ -3,7 +3,7 @@
 //   sheet(cols, rows)          { px(x, y, [r, g, b], a), dot(x, y, [r, g, b], over), say(col, row, text, [r, g, b]), box, lines({ bg, color }) }
 //                              a character is one pixel across and two down, or two dots across and four down. Words go over dots, and dots over pixels
 //   sheetStack(names, tall, draw)      several pieces under each other, each with its name on top
-//   sheetRun(name, args, o)    runs a command and draws while it runs. draw(t, { p, end, ok, last, text }) gives the lines. p follows the percent the command prints. keep: false leaves at once if it fails
+//   sheetRun(name, args, o)    runs a command and draws while it runs. draw(t, { p, end, ok, last, printed }) gives the lines. p follows the percent the command prints. keep: false leaves at once if it fails
 (function () {
   'use strict';
   const { pixelMix: mix, pixelCode: code } = require('./pixels.js');
@@ -43,7 +43,7 @@
       for (const s of [kid.stdout, kid.stderr]) s.setEncoding('utf8').on('data', on); kid.on('error', e => { died = e; over(127); }); kid.on('close', c => over(c === null ? 130 : c)); }
     const onInt = () => { stop = true; if (kid) kid.kill('SIGINT'); }; process.on('SIGINT', onInt);
     return new Promise(done => { const timer = setInterval(() => { const t = now(), go = p === null ? .9 * (1 - Math.exp(-t / 8)) : p; soft = end !== null && !code ? Math.min(1, soft + .08) : soft + (Math.max(soft, go) - soft) * .2;
-      st.draw(draw(t, { p: soft, known: p !== null, end, ok: !code, last, text, bg, color })); if (kid ? end === null || (!stop && (!code || keep) && t < end + hold) : !stop && (seconds === null || t < seconds)) return;
+      st.draw(draw(t, { p: soft, known: p !== null, end, ok: !code, last, printed: text, bg, color })); if (kid ? end === null || (!stop && (!code || keep) && t < end + hold) : !stop && (seconds === null || t < seconds)) return;
       clearInterval(timer); process.off('SIGINT', onInt); st.close(); if (died) console.error(`cli-kit ${name} could not run it: ${died.message}`); else if (code && !stop) out.write(text + (text.endsWith('\n') ? '' : '\n')); done(kid ? code : stop ? 130 : 0); }, 1000 / 30); });
   }
   module.exports = { sheet, sheetStack, sheetTall, sheetRun, sheetPercent: percent };

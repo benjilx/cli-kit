@@ -40,7 +40,7 @@
   async function main(args = process.argv.slice(2)) {
     if (args[0] === '--help' || args[0] === '-h') { console.log('Every test that passes is another face in a dark room. When one fails, they all look at it.\n\n  cli-kit crowd               a made-up run\n  cli-kit crowd npm test      your real tests, from jest, vitest, mocha, node, pytest, go, cargo, or TAP'); return 0; }
     if (!args.length) return sheetRun('crowd', [], { rows: 30, cols: 47, seconds: 7.5, draw: (t, o) => crowdSample(t, o) }); const seen = []; let size = -1;
-    return sheetRun('crowd', args, { rows: 30, cols: 47, hold: 2.6, draw: (t, o) => { if (o.text.length !== size) { size = o.text.length; const now = crowdRead(o.text); const fresh = now.slice(seen.length); fresh.forEach((v, i) => seen.push({ ...v, at: t + Math.min(i * .03, .6 * i / fresh.length) })); } const failed = o.end !== null && !o.ok && !seen.some(v => !v.ok); if (failed) seen.push({ ok: false, name: 'the command stopped', at: t }); return crowdLines(t, seen, { ...o, note: 'waiting for the first test' }); } });
+    return sheetRun('crowd', args, { rows: 30, cols: 47, hold: 2.6, draw: (t, o) => { if (o.printed.length !== size) { size = o.printed.length; const now = crowdRead(o.printed); const fresh = now.slice(seen.length); fresh.forEach((v, i) => seen.push({ ...v, at: t + Math.min(i * .03, .6 * i / fresh.length) })); } const failed = o.end !== null && !o.ok && !seen.some(v => !v.ok); if (failed) seen.push({ ok: false, name: 'the command stopped', at: t }); return crowdLines(t, seen, { ...o, note: 'waiting for the first test' }); } });
   }
   module.exports = { crowdLines, crowdRead, crowdSample, main };
   if (require.main === module) main().then(code => process.exit(code || 0));

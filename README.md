@@ -59,7 +59,7 @@ python3 cli_kit.py
 | For | Pieces |
 | :-- | :-- |
 | **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
-| **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
+| **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
 | **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
@@ -680,6 +680,23 @@ cli-kit animals cheetah npm test
 - **See all six** with `cli-kit animals`.
 
 In code, `animalLines('cheetah', seconds, { end, text, said })` gives the three lines to draw. In Python it is `animal_lines`.
+
+### Twelve more glitch animals
+
+Twelve more that run around while you wait: `dog`, `octopus`, `trex`, `crab`, `ostrich`, `chameleon`, `monkey`, `kangaroo`, `beaver`, `cat`, `elephant`, and `penguin`. The dog chases its own tail and gets it, the T. rex roars in your face, the ostrich puts its head in the sand, the kangaroo catches parcels in its pouch, the beaver builds a dam, the cat pushes your files off a shelf, and the penguin slides by with a box on its back.
+
+```bash
+cli-kit critters
+cli-kit critters kangaroo npm install
+```
+
+<p align="center"><img src="previews/critters.gif" width="560" alt="Twelve more glitch animals in a terminal, two side by side, each with its name and what it is doing on top. A dog chases its tail, a T. rex stomps up and roars, a crab runs sideways, a monkey swings from branch to branch, a kangaroo catches parcels in its pouch, a beaver builds a dam, a cat pushes files off a shelf, and a penguin slides on its belly"></p>
+
+- **It runs your command,** and the animal stops when the command is done. You get the command's own exit code back.
+- **If it fails,** the animal is gone at once and you see what the command printed.
+- **All twelve at once** need a window 63 wide and 36 high. In a smaller one you see six, and then the other six.
+
+In code, `critterLines('dog', seconds, { end, text, said })` gives the three lines to draw. In Python it is `critter_lines`.
 
 ### Action spinners
 

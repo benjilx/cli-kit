@@ -256,6 +256,12 @@ export const ANIMALS: string[];
 export function animalLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
 /** All six, one under the other. */
 export function animalsAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** Twelve more glitch animals: dog, octopus, trex, crab, ostrich, chameleon, monkey, kangaroo, beaver, cat, elephant, and penguin. */
+export const CRITTERS: string[];
+/** One of the twelve, t seconds in: three lines, 51 wide. end is when the job was done. */
+export function critterLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All twelve, two side by side, each with its name on top. tall: false is for a small window: six, and then the other six. */
+export function crittersAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The six git commands: commit, push, pull, merge, stash, and revert. */
 export const GITS: string[];
 /** One git command, t seconds in: three lines, 47 wide. end is when it was done, and bad is what went wrong, such as 'Conflict'. */

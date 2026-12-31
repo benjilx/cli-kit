@@ -1483,7 +1483,7 @@ cli-kit bubbles --demo
 - **`o` shows the folder in Finder** on a Mac, and `q` leaves.
 - **`--demo` uses made-up folders** and touches nothing.
 
-It shows the eleven biggest, and needs a window 47 wide and 31 high. Piped into a file, it prints a plain list of sizes. It works on macOS and Linux, and it is in the Node version for now.
+It shows the eleven biggest, and needs a window 47 wide and 31 high. Piped into a file, it prints a plain list of sizes. It works on macOS and Linux, in Node and in Python: `python3 cli_kit.py bubbles`.
 
 ### Toss it in the bin
 

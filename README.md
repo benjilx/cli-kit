@@ -63,7 +63,7 @@ python3 cli_kit.py
 | **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Success states](#success-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
-| **[Commands you already use](#commands-you-already-use)** | [Glitch git](#glitch-git), [Git log as a subway map](#git-log-as-a-subway-map), [git push as a rocket launch](#git-push-as-a-rocket-launch), [ping as a heart monitor](#ping-as-a-heart-monitor), [cat, quite literally](#cat-quite-literally), [rm -rf, with a fuse](#rm--rf-with-a-fuse), [Toss it in the bin](#toss-it-in-the-bin), [A globe for network requests](#a-globe-for-network-requests), [Autocorrect for the command line](#autocorrect-for-the-command-line) |
+| **[Commands you already use](#commands-you-already-use)** | [Glitch git](#glitch-git), [Git log as a subway map](#git-log-as-a-subway-map), [git push as a rocket launch](#git-push-as-a-rocket-launch), [ping as a heart monitor](#ping-as-a-heart-monitor), [cat, quite literally](#cat-quite-literally), [rm -rf, with a fuse](#rm--rf-with-a-fuse), [Disk bubbles](#disk-bubbles), [Toss it in the bin](#toss-it-in-the-bin), [A globe for network requests](#a-globe-for-network-requests), [Autocorrect for the command line](#autocorrect-for-the-command-line) |
 | **[Slow commands](#slow-commands)** | [A crowd for your tests](#a-crowd-for-your-tests), [A toaster for slow commands](#a-toaster-for-slow-commands), [Commands as a checklist](#commands-as-a-checklist), [Parallel bars](#parallel-bars), [A waterfall](#a-waterfall), [A departure board](#a-departure-board), [An aquarium for slow commands](#an-aquarium-for-slow-commands) |
 | **[Text and charts](#text-and-charts)** | [12 ways to print a line](#12-ways-to-print-a-line), [Thermal typing](#thermal-typing), [Charts](#charts) |
 | **[Games and fun](#games-and-fun)** | [Play snake while the install runs](#play-snake-while-the-install-runs), [Play breakout while your tests run](#play-breakout-while-your-tests-run), [A game while it builds](#a-game-while-it-builds), [Multiplayer terminal](#multiplayer-terminal), [A pet on your prompt](#a-pet-on-your-prompt), [The weather, in the window](#the-weather-in-the-window), [It's snowing in the terminal](#its-snowing-in-the-terminal), [Sunset terminal](#sunset-terminal), [Your day in the terminal, as a map](#your-day-in-the-terminal-as-a-map), [A Christmas tree](#a-christmas-tree) |
@@ -1464,6 +1464,26 @@ What keeps it safe:
 - It shows the size and asks first. In a script, where nobody can answer, it stops unless you add `--yes`.
 
 `--demo` plays the fuse on a made-up folder and touches nothing. It works on macOS and Linux, not on Windows yet. In code, `burnCheck('dist')` in Node and `burn_check('dist')` in Python say whether a folder would be taken and why not, and `burn({ rows, t })` or `burn(rows, name, t)` give the picture.
+
+### Disk bubbles
+
+What is taking up your disk, as a bubble map. The bigger the folder, the bigger the bubble. Pop one, and it goes to the Trash.
+
+```bash
+cli-kit bubbles
+cli-kit bubbles ~/Downloads
+cli-kit bubbles --demo
+```
+
+<p align="center"><img src="previews/bubbles.gif" width="480" alt="A terminal full of colored bubbles, each one a folder with its name, and its size on the bigger ones. The pointer clicks node_modules, 26.2 GB, and clicks again. It pops, the other bubbles drift in to fill the space, and the last line says node_modules is in the Trash"></p>
+
+- **Click a bubble to pick it, and click again to pop it.** The arrows and Enter work too.
+- **Nothing is deleted for good.** A pop moves the folder to the Trash, and `u` puts the last one back.
+- **Some things stay put,** whatever you click: `Library`, `Desktop`, `Documents`, `.git`, `.ssh`, and other folders your computer or your work needs.
+- **`o` shows the folder in Finder** on a Mac, and `q` leaves.
+- **`--demo` uses made-up folders** and touches nothing.
+
+It shows the eleven biggest, and needs a window 47 wide and 31 high. Piped into a file, it prints a plain list of sizes. It works on macOS and Linux, and it is in the Node version for now.
 
 ### Toss it in the bin
 

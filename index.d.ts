@@ -372,6 +372,22 @@ export const WINS: string[];
 export function winLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** All six, 29 lines. */
 export function winAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
+/** A folder as a bubble. */
+export interface DiskBubble { name: string; bytes: number; path?: string; x: number; y: number; r: number; }
+export interface BubblesState { list: DiskBubble[]; on: DiskBubble | null; total: number; freed: number; }
+/** The biggest eleven items as bubbles, sized by their bytes. */
+export function bubblesStart(items: { name: string; bytes: number; path?: string }[]): BubblesState;
+/** Moves them on by dt seconds. */
+export function bubblesStep(state: BubblesState, dt: number): BubblesState;
+/** 30 lines, 47 wide. */
+export function bubblesLines(state: BubblesState, options?: { bg?: number[]; color?: boolean | 256 }): string[];
+/** The bubble at a character, or null. */
+export function bubblesAt(state: BubblesState, x: number, y: number): DiskBubble | null;
+export function bubblesPick(state: BubblesState, bubble: DiskBubble | null): BubblesState;
+/** Pops the picked bubble on screen. It does not touch the disk. */
+export function bubblesPop(state: BubblesState): DiskBubble | null;
+/** Measures everything in a folder. */
+export function bubblesRead(dir: string, each?: (found: { name: string; bytes: number; path: string }[], all: number) => void): Promise<{ name: string; bytes: number; path: string }[]>;
 /** The names of the six upload states. */
 export const UPLOADS: string[];
 /** One upload state: 3 lines, 47 wide. t is seconds, p is 0 to 1, and end is when it finished. */

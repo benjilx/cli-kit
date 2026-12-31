@@ -12266,6 +12266,281 @@ def _win_main(args):
     return _sheet_run('win', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
 
 
+# bubbles: what is taking up your disk
+
+_BB_W, _BB_H, _BB_DIM = 47, 52, (150, 150, 150)
+_BB_HUE = [(92, 200, 255), (255, 128, 150), (255, 206, 92), (110, 232, 160), (255, 158, 88), (130, 170, 255), (120, 236, 226), (255, 178, 200)]
+# things that stay where they are, whatever you click
+_BB_KEEP = set(['Library', 'Applications', 'Desktop', 'Documents', 'System', 'Users', 'usr', 'bin', 'etc', 'var', 'private', '.git', '.ssh', '.gnupg', '.config', '.zshrc', '.bashrc', '.profile', '.local', '.aws', '.kube', '.docker', '.claude', '.codex', '.password-store', 'home', 'root', 'boot', 'dev', 'proc', 'sys', 'run', 'lib', 'lib64', 'sbin', 'opt', 'srv', 'Volumes'])
+
+
+def _bb_size(b):
+    i = 0
+    while b >= 999.5 and i < 4:
+        b, i = b / 1000, i + 1
+    return '{} {}'.format('{:.1f}'.format(b) if i > 1 and b < 99.95 else _round(b), ('B', 'KB', 'MB', 'GB', 'TB')[i])
+
+
+def bubbles_start(items):
+    """The biggest eleven items as bubbles, sized by their bytes. An item is a dict with name and bytes."""
+    top = sorted([v for v in items if v['bytes'] > 0], key=lambda v: -v['bytes'])[:11]
+    total = sum(v['bytes'] for v in top) or 1
+    k = math.sqrt(_BB_W * _BB_H * .56 / math.pi / (sum(max(v['bytes'] / total, .012) for v in top) or 1))
+    s = dict(t=0, total=sum(v['bytes'] for v in items), freed=0, last=None, on=None, drops=[], list=[])
+    for i, v in enumerate(top):
+        a, r = i * 2.4, max(2.6, min(14.5, k * math.sqrt(max(v['bytes'] / total, .012))))
+        s['list'].append(dict(v, r=r, x=_BB_W / 2 + math.cos(a) * (4 + i * 2), y=_BB_H / 2 + math.sin(a) * (4 + i * 2), vx=0, vy=0, hue=_BB_HUE[i % 8], i=i, grow=0))
+    return s
+
+
+def bubbles_step(s, dt):
+    """Moves them on by dt seconds. They drift to the middle, and push each other out of the way."""
+    s['t'] += dt
+    t, L, slow = s['t'], s['list'], math.exp(-dt * 2.2)
+    for b in L:
+        b['vx'] = (b['vx'] + ((_BB_W / 2 - b['x']) * 2.6 + 5 * math.sin(t * .9 + b['i'] * 2)) * dt) * slow
+        b['vy'] = (b['vy'] + ((_BB_H / 2 - b['y']) * 2.6 * .8 + 5 * math.cos(t * .8 + b['i'] * 1.3)) * dt) * slow
+        b['x'] += b['vx'] * dt
+        b['y'] += b['vy'] * dt
+        b['grow'] = min(1, b['grow'] + dt * 2.5)
+    for _ in range(6):
+        for i, a in enumerate(L):
+            for b in L[i + 1:]:
+                dx, dy = b['x'] - a['x'], b['y'] - a['y']
+                d = math.sqrt(dx * dx + dy * dy) or .01
+                gap = a['r'] + b['r'] + .5 - d
+                if gap <= 0:
+                    continue
+                m, p, ux, uy = a['r'] ** 2 + b['r'] ** 2, gap * .5, dx / d, dy / d
+                wa, wb = b['r'] ** 2 / m, a['r'] ** 2 / m
+                a['x'] -= ux * p * wa * 1.6
+                a['y'] -= uy * p * wa * 1.6
+                b['x'] += ux * p * wb * 1.6
+                b['y'] += uy * p * wb * 1.6
+                v = (b['vx'] - a['vx']) * ux + (b['vy'] - a['vy']) * uy
+                if v < 0:
+                    a['vx'] += ux * v * wa
+                    a['vy'] += uy * v * wa
+                    b['vx'] -= ux * v * wb
+                    b['vy'] -= uy * v * wb
+        for b in L:
+            b['x'], b['y'] = max(b['r'], min(_BB_W - b['r'], b['x'])), max(b['r'], min(_BB_H - b['r'], b['y']))
+    for d in s['drops']:
+        d['a'] += dt
+        d['x'] += d['vx'] * dt
+        d['y'] += d['vy'] * dt
+        d['vy'] += 46 * dt
+    s['drops'] = [d for d in s['drops'] if d['a'] < d['life']]
+    return s
+
+
+def bubbles_at(s, x, y):
+    """The bubble at a character, or None."""
+    return next((b for b in s['list'] if math.sqrt((x - b['x']) ** 2 + (y * 2 - b['y']) ** 2) < b['r'] + .3), None)
+
+
+def bubbles_pick(s, b):
+    s['on'] = b
+    if b:
+        s['last'] = None
+    return s
+
+
+def bubbles_pop(s):
+    """Pops the picked bubble on screen. It does not touch the disk."""
+    b = s['on']
+    if not b:
+        return None
+    s['list'] = [v for v in s['list'] if v is not b]
+    s['on'], s['last'], s['freed'], n = None, b, s['freed'] + b['bytes'], math.floor(18 + b['r'] * 5)
+    for i in range(n):
+        a, v = i / n * 2 * math.pi + _el_rnd(i, 3), 14 + 34 * _el_rnd(i, 4)
+        s['drops'].append(dict(x=b['x'] + math.cos(a) * b['r'] * .95, y=b['y'] + math.sin(a) * b['r'] * .95, vx=math.cos(a) * v, vy=math.sin(a) * v - 10, a=0, life=.35 + .5 * _el_rnd(i, 5), hue=b['hue']))
+    for q in s['list']:
+        dx, dy = q['x'] - b['x'], q['y'] - b['y']
+        d = math.sqrt(dx * dx + dy * dy) or 1
+        q['vx'] += dx / d * 260 / (d + 6)
+        q['vy'] += dy / d * 260 / (d + 6)
+    return b
+
+
+def bubbles_lines(s, bg=(40, 40, 40), color=True, foot=None):
+    """30 lines, 47 wide."""
+    g, t, white = _Sheet(_BB_W, 30), s['t'], (255, 255, 255)
+    for b in s['list']:
+        on, i, hue = s['on'] is b, b['i'], b['hue']
+        wob, r = _px_one(math.sqrt(b['vx'] ** 2 + b['vy'] ** 2) / 60) * .12, b['r'] * _gl_ease(b['grow']) * (1 + .035 * math.sin(t * 9) if on else 1)
+        if r < .6:
+            continue
+        x0, y0, side = math.floor(b['x'] - r - 2), math.floor(b['y'] - r - 2), math.ceil(2 * r + 4)
+        for v in range(side):
+            for u in range(side):
+                x, y = x0 + u + .5 - b['x'], y0 + v + .5 - b['y']
+                an = math.atan2(y, x)
+                rr = r * (1 + wob * math.cos(2 * an + t * 8) + .012 * math.sin(3 * an + t * 2 + i))
+                d = math.sqrt(x * x + y * y) / rr
+                edge = _px_one((1 - d) * rr + .5)
+                if edge <= 0:
+                    continue
+                c, a, rim = _px_mix(hue, bg, .36 - .2 * d), (.34 + .3 * d * d) * edge, _px_one(1 - (1 - d) * rr / (1.5 + r * .1))
+                if rim > 0:
+                    c = _px_mix(c, white if on else _px_mix(hue, _BB_HUE[(i + 3) % 8], .5 + .5 * math.sin(an * 2 + t * 1.1 + i)), rim * .9)
+                    a = max(a, (.55 + .45 * rim) * edge)
+                hx, hy = x / rr + .42, y / rr + .5
+                sp = _px_one(1.25 - math.sqrt((hx * 1.1 + hy * .5) ** 2 + (hy * 1.7 - hx * .5) ** 2) * 5.4)
+                if r > 3 and sp > 0:
+                    c, a = _px_mix(c, white, sp), max(a, sp * .95)
+                g.px(math.floor(b['x'] - r - 2) + u, math.floor(b['y'] - r - 2) + v, c, a)
+    for d in s['drops']:
+        g.px(d['x'], d['y'], _px_mix(d['hue'], white, .4), 1 - (d['a'] / d['life']) ** 2)
+    for b in s['list']:
+        if b['grow'] < 1:
+            continue
+        row, big = _round(b['y'] / 2 - .5), b['r'] > 7
+
+        def span(q):
+            return math.floor(2 * math.sqrt(max(0, b['r'] ** 2 - (q * 2 + 1 - b['y']) ** 2)) - 1.4)
+
+        def put(q, w, c):
+            n = span(q)
+            w = w if len(w) <= n else w[:max(1, n - 1)] + '…'
+            if len(w) > 2:
+                g.say(_round(b['x'] - len(w) / 2), q, w, c)
+        if span(row) < 5:
+            continue
+        put(row - 1 if big else row, b['name'], white)
+        if big:
+            put(row, _bb_size(b['bytes']), _px_mix(b['hue'], white, .72))
+    if not foot and s['on']:
+        foot = [(s['on']['name'], white), ('  ' + _bb_size(s['on']['bytes']), white), ('   click again to pop', _BB_DIM)]
+    elif not foot and s['last']:
+        foot = [('✔ ', _GL_GREEN), (s['last']['name'] + ' is in the Trash', white), ('   u to undo', _BB_DIM)]
+    x = 0
+    for w, c in foot or [(_bb_size(s['total'] - s['freed']), white), (' in here', _BB_DIM)]:
+        g.say(x, 27, w, c)
+        x += len(w)
+    if s['freed']:
+        g.say(0, 28, _bb_size(s['freed']) + ' back', _BB_DIM)
+    return g.lines(bg, color)
+
+
+def bubbles_read(folder, each=None):
+    """Asks du for each thing in the folder, a few at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+    names, out = [e.name for e in os.scandir(folder) if not e.is_symlink() and e.name != '.Trash'], []
+
+    def one(name):
+        p = os.path.join(folder, name)
+        m = re.match(rb'\d+', subprocess.run(['du', '-skx', p], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout)
+        if m and int(m.group()):
+            out.append(dict(name=name, bytes=int(m.group()) * 1024, path=p))
+            if each:
+                each(out, len(names))
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, names))
+    return out
+
+
+def bubbles_sample():
+    return [dict(name=n, bytes=g * 1e9) for n, g in (('Movies', 18.4), ('node_modules', 26.2), ('Photos', 14.1), ('Downloads', 11.8), ('.cache', 6.9), ('Music', 5.2), ('Xcode', 9.6), ('Docker', 7.7), ('.npm', 2.4), ('logs', 3.1), ('tmp', 1.2))]
+
+
+def _bubbles_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('What is taking up your disk, as bubbles.\n\n  cli-kit bubbles              this folder\n  cli-kit bubbles ~/Movies     another one\n  cli-kit bubbles --demo       made-up folders, and nothing is touched\n\nClick a bubble to pick it, and again to pop it. That moves it to the Trash. Press u to put it back.\nArrows and enter work too. o opens it, and q leaves.')
+        return 0
+    demo, folder = '--demo' in args, os.path.abspath(next((a for a in args if not a.startswith('--')), '.'))
+    if not demo and not os.path.isdir(folder):
+        print('There is no folder at ' + folder, file=sys.stderr)
+        return 1
+    if not sys.stdout.isatty():
+        for v in sorted(bubbles_sample() if demo else bubbles_read(folder), key=lambda v: -v['bytes']):
+            print('{:>9}  {}'.format(_bb_size(v['bytes']), v['name']))
+        return 0
+    if not _tc_ok('bubbles', 47):
+        return 1
+    if _tc_size()[1] < 31:
+        print('cli-kit bubbles needs a window at least 31 lines tall.', file=sys.stderr)
+        return 1
+    seen, got, white = [0, 0], [bubbles_sample()] if demo else [], (255, 255, 255)
+    if not demo:
+        def count(found, n):
+            seen[:] = [len(found), n]
+
+        def read():
+            try:
+                got.append(bubbles_read(folder, count))
+            except OSError:
+                got.append([])
+        threading.Thread(target=read, daemon=True).start()
+    s, undo, note, till = None, None, None, 0
+    with _TouchStage(30, colors=True) as st:
+        o, last = dict(bg=st.base['bg'] if st.base else (40, 40, 40), color=_tc_mode()), time.time()
+        while True:
+            now = time.time()
+            dt, last = min(.05, now - last), now
+            if s is None and got:
+                if not got[0]:
+                    st.last = ['This folder is empty']
+                    return 0
+                s = bubbles_start(got[0])
+            if s is None:
+                st.draw([''] * 27 + ['\x1b[2mMeasuring {}{}\x1b[22m'.format(seen[0], ' of {}'.format(seen[1]) if seen[1] else '')])
+            else:
+                bubbles_step(s, dt)
+                note = note if now < till else None
+                st.draw(bubbles_lines(s, foot=note, **o))
+            for e in st.events(now + 1 / 30):
+                k, pop = e.get('k'), False
+                if k in ('q', 'esc', 'int'):
+                    st.last = bubbles_lines(s, **o) if s else ['']
+                    return 0
+                if s is None:
+                    continue
+                if e['t'] == 'down':
+                    b = bubbles_at(s, e['x'] + .5, e['y'] + .5)
+                    pop = b is not None and b is s['on']
+                    if not pop:
+                        bubbles_pick(s, b)
+                elif k in ('enter', 'space'):
+                    pop = True
+                elif k == 'u' and undo:
+                    b, to = undo
+                    why = None
+                    if to:
+                        if os.path.lexists(b['path']):
+                            why = 'There is something new in its place'
+                        else:
+                            try:
+                                os.rename(to, b['path'])
+                            except OSError:
+                                why = 'It is no longer in the Trash'
+                    if not why:
+                        s['list'].append(dict(b, x=_BB_W / 2, y=_BB_H / 2, vx=0, vy=0, grow=0))
+                        s['freed'], s['last'], undo = s['freed'] - b['bytes'], None, None
+                    note, till = [(why or b['name'] + ' is back', white)], time.time() + 2.6
+                elif k == 'o' and s['on'] and not demo and sys.platform == 'darwin':
+                    subprocess.Popen(['open', '-R', s['on']['path']], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                elif k in ('left', 'right', 'up', 'down') and s['list']:
+                    order = sorted(s['list'], key=lambda v: -v['bytes'])
+                    i = next((j for j, v in enumerate(order) if v is s['on']), -1)
+                    bubbles_pick(s, order[0 if i < 0 else (i + (-1 if k in ('left', 'up') else 1)) % len(order)])
+                if pop and s['on']:
+                    b, to = s['on'], None
+                    if not demo:
+                        why = b['name'] + ' stays. It is not safe to pop' if b['name'] in _BB_KEEP else None
+                        if not why:
+                            try:
+                                to = _burn_trash(b['path'])
+                            except OSError as err:
+                                why = 'It could not be moved: {}'.format(err)[:47]
+                        if why:
+                            note, till = [(why, white)], time.time() + 2.6
+                            continue
+                    undo = (b, to)
+                    bubbles_pop(s)
+
+
 # download: six download states
 
 _DL_WHITE, _DL_GREEN, _DL_TAU = (255, 255, 255), (48, 209, 88), math.pi * 2
@@ -17277,6 +17552,8 @@ def main():
         return _download_main(args[1:])
     if args[:1] == ['win']:
         return _win_main(args[1:])
+    if args[:1] == ['bubbles']:
+        return _bubbles_main(args[1:])
     if args[:1] == ['fail']:
         return _fail_main(args[1:])
     if args[:1] == ['pair']:

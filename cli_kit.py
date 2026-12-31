@@ -12266,6 +12266,239 @@ def _win_main(args):
     return _sheet_run('win', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
 
 
+# space: six loaders from space. Each one is a real progress bar
+
+_SP_GOLD, _SP_HOT, _SP_WHITE = (255, 206, 84), (255, 140, 40), (255, 255, 255)
+
+
+def _sp_mix(a, b, p, z=None):
+    c = a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p
+    return c if z is None else c + (z,)
+
+
+def _sp_sky(seed, t, n=15):
+    # a few stars behind each one. They twinkle, but stay where they are
+    floor, rnd, stars = math.floor, _el_rnd, {}
+    for i in range(n):
+        k = .3 + .7 * rnd(i + seed * 40, floor(t * 1.6 + rnd(i, seed) * 6))
+        stars[floor(rnd(i, seed) * 60), floor(rnd(i, seed + 9) * 16)] = (150 * k + 30, 156 * k + 30, 176 * k + 30, -1)
+    return lambda x, y: stars.get((floor(x + 30), floor(y + 8)))
+
+
+# each one gives the color of a dot, from the middle: x is -30 to 30, y is -8 to 8. A fourth number says which color wins in a character
+def _sp_moon(t, p, u):
+    # it goes from new to full on its way across
+    hyp, floor = math.hypot, math.floor
+    cx, cy, R, back = -21 + 42 * _ease(p), 2.6 * (2 * _ease(p) - 1) ** 2 - .6, 7.1, _sp_sky(1, t)
+    dents = [(-2.4, -2, 1.7), (2.2, 1.4, 2.1), (-1, 3.4, 1.3), (3.4, -3, 1.2), (-4.2, 1.4, 1.1)]
+    glow = 0 if u < 0 else _px_one(u / .3)
+
+    def pic(x, y):
+        X, Y = x - cx, y - cy
+        d = hyp(X, Y)
+        if d < R:
+            if X / R <= math.cos(math.pi * p) * math.sqrt(1 - (Y / R) ** 2) - .001:
+                return 66, 70, 84, 2
+            return (158, 152, 138, 3) if any(hyp(X - a, Y - b) < r for a, b, r in dents) else (250, 246, 226, 3)
+        if glow and R + 1.2 < d < R + 2.4 and floor(math.atan2(Y, X) * 6 + t * 3) % 2:
+            return 250, 240, 190, 1
+        return back(x, y)
+    return pic
+
+
+def _sp_eclipse(t, p, u):
+    # the moon slides over the sun, and at the end only the light around it is left
+    hyp, floor, sin, pi = math.hypot, math.floor, math.sin, math.pi
+    R, mx, full, back = 6.4, -15.4 * (1 - p), _px_one((p - .9) / .1), _sp_sky(2, t)
+    flash = 0 if u < 0 else _px_one(1 - u / .35)
+    w = 1.2 + .5 * sin(t * 4)
+
+    def pic(x, y):
+        d, md, a = hyp(x, y), hyp(x - mx, y), math.atan2(y, x)
+        m = md < R + .25
+        if d < R:
+            if m:
+                return (84, 74, 62, 4) if md > R - .8 and full < 1 else None
+            return _sp_mix((255, 170, 40), (255, 236, 150), _px_one(1.2 - d / R), 3)
+        if m and x < 0 and d > R + .3 and full < .5:
+            return (96, 96, 108, 2) if md > R - .75 else None
+        if full > 0:
+            e = hyp(x / 3.6, y / 1.15)
+            ray = 5.4 + 3.4 * full * (.45 + .55 * abs(sin(a * 5 + .5 * sin(t * 1.3)))) + flash * 2
+            if d < R + 1.3:
+                return 255, 255, 255, 5
+            if e < ray and _el_rnd(floor(a * 26), floor(d * .8 - t * 7)) > .18 + .5 * (e / ray):
+                return _sp_mix((255, 246, 222), _SP_HOT, _px_one((d - R) / 15), 2)
+        elif R + 1.4 < d < R + 3.4 + w and (a / (2 * pi) * 14 + t * .5) % 1 < .28:
+            return _SP_GOLD + (1,)
+        return back(x, y)
+    return pic
+
+
+def _sp_saturn(t, p, u):
+    # the rings are drawn, one turn from start to end
+    hyp, floor, pi = math.hypot, math.floor, math.pi
+    R, ct, st, back, shine = 5.6, math.cos(-.2), math.sin(-.2), _sp_sky(3, t), 0 if u < 0 else 1 - _px_one(u / .5)
+
+    def pic(x, y):
+        X, Y = x * ct + y * st, -x * st + y * ct
+        d, ry = hyp(X, Y), Y / .27
+        r, a, front = hyp(X, ry), ((math.atan2(ry, X) + pi) % (2 * pi)) / (2 * pi), Y > 0
+        if 8.6 < r < 25 and not 16.6 < r < 18.2 and a < p and (front or d > R):
+            spin = _el_rnd(floor(a * 90 + t * (26 / math.sqrt(r)) * 1.6), floor(r * .8))
+            c = _sp_mix((226, 186, 116), (255, 232, 180), spin) if r < 16.6 else _sp_mix((150, 128, 104), (196, 172, 140), spin)
+            return _sp_mix(c, _SP_WHITE, .9 if abs(a - p) < .02 and u < 0 else shine * .7, 4 if front else 2)
+        if d < R:
+            b, sh = floor((Y + .5 * math.sin(X * .5 + t * 2)) * .8 + 9) % 3, .62 + .38 * _px_one((3 - X) / 7 + .2)
+            return tuple(v * sh for v in ((232, 150, 74), (250, 190, 112), (214, 124, 60))[b]) + (3,)
+        return back(x, y)
+    return pic
+
+
+def _sp_blackhole(t, p, u):
+    # it pulls the light in, and gets brighter the more it eats
+    hyp, floor, rnd = math.hypot, math.floor, _el_rnd
+    far, back, beam = 9 + 20 * p, _sp_sky(4, t, 22), 0 if u < 0 else 1 - _px_one((u - .1) / .7)
+    falling = []
+    if u < 0:
+        for i in range(7):
+            s = (t * .42 + i / 7) % 1
+            R, b = 30 * (1 - s ** 2) + 5, i * 2.4 + s * s * 5
+            falling.append((R * math.cos(b), R * .26 * math.sin(b)))
+
+    def pic(x, y):
+        d, ry, over = hyp(x, y), y / .17, hyp(x / 1.02, (y + .2) / 1.02)
+        r, a = hyp(x, ry), math.atan2(ry, x)
+        if 5 < r < far and (y > .9 or d > 4.6) and abs(y) < 4.2:
+            if rnd(floor(a * 5 + t * 34 / (2 + r * .32)), floor(r * .55)) > .12 + .42 * (r / far) ** 2:
+                return _sp_mix((255, 250, 226), _SP_HOT if r < far * .55 else (214, 62, 24), _px_one((r - 6) / (far - 6) * 1.25), 6)
+        if 4.6 < over < 6.7 and y < .6:
+            return _sp_mix((255, 236, 190), _SP_HOT, _px_one((over - 4.6) / 2.1) * (.6 + .4 * rnd(floor(a * 8 + t * 14), 3)), 4)
+        if d < 4.3:
+            return None
+        if 4.6 < over < 5.5:
+            return 220, 96, 34, 3
+        if beam and abs(x) < .3 + beam * .8 and abs(y) > 5.6:
+            return 190, 226, 255, 5
+        q = back(x, y)
+        if q:
+            return q
+        return (240, 240, 255, 5) if any(hyp(x - fx, y - fy) < .8 for fx, fy in falling) else None
+    return pic
+
+
+def _sp_comet(t, p, u):
+    # its tail is the bar
+    hyp, floor, sin, pi = math.hypot, math.floor, math.sin, math.pi
+    hx, hy, back, pop = -27 + 50 * p, 1.6 * sin(p * 5 + .6), _sp_sky(5, t), 0 if u < 0 else _px_one(u / .45)
+
+    def pic(x, y):
+        d = hyp(x - hx, y - hy)
+        if pop:
+            if d < 2.6 + 1.6 * (1 - pop):
+                return 255, 255, 255, 6
+            if pop < 1 and pop * 9 < d < pop * 13 and (math.atan2(y - hy, x - hx) / (2 * pi) * 12) % 1 < .4:
+                return _SP_GOLD + (5,)
+            s = abs(y - hy) if abs(x - hx) < .6 else abs(x - hx) * .7 if abs(y - hy) < .6 else 99
+            if s < 5.6 + .8 * sin(t * 7):
+                return 255, 255, 255, 5
+        if d < 2.5:
+            return 255, 255, 255, 6
+        if d < 3.7:
+            return 170, 232, 255, 5
+        X, cy = hx - x, 1.6 * sin((x + 27) / 50 * 5 + .6)
+        w = 3.3 * _px_one(1 - X / 62) + .4
+        if X > 0 and x > -29.6 and abs(y - cy) < w and _el_rnd(floor(x * .5 + t * 26), floor((y - cy) * 1.3 + 40)) > .1 + .62 * _px_one(X / 50):
+            return _sp_mix((190, 240, 255), (36, 110, 214), _px_one(X / 40 + abs(y - cy) / w * .35), 3)
+        return back(x, y)
+    return pic
+
+
+def _sp_landing(t, p, u):
+    # a booster comes home. It is upright by the time it gets there
+    floor, rnd, one, back, burn = math.floor, _el_rnd, _px_one, _sp_sky(6, t), u < 0
+    x0, y0, lean = -25 + 45 * (1 - (1 - p) ** 1.55), -3.4 + 5.9 * (1 - (1 - p) ** 2), -.95 * (1 - p) ** 1.1
+    c, s, legs = math.cos(lean), math.sin(lean), one((p - .82) / .14)
+    fl, near = 4.6 + 2 * rnd(floor(t * 24), 3) + 2 * (1 - p), one((p - .84) / .16)
+    dust = near if burn else one(1 - (u - .1) / .8)
+
+    def pic(x, y):
+        dx, dy = x - x0, y - y0
+        X, Y = dx * c - dy * s, dx * s + dy * c
+        if abs(X) < 1.6 and -5 < Y < 3.4:
+            if Y < -3.4 and abs(X) > (Y + 5.5) * .8:
+                return None
+            return (40, 44, 54, 6) if 1.2 < Y < 2.2 else (255, 70, 60, 6) if Y < -2.2 else (240, 242, 248, 6)
+        if legs and abs(abs(X) - 1.6 - (Y - 1.6) * 1.1 * legs) < .8 and 1.6 < Y < 4.8:
+            return 170, 176, 188, 5
+        if burn and 3.4 <= Y < 3.4 + fl and abs(X) < 1.7 * (1 - (Y - 3.4) / fl) + .3:
+            return (255, 250, 220, 5) if Y < 5 else _sp_mix(_SP_GOLD, (255, 92, 30), one((Y - 5) / 3), 5)
+        if y > 7:
+            if 9 < x < 30:
+                lit = floor(x) % 4 < 2 and u >= 0 and (floor(t * 5) + floor(x / 4)) % 2
+                return (_SP_GOLD if lit else (120, 126, 138)) + (2,)
+            return (70, 74, 84, 0) if floor(x) % 3 else None
+        if dust and 3.6 < y < 7:
+            away = abs(x - x0)
+            if 2.4 < away < 4 + 11 * (near if burn else 1) and rnd(floor(x - (1 if x > x0 else -1) * t * 22), floor(y)) < .62 * dust * one(1.4 - away / 15) * one((y - 2.4) / 3):
+                return 176, 170, 160, 3
+        if -30 < x < x0 - 2 and floor(x) % 4 < 1 and u < 1.2:
+            by = -3.4 + 5.9 * (1 - (1 - (1 - (1 - one((x + 25) / 45)) ** (1 / 1.55))) ** 2)
+            if abs(y - by) < .55:
+                return 112, 118, 132, 0
+        return back(x, y)
+    return pic
+
+
+_SP_KINDS = {'moon': (_sp_moon, 'Moon'), 'eclipse': (_sp_eclipse, 'Eclipse'), 'saturn': (_sp_saturn, 'Saturn'),
+             'blackhole': (_sp_blackhole, 'Black hole'), 'comet': (_sp_comet, 'Comet'), 'landing': (_sp_landing, 'Landing')}
+SPACE, _SP_FAIL = list(_SP_KINDS), (255, 86, 86)
+
+
+def _sp_row(kind, t, p=0, end=None, ok=True, known=True):
+    if kind not in _SP_KINDS:
+        raise ValueError('No space loader called "{}". Try: {}'.format(kind, ', '.join(SPACE)))
+    fn, name = _SP_KINDS[kind]
+    over = end is not None and t >= end
+    u = t - end if over and ok else -1
+    pic = fn(end if over and not ok else t, 1 if u >= 0 else p, u)
+    if over:
+        return (pic, name, '✔ done', _GL_GREEN) if ok else (pic, name, '✖ failed', _SP_FAIL)
+    return pic, name, '{}%'.format(math.floor(p * 100 + 1e-6)) if known else 'working', (150, 150, 150)
+
+
+def space_lines(kind, t, p=0, end=None, ok=True, bg=(40, 40, 40), color=True):
+    """One space loader at t seconds: four lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is False if it failed."""
+    return _stack_lines([_sp_row(kind, t, p, end, ok)], bg, color)
+
+
+def space_all(t, bg=(40, 40, 40), color=True):
+    """All six space loaders, 29 lines."""
+    return _stack_lines([_sp_row(k, t, _px_one(.05 + t / 5.6), 5.32) for k in SPACE], bg, color)
+
+
+def _space_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Six loaders from space, and each one is a real progress bar.\n\n  cli-kit space                      all six\n  cli-kit space eclipse npm test     one, around a command\n\nPieces: ' + ', '.join(SPACE))
+        return 0
+    one = args[0] if args and args[0] in _SP_KINDS else None
+    cmd = args[1:] if one else args
+    show = [one or SPACE[0]] if one or cmd else SPACE
+    if _tc_size()[1] <= len(show) * 5:
+        show = show[:4]
+    seen, st = {}, dict(known=False)
+
+    def draw(t, p, end, ok, bg, color):
+        if cmd:
+            st['known'] = st['known'] or _sheet_percent(re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', seen.get('text', '')[-4000:])) is not None
+            known = st['known']
+        else:
+            t, ok, known = t % 7.6, True, True
+            p, end = min(1, .06 + t / 5.4), 5.4 * .94 if t >= 5.4 * .94 else None
+        return _stack_lines([_sp_row(k, t, 1 if end is not None and ok else p, end, ok, known) for k in show], bg, color)
+    return _sheet_run('space', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
+
+
 # bubbles: what is taking up your disk
 
 _BB_W, _BB_H, _BB_DIM = 47, 52, (150, 150, 150)
@@ -17550,6 +17783,8 @@ def main():
         return _chrome_main(args[1:])
     if args[:1] == ['download']:
         return _download_main(args[1:])
+    if args[:1] == ['space']:
+        return _space_main(args[1:])
     if args[:1] == ['win']:
         return _win_main(args[1:])
     if args[:1] == ['bubbles']:

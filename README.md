@@ -58,7 +58,7 @@ python3 cli_kit.py
 
 | For | Pieces |
 | :-- | :-- |
-| **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
+| **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Agent X-ray](#agent-x-ray), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
 | **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
 | **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
@@ -310,6 +310,23 @@ cli-kit running
 - It works on macOS and Linux.
 
 In code, `runningRead()` gives the list, `runningStep(state, list, dt)` moves the faces, and `runningLines(seconds, list, state)` gives the lines to draw. In Python they are `running_read`, `running_step`, and `running_lines`.
+
+### Agent X-ray
+
+The coding agents running on this computer, under an X-ray. A heart slows down as the session limit runs out, and stops at zero.
+
+```bash
+cli-kit xray
+```
+
+<p align="center"><img src="previews/xray.gif" width="480" alt="Five skeletons in a terminal, one for each coding agent, each in its own color with a red heart beating in its ribs. A blue line scans across and shows the bones. Beside each one is how much of its session limit is left and when it resets. The last one runs out, and its heart stops"></p>
+
+- **Codex** saves its limit on this computer, so it just works.
+- **Claude Code** tells only its status line, so turn that on once: `cli-kit statusline --setup`. The last percent and reset time are kept in `~/.cache/cli-kit/limits.json`, and nothing else.
+- **Every other agent** does not say its limit. You see how long it has been going, and its heart beats faster while it works. The numbers in the picture are samples.
+- **Nothing is sent anywhere.** It works on macOS and Linux.
+
+In code, `xrayRead()` says who is running and how much each has left, `xrayStep(state, agents, seconds)` beats the hearts, and `xrayLines(state, agents)` gives the lines to draw. In Python they are `xray_read`, `xray_step`, and `xray_lines`.
 
 ### Glitch usage
 

@@ -282,6 +282,16 @@ export function runningRead(): Promise<{ id: string; name: string; seconds: numb
 export function runningStep<T extends object>(state: T, agents: { id: string | number; name: string; seconds: number }[], dt: number): T;
 /** A face for each agent, and how long it has been going: 26 lines, 47 wide. state is what runningStep moves. */
 export function runningLines(t: number, agents: { id: string | number; name: string; seconds: number }[], state: object, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** An agent under an X-ray. left is the percent of its session limit that is left, or null when it does not say, and resets is seconds from now. cpu is a percent. */
+export interface XrayAgent { id: string | number; name: string; seconds: number; cpu: number; left: number | null; resets: number | null; }
+export interface XrayState { t: number; who: Record<string, unknown>; }
+/** Who is running on this computer, the longest first, or null if it cannot tell. */
+export function xrayRead(): Promise<XrayAgent[] | null>;
+export function xrayStart(): XrayState;
+/** Beats every heart. dt is in seconds. */
+export function xrayStep(state: XrayState, agents: XrayAgent[], dt: number): XrayState;
+/** Five agents at most: 27 lines, 47 wide. With tall: false, four in 22 lines. */
+export function xrayLines(state: XrayState, agents: XrayAgent[], options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The tests in what a command printed, from jest, vitest, mocha, node, pytest, go, cargo, or TAP. */
 export function crowdRead(text: string): { name: string; ok: boolean }[];
 /** Your tests as a crowd: 30 lines, 47 wide. at is when a test came in, in seconds, and end is when they were all done. */

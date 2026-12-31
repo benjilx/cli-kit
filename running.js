@@ -38,6 +38,6 @@
     if (!out.isTTY) { console.log(list.length ? list.map(a => `${a.name}: ${ago(a.seconds)}`).join('\n') : '0 agents'); return 0; }
     return sheetRun('running', [], { rows: tall ? 26 : 17, cols: 47, draw: (t, o) => { if (t > next) { next = t + 2; const at = t; runningRead().then(l => { if (l) { list = l; read = at; } }); } runningStep(state, list, t - was); was = t; return runningLines(t, list.map(a => ({ ...a, seconds: a.seconds + Math.max(0, t - read) })), state, { ...o, tall }); } });
   }
-  module.exports = { runningRead, runningStep, runningLines, runningList, runningSample, main };
+  module.exports = { runningRead, runningStep, runningLines, runningList, runningSample, runningPen: { TINT, ago }, main };
   if (require.main === module) main().then(code => process.exit(code || 0));
 })();

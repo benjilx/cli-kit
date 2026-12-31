@@ -64,6 +64,7 @@
 // cli-kit chrome                        six controls made of liquid metal: a switch, a slider, a button, tabs, a stepper, and a passcode. Click them, and drag the slider
 // cli-kit download song curl -O URL     six download states: photo, song, video, model, font, vacuum. The picture fills in as the file does
 // cli-kit fail melt npm test            six error states: crack, fuse, melt, snap, sink, burn. If the command fails, so does the bar
+// cli-kit win champagne npm test       six ways to finish: bullseye, champagne, finish, jackpot, summit, fireworks. It only pays off if the command worked
 // cli-kit toss notes-old.txt           delete a file by crumpling it into a paper ball and shooting it at a bin: a make moves it to the Trash, a miss leaves it
 // cli-kit sunset                        the window's background follows the sun: warm at golden hour, dusk after sunset, cool at night
 // cli-kit globe example.com             a globe turns while the request is out, then stops on the city the reply came from
@@ -108,6 +109,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'unzip') return void require('./unzip.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'upload') return void require('./upload.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'fail') return void require('./fail.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'win') return void require('./win.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'download') return void require('./download.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'chrome') return void require('./chrome.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'action') return void require('./action.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

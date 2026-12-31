@@ -11963,6 +11963,309 @@ def _fail_main(args):
         return _sheet_run('fail', [], 4, 47, 0, 6, lambda t, p, end, ok, bg, color: fail_lines(kind, t, .8 * _px_one(t / 2), None, None, 2, False, bg, color))
     return _sheet_run('fail', cmd, 4, 47, 2.8, None, lambda t, p, end, ok, bg, color: fail_lines(kind, t, p, ' '.join(cmd), 'It failed', end, ok, bg, color))
 
+# win: six ways to finish. Each one is a progress bar until the job is done, and then it pays off
+
+_WN_GOLD, _WN_RED, _WN_GRAY, _WN_SKIN, _WN_BLUE, _WN_GREEN = (255, 206, 66), (255, 34, 46), (96, 100, 112), (255, 214, 170), (84, 170, 255), (90, 232, 130)
+_WN_PARTY = [_WN_GOLD, (255, 84, 96), (84, 214, 255), _WN_GREEN, (255, 255, 255)]
+_WN_SEVEN = ['1111111', '1111111', '0000111', '0001110', '0011100', '0011100', '0011000', '0011000']
+_WN_FRUIT = [['0011100', '0111110', '1111111', '1111111', '1111111', '0111110', '0011100', '0001000'], ['0001000', '0011100', '0111110', '1111111', '1111111', '0111110', '0011100', '0001000'], ['1111111', '1000001', '1011101', '1011101', '1011101', '1011101', '1000001', '1111111']]
+
+
+# each one gives the color of a dot, from the middle: x is -30 to 30, y is -8 to 8. A fourth number says which color wins in a character
+def _wn_bullseye(t, p, u):
+    # the arrow is the bar, and it never misses
+    sin, exp, hyp, one, floor, rnd, pi = math.sin, math.exp, math.hypot, _px_one, math.floor, _el_rnd, math.pi
+    cx, hit = 20, u >= 0
+    shake = 1.5 * sin(u * 62) * exp(-u * 6) if hit else 0
+    tip = -16 + (cx + 15.4) * p
+    wob = 2.2 * sin(u * 48) * exp(-u * 4.5) if hit else .9 * sin(t * 21) * (1 - p * .5)
+
+    def pic(x, y):
+        X = x - cx - shake * .4
+        d, k = hyp(X * 1.25, y), one((tip - x) / 14)
+        ay = wob * k * k + 1.2 * sin(p * pi) * -1
+        off = abs(y - ay)
+        if tip - 14 < x < tip + .6:
+            if off < .62:
+                return ((214, 220, 232) if x > tip - 2.4 else (214, 158, 92)) + (6,)
+            if x < tip - 9.6 and abs(off - (tip - 9.2 - x) * .42) < .8 and off < 2.6:
+                return 255, 84, 96, 5
+            if not hit and x > tip - 2.6 and off < (tip + .6 - x) * .55:
+                return 214, 220, 232, 6
+        if d < 1.7:
+            return _WN_GOLD + (4,)
+        if 3.1 < d < 4.9 or 6.3 < d < 8:
+            return (250, 250, 252, 3) if d < 5 else (255, 60, 72, 2)
+        if hit and u < .5 and abs(hyp(X * 1.05, y * 1.5) - 8 - u * 34) < 1 and (math.atan2(y, X) / pi * 8) % 1 < .5:
+            return _WN_GOLD + (1,)
+        if not hit and tip - 30 < x < tip - 15 and abs(off - 2) < .5 and rnd(floor(x * .5 + t * 22), floor(y)) > .55:
+            return _WN_GRAY + (0,)
+        return (150, 110, 70, 0) if y > 7 and cx - 6 < x < cx + 6 and abs(abs(X) - 4) < .8 else None
+    return pic
+
+
+def _wn_champagne(t, p, u):
+    # it shakes harder and harder, and then the cork goes
+    sin, one, floor, rnd = math.sin, _px_one, math.floor, _el_rnd
+    pop, neck = u >= 0, -4.5
+    j = -1.8 * math.exp(-u * 9) if pop else (rnd(floor(t * 26), 1) - .5) * 3 * p ** 1.5
+    jy = 0 if pop else (rnd(floor(t * 26), 2) - .5) * 2.2 * p ** 1.5
+    cork, cy = neck + 1 + (150 * u if pop else 0), -1.5 * u if pop else 0
+    spray = one(u / .16) * (1 - .5 * one((u - .45) / 1.1)) if pop else 0
+    c, s = (math.cos(u * 26), sin(u * 26)) if pop else (1, 0)
+
+    def pic(x, y):
+        X, Y = x - j, y - jy
+        h = 5.2 if X < -14 else 5.2 - 3.1 * _ease((X + 14) / 5) if X < -9 else 2.1
+        if -29.5 < X < neck and abs(Y) < h:
+            if X > -9.5:
+                return _WN_GOLD + (4,)
+            if -26 < X < -16.5:
+                return (186, 146, 60, 5) if abs(Y) < 2.2 and -24 < X < -18.5 else (244, 236, 214, 4)
+            return (214, 255, 170, 4) if rnd(floor(X * 1.1), floor(Y + t * 10)) > 1.02 - .4 * p else (32, 128, 74, 4)
+        kx, ky = x - cork - (0 if pop else j), y - cy - (0 if pop else jy)
+        qx, qy = kx * c + ky * s, ky * c - kx * s
+        if -1 < qx < 3 and abs(qy) < (2.7 if qx > .8 else 1.9):
+            return 222, 172, 112, 6
+        if spray and x > neck:
+            far = (x - neck) / 34
+            w, fall = 1.4 + 6.4 * math.sqrt(one(far)) * spray + 1.6 * sin(x * .4 - t * 16), 4 * far * far * (1.3 - spray)
+            if far < spray * 1.02 and abs(y - fall) < w and rnd(floor(x * .8 - t * 34), floor(y)) < (.98 - .62 * far) * math.sqrt(spray):
+                return _px_mix((255, 255, 255), (255, 214, 92), one(far * 1.3)) + (3,)
+        if not pop and p > .55 and neck + 3 < x < neck + 7 and abs(abs(y) - (x - neck - 1) * .7) < .7 and floor(t * 9) % 2:
+            return _WN_GOLD + (1,)
+        return None
+    return pic
+
+
+def _wn_finish(t, p, u):
+    # someone runs the whole bar, and breaks the tape
+    sin, cos, hyp, floor, rnd, seg, white = math.sin, math.cos, math.hypot, math.floor, _el_rnd, _gl_seg, (235, 238, 245, 4)
+    line, run = 17, u < 0
+    x0 = -25 + (line - 2 + 25) * p if run else line - 2 + 6 * (1 - math.exp(-u * 3))
+    slow, f, arms = (1, t * 11, 0) if run else (0, 0, _ease(_px_one(u / .22)))
+    hop = abs(sin(f)) * 1.1 if run else 1.6 * abs(sin(u * 8)) * _px_one(1.5 - u)
+    hy, lean = -3.6 - hop, slow * .22
+
+    def leg(a):
+        if run:
+            return 1.6 * sin(a), hy + 6.8, 4 * sin(a) - 1.8 * max(0, -cos(a)), 6.9 - 3 * max(0, cos(a))
+        side = 1 if a > 1 else -1
+        return 1.4 * side, hy + 6.8, 1.8 * side, 6.9 - hop
+    legs = leg(f), leg(f + math.pi)
+    bits = [] if run else [(rnd(i, 7) * 60 - 30 + sin(u * 5 + i), -9 + (u * (6 + 6 * rnd(i, 8)) + rnd(i, 9) * 5) % 16.5, _WN_PARTY[i % 5] + (0,)) for i in range(26)]
+
+    def pic(x, y):
+        X = x - x0
+        cx = X - (3 - y) * lean * .5
+        if hyp(cx - .4 * slow, y - hy + 1) < 1.75:
+            return _WN_SKIN + (6,)
+        if seg(cx, y, 0, hy + 1.4, 0, hy + 5.4) < 1.35:
+            return 64, 168, 255, 5
+        for a, b, c, d in legs:
+            if seg(X, y, 0, hy + 5.4, a, b) < .8 or seg(X, y, a, b, c, d) < .8:
+                return white
+        if arms:
+            if seg(cx, y, 0, hy + 1.8, -4.6, hy - 2.2) < .62 or seg(cx, y, 0, hy + 1.8, 4.6, hy - 2.2) < .62:
+                return _WN_SKIN + (5,)
+        elif seg(cx, y, 0, hy + 2, 2.6 * sin(f + math.pi) + .6, hy + 4) < .75 or seg(cx, y, 0, hy + 2, 2.6 * sin(f) + .6, hy + 4) < .75:
+            return _WN_SKIN + (5,)
+        if not run:
+            q = _px_one(u / .5)
+            for s in (-1, 1):
+                if line - 1 < x < line + 13 * q and abs(X) > 2.6 and abs(y - s * (2.2 + 1.6 * sin((x - line) * .5 - t * 9) * q) + 1) < .7 and u < 9:
+                    return _WN_RED + (2,)
+        if y > 7:
+            if line - 2 < x < line + 2:
+                return (255, 255, 255, 1) if floor(x) % 2 else None
+            return _WN_GREEN + (1,) if x < x0 else (78, 82, 94, 1)
+        if abs(x - line) < 1.6 if run else line - 1.6 < x < line + 1.6 and y < -8:
+            return (255, 255, 255, 1) if (floor((x - line + 1.6) / 1.6) + floor(y / 2)) % 2 else None
+        for a, b, c in bits:
+            if abs(x - a) < .6 and abs(y - b) < .8 and b < u * 14 - 7:
+                return c
+        return None
+    return pic
+
+
+def _wn_jackpot(t, p, u):
+    # each reel stops at a third of the way
+    floor, rnd, won = math.floor, _el_rnd, u >= 0
+    blink = won and u < 1.1 and floor(u * 5.6) % 2
+    reel = [None if p >= s and not (i == 2 and not won) else t * (30 - i * 3) for i, s in enumerate((.36, .7, 1))]
+    coins = [(10 if i % 2 else -10, -8 + (u * 17 + rnd(i, 4) * 17) % 17) for i in range(12)] if won else []
+
+    def pic(x, y):
+        for i in range(3):
+            X = x + 20 - i * 20
+            if abs(X) > 8.6:
+                continue
+            if abs(X) > 7.6 or abs(y) > 7:
+                if abs(X) > 7.6 and abs(y) > 7:
+                    return None
+                return ((255, 255, 255) if blink else _WN_GOLD if won or reel[i] is None else _WN_GRAY) + (1,)
+            gx = floor(X + 3.5)
+            if gx < 0 or gx > 6:
+                return None
+            if reel[i] is None:
+                gy = floor(y + 4)
+                return ((255, 255, 255, 3) if blink else (255, 60, 72, 3)) if 0 <= gy < 8 and _WN_SEVEN[gy][gx] == '1' else None
+            r = y + 6 + reel[i]
+            gy, k = floor(r % 12 - 2), (floor(r / 12) * 2 + i) % 4
+            if gy < 0 or gy > 7 or (_WN_SEVEN if k == 3 else _WN_FRUIT[k])[gy][gx] != '1':
+                return None
+            return tuple(v * .8 for v in ((255, 60, 72) if k == 3 else _WN_PARTY[k + 1])) + (2,)
+        for a, b in coins:
+            if abs(x - a) < 1.1 and abs(y - b) < .9:
+                return _WN_GOLD + (4,)
+        return None
+    return pic
+
+
+def _wn_summit(t, p, u):
+    # up the mountain, and the flag goes in at the top
+    sin, hyp, floor, one, seg, top, up = math.sin, math.hypot, math.floor, _px_one, _gl_seg, 10, u < 0
+
+    def ground(x):
+        if x < top:
+            return -4.4 + 11.6 * ((top - x) / 40) ** .8 + 1.1 * sin(x * .55) * one((top - x) / 7)
+        return -4.4 + (x - top) * .62 + .9 * sin(x * .8) * one((x - top) / 4)
+    px = -29 + (top + 29) * p
+    py, wave, peak, here, st = ground(px) - 1.6, 0 if up else one(u / .2), ground(top), ground(top - 3), sin(t * 12)
+    c1, c2 = (t * 1.4 + 22) % 74 - 37, (t * 1.4 + 26) % 74 - 37
+
+    def pic(x, y):
+        g = ground(x)
+        d = y - g
+        if not up:
+            if abs(x - top) < .6 and -8 < y < peak:
+                return 230, 234, 242, 5
+            fx = x - top - .6
+            if 0 < fx < 10 * wave and abs(y + 5.6 - sin(fx * .7 - t * 8) * one(fx / 5)) < 2.2:
+                return _WN_RED + (6,)
+            if hyp(x - top + 3, y - here + 2.9) < 1.3:
+                return 255, 190, 90, 6
+            if seg(x, y, top - 3, here - 1.6, top - 3, here) < 1 or seg(x, y, top - 2.6, here - 1.4, top - .4, peak - 3) < .6:
+                return _WN_BLUE + (5,)
+        else:
+            if hyp(x - px, y - py + 2.2) < 1.3:
+                return 255, 190, 90, 6
+            if seg(x, y, px, py - .7, px, py + .8) < 1:
+                return _WN_BLUE + (5,)
+            if seg(x, y, px + 1, py - .6, px + 2.6, py + 1.6 + st * .5) < .45:
+                return 200, 204, 214, 5
+        if d > 0:
+            if d < 1.05 and x < px and up:
+                return _WN_GREEN + (4,)
+            if g < -.6 + 1.2 * sin(x * .9) and d < 3.2 - (g + 4.4) * .7:
+                return 246, 250, 255, 2
+            return _px_mix((64, 72, 92), (104, 116, 142), _el_rnd(floor(x * .7 + d * .5), floor(d * .5)) * (.9 if x < top else .35)) + (1,)
+        return (150, 158, 174, 0) if hyp((x - c1) / 3.2, y + 5.4) < 1 or hyp((x - c2) / 3.4, y + 4.7) < 1 else None
+    return pic
+
+
+def _wn_fireworks(t, p, u):
+    # the fuse burns along the line, and then it all goes up
+    sin, hyp, floor, rnd, party = math.sin, math.hypot, math.floor, _el_rnd, _WN_PARTY
+    end, fx = 24, -29 + 53 * p
+    fy = 5.4 + .9 * sin(fx * .32)
+    up = []
+    for bx, by, at, c in ((-18, -1, 0, 0), (2, -2.4, .16, 1), (20, -.6, .32, 2), (-7, 1.6, .62, 3), (12, 1, .8, 0)):
+        if u >= at:
+            q = (u - at) % (1.5 + at * .3)
+            up.append((bx, by, q, 11.5 * (1 - math.exp(-q * 5)), _px_mix(party[c], (255, 255, 255), _px_one(.5 - q)) + (4,)))
+
+    def pic(x, y):
+        if u < 0:
+            w, d = 5.4 + .9 * sin(x * .32), hyp(x - fx, y - fy)
+            if d < 1.4:
+                return 255, 255, 255, 6
+            if d < 5.6 and rnd(floor(x + 40 + t * 31), floor(y + t * 17)) > .55 + d * .07:
+                return _px_mix(_WN_GOLD, (255, 92, 30), d / 6) + (5,)
+            if abs(y - w) < .75:
+                if fx < x < end:
+                    return 196, 160, 112, 2
+                if x < fx:
+                    return 70, 66, 64, 1
+            for i in range(3):
+                X, top = abs(x - 21.6 - i * 3.6), -3.4 + i * 1.1
+                if X < 1.35 and top < y < 6.6:
+                    return party[i] + (3,)
+                if -6.2 + i * 1.1 < y <= top and X < (y + 6.6 - i * 1.1) * .55:
+                    return 240, 242, 248, 3
+            return None
+        for bx, by, q, R, ink in up:
+            d = hyp((x - bx) * .82, y - by - 1.6 * q * q)
+            if q < .09 and d < 3.4:
+                return 255, 255, 255, 6
+            if R - 2.8 - 2 * (1 - q) < d < R and q < 1.15 and abs((math.atan2(y - by, x - bx) / (2 * math.pi) * 12 + bx * .13) % 1 - .5) * d * .52 < .62 and (q < .6 or rnd(floor(x * 2 + t * 13), floor(y)) > (q - .6) * 1.7):
+                return ink
+        return None
+    return pic
+
+
+_WN_KINDS = {'bullseye': (_wn_bullseye, 'Bullseye'), 'champagne': (_wn_champagne, 'Champagne'), 'finish': (_wn_finish, 'Finish line'), 'jackpot': (_wn_jackpot, 'Jackpot'), 'summit': (_wn_summit, 'Summit'), 'fireworks': (_wn_fireworks, 'Fireworks')}
+WINS = list(_WN_KINDS)
+
+
+def _stack_lines(rows, bg=(40, 40, 40), color=True):
+    """Small pictures made of dots, one under the other, with a name and a word beside each. A row is (pic, name, note, ink)."""
+    g = _Sheet(47, len(rows) * 5 - 1)
+    for i, (pic, name, note, ink) in enumerate(rows):
+        for y in range(16):
+            for x in range(60):
+                c = pic(x - 29.5, y - 7.5)
+                if c:
+                    g.dot(x, i * 20 + y, c, c[3])
+        g.say(32, i * 5 + 1, name, (255, 255, 255))
+        g.say(32, i * 5 + 2, note, ink)
+    return g.lines(bg, color)
+
+
+def _wn_row(kind, t, p=0, end=None, ok=True, known=True):
+    if kind not in _WN_KINDS:
+        raise ValueError('No finish called "{}". Try: {}'.format(kind, ', '.join(WINS)))
+    fn, name = _WN_KINDS[kind]
+    over = end is not None and t >= end
+    u = t - end if over and ok else -1
+    pic = fn(end if over and not ok else t, 1 if u >= 0 else min(p, .995), u)
+    if over:
+        return (pic, name, '✔ done', _GL_GREEN) if ok else (pic, name, '✖ failed', _GL_RED)
+    return pic, name, '{}%'.format(math.floor(p * 100 + 1e-6)) if known else 'working', (150, 150, 150)
+
+
+def win_lines(kind, t, p=0, end=None, ok=True, bg=(40, 40, 40), color=True):
+    """One success state at t seconds: four lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is False if it failed."""
+    return _stack_lines([_wn_row(kind, t, p, end, ok)], bg, color)
+
+
+def win_all(t, bg=(40, 40, 40), color=True):
+    """All six success states, 29 lines."""
+    return _stack_lines([_wn_row(k, t, _px_one(.08 + t / 4.6), 4.23) for k in WINS], bg, color)
+
+
+def _win_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Six ways to finish. Each one is a progress bar, and it only pays off if the job worked.\n\n  cli-kit win                        all six\n  cli-kit win champagne npm test     one, around a command\n\nPieces: ' + ', '.join(WINS))
+        return 0
+    one = args[0] if args and args[0] in _WN_KINDS else None
+    cmd = args[1:] if one else args
+    show = [one or WINS[0]] if one or cmd else WINS
+    if _tc_size()[1] <= len(show) * 5:
+        show = show[:4]
+    seen, st = {}, dict(known=False)
+
+    def draw(t, p, end, ok, bg, color):
+        if cmd:
+            st['known'] = st['known'] or _sheet_percent(re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', seen.get('text', '')[-4000:])) is not None
+            known = st['known']
+        else:
+            t, ok, known = t % 7.6, True, True
+            p, end = min(1, .06 + t / 5.4), 5.4 * .94 if t >= 5.4 * .94 else None
+        return _stack_lines([_wn_row(k, t, 1 if end is not None and ok else p, end, ok, known) for k in show], bg, color)
+    return _sheet_run('win', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
+
+
 # download: six download states
 
 _DL_WHITE, _DL_GREEN, _DL_TAU = (255, 255, 255), (48, 209, 88), math.pi * 2
@@ -16972,6 +17275,8 @@ def main():
         return _chrome_main(args[1:])
     if args[:1] == ['download']:
         return _download_main(args[1:])
+    if args[:1] == ['win']:
+        return _win_main(args[1:])
     if args[:1] == ['fail']:
         return _fail_main(args[1:])
     if args[:1] == ['pair']:

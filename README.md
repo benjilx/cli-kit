@@ -61,7 +61,7 @@ python3 cli_kit.py
 | **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Agent X-ray](#agent-x-ray), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
 | **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
 | **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
-| **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
+| **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Success states](#success-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
 | **[Commands you already use](#commands-you-already-use)** | [Glitch git](#glitch-git), [Git log as a subway map](#git-log-as-a-subway-map), [git push as a rocket launch](#git-push-as-a-rocket-launch), [ping as a heart monitor](#ping-as-a-heart-monitor), [cat, quite literally](#cat-quite-literally), [rm -rf, with a fuse](#rm--rf-with-a-fuse), [Toss it in the bin](#toss-it-in-the-bin), [A globe for network requests](#a-globe-for-network-requests), [Autocorrect for the command line](#autocorrect-for-the-command-line) |
 | **[Slow commands](#slow-commands)** | [A crowd for your tests](#a-crowd-for-your-tests), [A toaster for slow commands](#a-toaster-for-slow-commands), [Commands as a checklist](#commands-as-a-checklist), [Parallel bars](#parallel-bars), [A waterfall](#a-waterfall), [A departure board](#a-departure-board), [An aquarium for slow commands](#an-aquarium-for-slow-commands) |
@@ -1133,6 +1133,23 @@ cli-kit fail melt npm test
 - **If it works,** the bar fills up and nothing breaks.
 
 In code, `failLines('melt', seconds, progress, { end })` gives the four lines to draw. In Python it is `fail_lines`.
+
+### Success states
+
+Six ways to finish: `bullseye`, `champagne`, `finish`, `jackpot`, `summit`, and `fireworks`. Each one is a progress bar, and it only pays off if the job worked.
+
+```bash
+cli-kit win champagne npm test
+```
+
+<p align="center"><img src="previews/win.gif" width="560" alt="Six progress bars in a terminal, one under the other, each with its name beside it. An arrow flies to a target, a champagne bottle shakes, someone runs to a finish line, three reels stop on sevens, a climber goes up a mountain, and a fuse burns toward fireworks. At 100 percent the arrow hits, the cork pops, the tape breaks, the coins fall, the flag goes in, and the fireworks go off"></p>
+
+- **Put a name and then any command.** The bar follows the percent the command prints, and estimates if there is none.
+- **If it works,** the cork pops, the flag goes in, or the fireworks go off.
+- **If it fails, nothing pays off.** You see everything it printed, and the exit code is the command's own.
+- **`cli-kit win` on its own** plays all six until you press Control-C. That needs a window 47 wide and 31 high. In a shorter one you see the first four.
+
+In code, `winLines('champagne', seconds, { p, end })` gives the four lines to draw. In Python it is `win_lines`.
 
 ### Download waves
 

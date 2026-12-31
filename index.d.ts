@@ -366,6 +366,12 @@ export const FAILS: string[];
 export function failLines(kind: string, t: number, p: number, options?: { text?: string; said?: string; end?: number | null; ok?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** All six, one under the other, t seconds in. 29 lines, or 23 if tall is false. */
 export function failAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** The six success states: bullseye, champagne, finish, jackpot, summit, and fireworks. */
+export const WINS: string[];
+/** One success state at t seconds: 4 lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is false if it failed. */
+export function winLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, 29 lines. */
+export function winAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
 /** The names of the six upload states. */
 export const UPLOADS: string[];
 /** One upload state: 3 lines, 47 wide. t is seconds, p is 0 to 1, and end is when it finished. */

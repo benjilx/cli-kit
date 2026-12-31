@@ -372,6 +372,12 @@ export const WINS: string[];
 export function winLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** All six, 29 lines. */
 export function winAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
+/** The six space loaders: moon, eclipse, saturn, blackhole, comet, and landing. */
+export const SPACE: string[];
+/** One space loader at t seconds: 4 lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is false if it failed. */
+export function spaceLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, 29 lines. */
+export function spaceAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
 /** A folder as a bubble. */
 export interface DiskBubble { name: string; bytes: number; path?: string; x: number; y: number; r: number; }
 export interface BubblesState { list: DiskBubble[]; on: DiskBubble | null; total: number; freed: number; }

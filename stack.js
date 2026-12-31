@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
-// Six small pictures made of dots, one under the other, with a name and a word beside each. win is drawn on it.
+// Six small pictures made of dots, one under the other, with a name and a word beside each. space and win are drawn on it.
 //   stackLines(rows, { bg, color })     each row is { fn, name, note, ink }. fn(x, y) gives the color of a dot, or null: x is -30 to 30, y is -8 to 8.
 //                                       A fourth number in the color says which one wins inside a character. 47 wide, and five lines for each
 //   stackRun(name, args, kinds, make)   plays all of them, or puts one around a command. make(kind, t, { p, end }) gives a row

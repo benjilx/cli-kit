@@ -262,6 +262,12 @@ export const CRITTERS: string[];
 export function critterLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
 /** All twelve, two side by side, each with its name on top. tall: false is for a small window: six, and then the other six. */
 export function crittersAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** The third set of glitch animals: owl, ram, hippo, pufferfish, pelican, unicorn, alligator, armadillo, dragon, whale, hamster, and seal. */
+export const SAFARI: string[];
+/** One of the third set, t seconds in: three lines, 51 wide. end is when the job was done. */
+export function safariLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All twelve, two side by side, each with its name on top. tall: false is for a small window: six, and then the other six. */
+export function safariAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The six git commands: commit, push, pull, merge, stash, and revert. */
 export const GITS: string[];
 /** One git command, t seconds in: three lines, 47 wide. end is when it was done, and bad is what went wrong, such as 'Conflict'. */

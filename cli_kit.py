@@ -15200,6 +15200,778 @@ def _critters_main(args):
     return _sheet_run('critters', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: critter_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, None, None, bg, color), False)
 
 
+# safari: twelve more glitch animals, the third set
+
+_SF_BROWN, _SF_TAN, _SF_BLUE, _SF_VIOLET, _SF_DARK = (184, 115, 62), (226, 168, 96), (64, 140, 255), (176, 98, 255), (84, 84, 92)
+_SF_BUTT = 1.5  # seconds from one hit of the ram to the next
+
+
+def _sf_part(v, a, b):
+    return _gl_ease(_px_one((v - a) / (b - a)))
+
+
+class _SfPic:
+    """A picture is a list of shapes, the front one first. An ink can be a function of the place, None cuts through, and a fourth number moves it forward or back."""
+
+    def __init__(self):
+        self.shapes = []
+
+    def at(self, cx, cy, lean=0, way=1, size=1):
+        return _SfPen(self.shapes, cx, cy, lean, way, size)
+
+    def fill(self, test, ink):
+        self.shapes.append((-99, 99, -99, 99, test, ink))
+
+    def show(self, back=None):
+        shapes, top = self.shapes, len(self.shapes) + 5
+
+        def pic(x, y):
+            for i, (x0, x1, y0, y1, test, ink) in enumerate(shapes):
+                if x0 <= x <= x1 and y0 <= y <= y1 and test(x, y):
+                    c = ink(x, y) if callable(ink) else ink
+                    return c and (c[0], c[1], c[2], top - i + (c[3] if len(c) > 3 else 0))
+            return back(x, y) if back else None
+        return pic
+
+
+class _SfPen:
+    """A pen for one animal: where it is, how far it leans, which way it looks (1 or -1, and less while it turns), and how big it is."""
+
+    def __init__(self, shapes, cx, cy, lean, way, size):
+        self.shapes, self.cx, self.cy, self.lean, self.way, self.size = shapes, cx, cy, lean, way, size
+        self.c, self.n, self.wide = math.cos(lean), math.sin(lean), max(.3, abs(way))
+
+    def to(self, x, y):
+        x, y = x * self.size, y * self.size
+        return self.cx + x * self.way * self.c - y * self.n, self.cy + x * self.way * self.n + y * self.c
+
+    def oval(self, x, y, rx, ry, ink, turn=0):
+        X, Y = self.to(x, y)
+        a, A, B = self.lean + turn * (-1 if self.way < 0 else 1), rx * self.size * self.wide or 1e-9, ry * self.size or 1e-9
+        k, s, r = math.cos(a), math.sin(a), max(abs(A), abs(B))
+        self.shapes.append((X - r, X + r, Y - r, Y + r, lambda u, v: math.hypot(((u - X) * k + (v - Y) * s) / A, ((v - Y) * k - (u - X) * s) / B) < 1, ink))
+        return self
+
+    def eye(self, x, y, r=.85):
+        X, Y = self.to(x, y)
+        h = .5 if r < .7 else 0
+        a, b = _tc_near(X - h) + h, _tc_near(Y - h) + h
+        self.shapes.append((a - r, a + r, b - r, b + r, lambda u, v: math.hypot(u - a, v - b) < r, None))
+        return self
+
+    def line(self, a, b, c, d, r, ink):
+        (X, Y), (Z, W), R = self.to(a, b), self.to(c, d), r * self.size
+        self.shapes.append((min(X, Z) - R, max(X, Z) + R, min(Y, W) - R, max(Y, W) + R, lambda u, v: _gl_seg(u, v, X, Y, Z, W) < R, ink))
+        return self
+
+    def path(self, pts, r, ink):
+        for i in range(len(pts) - 1):
+            self.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], r[i] if isinstance(r, tuple) else r, ink)
+        return self
+
+    def leg(self, hx, hy, fx, fy, long, bend, r, ink):
+        d = math.hypot(fx - hx, fy - hy) or 1
+        h = min(2.8, math.sqrt(max(0, long * long - d * d)) / 2) * bend
+        return self.path(((hx, hy), ((hx + fx) / 2 - (fy - hy) / d * h, (hy + fy) / 2 + (fx - hx) / d * h), (fx, fy)), r, ink)
+
+
+def _sf_ground(x, y, far=0, gap=11):
+    return _GL_GRAY + (0,) if y > 5 and (x + far) % 11 < gap else None
+
+
+def _sf_wind(x, y, far):
+    for i, n in enumerate((-5, -2.6, .6)):
+        if abs(y - n) < .5:
+            g = x + far * (.9 + i * .1)
+            m = math.floor(g / 30)
+            if g % 30 < 4 + 8 * _el_rnd(m, i + 3) and _el_rnd(m, i + 60) < .55:
+                return _GL_GRAY + (0,)
+    return None
+
+
+def _sf_sea(x, y, level, t):
+    d = y - level - .6 * math.sin(x * .35 + t * 5)
+    if d <= 0:
+        return None
+    if d < 1.1:
+        return _GL_CYAN + (0,)
+    n = _tc_near(y)
+    return _ct_dim(_GL_CYAN, .55) + (0,) if (_tc_near(x) + 2 * n) % 4 == 0 and n % 2 == 0 else None
+
+
+def _sf_owl(t, u):
+    # over, down, and its head goes all the way around
+    sin, cos, pi, mix, one, near, tan, brown, gold = math.sin, math.cos, math.pi, _an_mix, _px_one, _tc_near, _SF_TAN, _SF_BROWN, _GL_GOLD
+    M, k, run, v = _SfPic(), t / 1.5, u < .1, u - .1
+    n = math.floor(k)
+    q, a, b = k - n, 13 if n % 2 else -13, -13 if n % 2 else 13
+    fly, way = one(q / .5) if run else 1, 1 if b > a else -1
+    air = sin(pi * fly)
+    cx, cy, turn = mix(a, b, _gl_ease(fly)) if run else 0, .6 - 2.2 * air if run else .6, 2 * pi * _sf_part(q, .54, .94) if run else 0
+    beat, up = sin(t * 26), min(1, air * 2.5) if run else 0
+    A = M.at(cx, cy, .22 * air * way * cos(pi * fly) if run else 0)
+    wink, nod = 0 if run else _sf_part(v, .12, .26), 0 if run else .8 * sin(pi * one((v - .1) / .34))
+    for s in (-1, 1):
+        g = turn + s * .62
+        w = cos(g) / cos(.62)
+        if w < .15:
+            continue
+        e = near((cx + 6.6 * sin(g)) / 2) * 2 - cx
+        if s > 0 and wink > .5:
+            A.line(e - 1.5, -1.5 + nod, e + 1.5, -1.5 + nod, .6, None).oval(e, -2 + nod, 2.1, 2.4, tan)
+        else:
+            A.eye(e, -2 + nod, .9 + .25 * min(1, w)).oval(e, -2 + nod, 2.1 * min(1, w), 2.4, _GL_WHITE)
+    if cos(turn) > 0:
+        A.line(near(6 * sin(turn)), .9 + nod, near(6 * sin(turn)), 1.3 + nod, .8, gold)
+    for s in (-1, 1):
+        A.line(s * 4, -4 + nod, s * 5.6, -6 + nod, .9, brown)
+    A.oval(0, -1.8 + nod, 7.6, 3.9, brown).oval(0, -1.8 + nod, 8.4, 4.6, None)
+    for s in (-1, 1):
+        if up > .1:
+            A.path(((s * 4, 1.4), (s * 9, 1 - 2.6 * beat * up), (s * 15, 1.6 - 5 * beat * up)), (1.9, 1.3), tan)
+        else:
+            A.line(s * 5, 1.4, s * 4.4, 3.4, 1.3, tan)
+    A.oval(0, 2.4, 3, 2.2, tan).oval(0, 2, 5.2, 3, brown)
+    if up > .3:
+        for s in (-1, 1):
+            A.line(s * 1.5, 4.6, s * 1.8, 5.4, .6, gold)
+    if run and air > .1:
+        for i in range(5):
+            c = t * 2.2 + i / 5
+            l = c - math.floor(c)
+            M.at(0, 0).oval(cx - way * (6 + 16 * l), -2 + 7 * l * _el_rnd(math.floor(c), i), .75, .75, tan)
+    return M.show(lambda x, y: _GL_GRAY + (0,) if y > 5 and abs(abs(x) - (13 if run else 0)) < 9 else None)
+
+
+def _sf_ram(t, u):
+    # it has decided that the edge of the window should not be there
+    sin, cos, pi, mix, part, one, rnd, near = math.sin, math.cos, math.pi, _an_mix, _sf_part, _px_one, _el_rnd, _tc_near
+    M, run, v, k, edge, close, back, hit, ink, cyan, gold = _SfPic(), u < .1, u - .1, t / _SF_BUTT, 26, 9, -13, 14.5, (198, 198, 208), _GL_CYAN, _GL_GOLD
+    B, n = M.at(0, 0), math.floor(k)
+    q = k - n
+    off = part(q, .62, .8)
+    if run:
+        cx = mix(close, back, part(q, 0, .3)) if q < .44 else mix(back, hit, one((q - .44) / .18) ** 2) if q < .62 else mix(hit, close, off)
+        low, go = part(q, .32, .44) * (1 - part(q, .66, .8)), 1 if q < .3 else 0 if q < .44 else 2 if q < .62 else .4 * (1 - off)
+    else:
+        cx = mix(close, hit, (v / .1) ** 2) if v < .1 else mix(hit, 5, part(v, .1, .34))
+        low, go = 1 - part(v, .12, .3), 2 if v < .1 else 1 if v < .34 else 0
+    a, paw = t * (40 if go > 1 else 22), sin(t * 42) if run and .3 < q < .44 else 0
+    chew = sin(v * 30) * one(1 - v / .8) if not run and v > .3 else 0
+    by = .5 - (.7 * abs(sin(a / 2)) if go > 1 else 0)
+    A = M.at(cx, by, low * .1)
+
+    def P(x, y, X, Y):
+        return mix(x, X, low), mix(y, Y, low)
+    hx, hy = P(7.4, -2.8, 8.6, -.6)
+    nx, ny = P(10, -1.6 + .3 * chew, 9.6, 1.9)
+    if not run and v > .16:
+        A.line(nx + 1.2, ny + .2, nx + 3.4, ny - .6 + .7 * chew, .95, cyan)
+    A.eye(hx + .2, hy - .2, .6).path(((hx - .2, hy - .8), P(6.6, -4.4, 10.4, -2), P(4.2, -5.6, 9, -4), P(2.4, -4.2, 6.4, -4.4)), (1, .85, .7), gold).line(hx, hy, nx, ny, 1.25, ink).oval(hx, hy, 1.9, 1.6, ink)
+    A.line(nx - .8, ny + 1, nx - 1.2, ny + 2.8 + .3 * chew, .6, _GL_WHITE).line(4, -.4, hx, hy, 1.5, ink)
+    A.oval(.2, 0, 5.8, 2.2, ink).line(-5, -.8, -6.8, -2.6 + .5 * sin(t * 16) * (1 if run else one(1 - v / .8)), .8, ink)
+    for x, o, c, front in ((3.8, 0, ink, 1), (-4, pi, ink, 0), (5, pi, _ct_dim(ink, .55), 1), (-2.8, 0, _ct_dim(ink, .55), 0)):
+        f, w, digs = a + o, 4.2 if go > 1 else 1.6 * go, front and o == 0
+        A.leg(x, 1.2, x + w * cos(f) + (-1.4 * max(0, paw) if digs else 0), 4.7 - by * .4 - (1.8 * max(0, sin(f)) * min(1, go) if go else max(0, -paw) * 1.4 if digs else 0), 4.6, -1 if front else 1, .8, c)
+    # the edge, and what flies off it
+    since = q - .62 if run else v - .1
+    push, broke = (max(0, 1 - since / .14) if since > 0 else 0) * 1.8 * abs(cos(since * 60)), not run and v > .1
+    if 0 < since < .34:
+        for i in range(8):
+            l, g = since * _SF_BUTT / .5 if run else since / .4, pi * (.62 + .76 * rnd(i, n))
+            B.oval(edge + 20 * l * cos(g) * rnd(n, i + 4), -1 + 8 * l * sin(g) * .6 + 9 * l * l, .9, .9, cyan if i % 3 else _GL_WHITE)
+    if paw:
+        for i in range(4):
+            c = t * 4 + i / 4
+            l = c % 1
+            B.oval(cx - 2 - 12 * l, 5 - 3.4 * l * rnd(i, math.floor(c)), .75, .75, gold)
+    if go > 1:
+        for i in range(4):
+            B.line(cx - 9 - i * 2, -3 + i * 2, cx - 14 - i * 3, -3 + i * 2, .45, _GL_GRAY)
+    if broke:
+        B.oval(19.5, 4.3, 1.4, .9, cyan).oval(23, 4.3, .9, .9, cyan)
+    hits, pic = 9 if broke else n + (1 if run and q > .62 else 0), M.show()
+
+    def ram(x, y):
+        c = pic(x, y)
+        if c:
+            return c
+        X = x - edge - push * (1 - abs(y + .5) / 7)
+        if -.5 < X < 2.5:
+            if broke and -3.6 + 1.4 * rnd(near(x), 3) < y < 2.6 - 1.4 * rnd(near(x), 8):
+                return None
+            return None if not broke and hits > 0 and rnd(near(y + 5.5), near(X) + 7) < .09 * hits else cyan + (1,)
+        return _sf_ground(x, y) if X < 0 else None
+    return ram
+
+
+def _sf_hippo(t, u):
+    # two eyes on the water, and then the mouth
+    sin, cos, pi, mix, part, one, rnd, near, gray, red, green = math.sin, math.cos, math.pi, _an_mix, _sf_part, _px_one, _el_rnd, _tc_near, _GL_GRAY, _GL_RED, _GL_GREEN
+    M, run, v, q = _SfPic(), u < .1, u - .1, t / 2 % 1
+    rise = part(q, .42, .54) * (1 - part(q, .84, .96)) if run else 1
+    wide = rise * (.9 + .1 * sin(t * 34)) if run else 1 if v < .2 else 1 - part(v, .2, .28) if v < .28 else .3 * abs(sin((v - .28) * 15)) * one(1 - (v - .28) / .5)
+    cx, burst = mix(-20, 2, part(q, 0, .5)) - 22 * part(q, .86, 1) if run else 0, one(1 - abs(q - .5) / .09) if run else 0
+    B, A, uy, ly = M.at(0, 0), M.at(cx, mix(4.6, 0, rise) + (.3 * sin(t * 6) * (1 - rise) if run else 0)), mix(-.6, -4.7, wide), mix(2, 4.9, wide)
+    if not run and v < .25:
+        X, Y = cx + 7, mix(-9, .4, one(v / .2) ** 2)
+        M.fill(lambda x, y: math.hypot(x - X, y - Y) < 2.9, lambda x, y: green if math.hypot(x - X, y - Y) > 1.9 else red + (.5,))
+    if not run and .22 <= v < .8:
+        for i in range(12):
+            l, g = v - .22 - .02 * (i % 3), pi * (.06 + .5 * rnd(i, 4))
+            y = 1 - 24 * l * sin(g) + 46 * l * l
+            if l > 0 and y < 5.4:
+                B.oval(cx + 13 + 30 * l * cos(g), y, .85, .85, red if i % 4 else green)
+    A.eye(-5.6, -3.2).oval(-5.6, -3.4, 2.3, 2, gray).oval(-10, -4.6, 1.2, 1.3, _SF_TAN)
+    if wide > .4:
+        A.line(near(cx + 9) - cx, ly - 1, near(cx + 9) - cx, ly - 4.4 * wide, .95, _GL_WHITE)
+    A.eye(11, uy - 1, .75)
+    if wide < .4:
+        A.line(5, 2, 14, 1.4, .5, None).oval(9.4, .8, 4, 3.3, gray).line(-4, .4, 9, .8, 2.7, gray)
+    A.oval(10.4, uy, 2.9, 1.9, gray).line(-5, -2.2, 10, uy, 1.5, gray).oval(9, ly, 2.8, 1.2, gray).line(-5, 3, 9, ly, 1.1, gray)
+    if wide > .15:
+        top = A.to(0, 0)[1]
+
+        def throat(x, y):
+            p = (x - cx + 3) / 14
+            return 0 < p < .98 and mix(-.4, uy + 1, p) < y - top < mix(2.2, ly - 1, p)
+        M.fill(throat, _ct_dim(red, .85) + (30,))
+    A.oval(-7.4, .4, 4.8, 4, gray).oval(-17, 2, 9, 3.4, _ct_dim(gray, .8))
+    pic, level = M.show(), mix(2, 4.4, rise)
+
+    def hippo(x, y):
+        wave = burst * 4.4 * max(0, 1 - abs(abs(x - cx - 2) - 15) / 5)
+        return _sf_sea(x, y, level - wave, t if run else 6 + min(v, .8)) or (None if y > level - wave + .8 else pic(x, y))
+    return hippo
+
+
+def _sf_pufferfish(t, u):
+    # small, and then not small, and then gone
+    sin, cos, pi, mix, part, one, rnd, gold, fin, white = math.sin, math.cos, math.pi, _an_mix, _sf_part, _px_one, _el_rnd, _GL_GOLD, _ct_dim(_GL_GOLD, .7), _GL_WHITE
+    M, q = _SfPic(), t / 3 % 1
+    B = M.at(0, 0)
+
+    def fish(x, y, r, way, lean, flap):
+        big, A = one((r - 2.2) / 3), M.at(x, y, lean, way)
+        rx = r * (1.35 - .2 * big)
+        A.eye(rx * (.5 - .2 * big) + .3, -r * .36, .75 + .2 * big).oval(rx + .1, r * .22, .8 + .4 * big, .7 + .5 * big, _GL_RED if big > .4 else gold)
+        A.oval(-rx * .1, r * .8, rx * .55, r * .24, white).oval(0, 0, rx, r, gold)
+        if big > .2:
+            for i in range(14):
+                g = i / 14 * 2 * pi + .2
+                if abs((g + pi) % (2 * pi) - pi) >= .3:
+                    A.line(rx * .9 * cos(g), r * .9 * sin(g), (rx + 2.6 * big) * cos(g), (r + 1.5 * big) * sin(g), .5, gold)
+        A.line(-rx + .3, 0, -rx - 2.6, -1.6 - .3 * flap, .7, fin).line(-rx + .3, 0, -rx - 2.6, 1.6 - .3 * flap, .7, fin).line(-rx - 2.4, -1.4, -rx - 2.4, 1.4, .6, fin)
+
+    def path(s):
+        p = one((s - .58) / .42)
+        return mix(8, -25, _gl_ease(p)) + 20 * sin(p * 4 * pi) * math.sqrt(1 - p), 3.6 * sin(p * 7 * pi) * (1 - p)
+    if u >= .05:
+        v = u - .05
+        fish(mix(-25, 0, part(v, 0, .2)), .9 * sin(v * 11) * one(1 - v / .88), mix(1.7, 4.5, part(v, .02, .2)) + .5 * sin(one((v - .16) / .3) * 2 * pi) * one(1 - v), 1, 0, 0)
+        return M.show()
+    if q < .36:
+        fish(mix(-25, 8, q / .36), .8 * sin(t * 8), 1.7, 1, 0, 3 * sin(t * 30))
+        B.line(14, -6, 14, -1.4, .5, _GL_GRAY).path(((14, -1.4), (14, 1.4), (12.6, 2), (11.6, .8)), .6, _GL_RED)
+    elif q < .58:
+        p = (q - .36) / .22
+        fish(8, .2 * sin(t * 40), mix(1.7, 4.5, part(p, 0, .28)) + .25 * sin(t * 40), 1, 0, 2 * sin(t * 30))
+        for i in range(6 if p < .5 else 0):
+            B.oval(8 + (11 + 22 * p) * cos(i * 1.05 + .5), 5 * sin(i * 1.05 + .5), .8, .8, white)
+    else:
+        (x, y), (x2, y2), p, T = path(q), path(q + .004), (q - .58) / .42, math.floor(t * 30)
+        way = 1 if x2 > x else -1
+        fish(x, y, mix(4.3, 1.7, p ** .6), -way, one((y2 - y) * -way * .5 + .5) - .5, 3 * sin(t * 50))
+        for i in range(1, 12):
+            s = q - i * .011
+            if s > .58:
+                a, b = path(s)
+                B.oval(a + (rnd(i, T) - .5) * 2, b + (rnd(T, i) - .5) * 3, 1 - i * .03, 1 - i * .03, _GL_CYAN if i % 2 else white)
+    dots = [(math.floor(t * .5 + i / 4), t * .5 + i / 4, i) for i in range(4)]
+    dots = [((rnd(n, i) - .5) * 56, 6 - 12 * (c - n)) for n, c, i in dots]
+    return M.show(lambda x, y: _GL_CYAN + (0,) if any(math.hypot(x - a, y - b) < .75 for a, b in dots) else None)
+
+
+def _sf_pelican(t, u):
+    # along the top, straight down, and up with a fish
+    sin, pi, mix, part, one, ease, red, gold, white, gray = math.sin, math.pi, _an_mix, _sf_part, _px_one, _gl_ease, _GL_RED, _GL_GOLD, _GL_WHITE, _GL_GRAY
+    M, v = _SfPic(), u - .1
+    if u >= .1:
+        p, up, A, hx, hy = part(v, .1, .62), part(v, 0, .12) * (1 - part(v, .66, .84)), M.at(-3, 0), 3, -3.4
+        tx, ty, W = mix(15, 14, up), mix(.6, -5.4, up), ((hx + 7, mix(-.4, -3.4, up)), (hx + 2, -2.4), (hx - .2, -1), (hx - .6, 1.2), (-2, 2.6))
+        i = min(3, math.floor(p * 4))
+        f = p * 4 - i
+        fx, fy = mix(W[i][0], W[i + 1][0], f), mix(W[i][1], W[i + 1][1], f)
+        A.eye(hx + .4, hy - .2, .6)
+        if p < .98:
+            A.oval(fx, fy, 1.9, 1.15, red).line(fx + 1.4, fy, fx + 3, fy - .9, .5, red).line(fx + 1.4, fy, fx + 3, fy + .9, .5, red).oval(fx, fy, 3, 2.1, white)
+        A.line(hx + 1.4, hy + .1, tx, ty, .75, gold).path(((hx + 1.6, hy + 1), (hx + 6, mix(-.4, -2.6, up) + 1.1 * (1 - p)), (tx - .6, ty + .6)), .8 + .5 * (1 - p), gold)
+        A.oval(hx, hy, 2.1, 1.7, white).path(((hx - .4, hy + .6), (hx + .6, -1), (hx - .8, 1), (-1, 2)), 1.15, white)
+        A.line(-10, 2.6, -3, 1.4, 1.1, gray).oval(-4, 2, 6.4 + .5 * p, 2.7 + .4 * p, white).line(-9.6, 1.6, -12.6, 2.6, .9, white).line(-4.6, 4, -4.8, 5.2, .7, gold).line(-2.4, 4, -2.2, 5.2, .7, gold)
+        return M.show(_sf_ground)
+    q = (t / 2 + .62) % 1
+    if q < .4:
+        cx, cy, lean = mix(-33, 0, q / .4), -1.4 + .4 * sin(t * 5), 0
+    elif q < .52:
+        p = (q - .4) / .12
+        cx, cy, lean = 7 * p, -1.4 + 6.4 * p * p, 1.15 * ease(one(p * 2))
+    elif q < .6:
+        p = (q - .52) / .08
+        cx, cy, lean = 7 + 4 * p, 5 + 2.5 * sin(pi * p), mix(1.15, -.7, p)
+    else:
+        p = (q - .6) / .4
+        cx, cy, lean = 11 + 24 * p, 5 - 6.4 * ease(one(p * 1.8)), -.6 * (1 - ease(one(p * 1.6)))
+    A, B, dive, got = M.at(cx, cy, lean), M.at(0, 0), .4 < q < .6, q > .55
+    b = .35 + .5 * sin(t * 9) if q < .4 else sin(t * 24)
+    A.eye(6.8, -1, .6)
+    if got:
+        w = sin(t * 40) * .6
+        A.oval(11.4, .9, 2, 1.1, red).line(13, .9, 14.6, -.1 + w, .6, red).line(13, .9, 14.4, 2 + w, .6, red)
+    A.line(8, -.6, 14.6, .2, .7, gold).line(8.2, .2, 13, .8, 1.5 if got else .8, gold).oval(6.6, -.8, 1.8, 1.4, white).line(3.4, .2, 6, -.4, 1.1, white)
+    if dive:
+        A.path(((1, -.6), (-4, -1.8), (-9, -1.4)), (1.3, .9), gray)
+    else:
+        A.path(((1.4, 0), (-1.4, -3.4 * b), (-5.4, -5 * b)), (1.6, 1.1), lambda x, y: gray if math.hypot(x - cx, y - cy) > 4.6 else white).path(((2, 0), (1, -2.4 * b), (-2, -5 * b)), 1, _ct_dim(gray, .65))
+    A.oval(0, .3, 5, 1.5, white).line(-4, .3, -7.4, .5, .9, white)
+    for c0, x0 in ((.5, 6), (.6, 11)):
+        l = (q - c0) / .16
+        for i in range(9 if 0 < l < 1 else 0):
+            s = (i - 4) * 1.1
+            B.oval(x0 + s * (1 + 3 * l), 4 - (9 - abs(s) * 1.2) * 4 * l * (1 - l) * .8, .85, .85, white)
+    pic = M.show()
+    return lambda x, y: _sf_sea(x, y, 3.6, t) or (None if y > 4.7 else pic(x, y))
+
+
+def _sf_unicorn(t, u, low=0):
+    # over the clouds, with the rainbow right behind it
+    sin, cos, pi, mix, part, one, rnd, near, white, gold = math.sin, math.cos, math.pi, _an_mix, _sf_part, _px_one, _el_rnd, _tc_near, _GL_WHITE, _GL_GOLD
+    M, bands, run, v, far, gap = _SfPic(), (_GL_RED, gold, _GL_GREEN, _GL_CYAN, _SF_VIOLET), u < .1, u - .1, t * 60, 54
+    cx, a, rear = -3 + 3 * sin(t * 1.5) if run else -2, t * 2 * pi * 2.4, 0 if run else part(v, 0, .22) * (1 - part(v, .5, .68))
+    j = one(((cx + far - 2) % gap - 12) / 30)
+    jump = run and 0 < j < 1
+    h, lean = 1.5 * sin(pi * j) if jump else 0, -.3 * cos(pi * j) if jump else .07 * sin(a) if run else -.36 * rear
+
+    def band(x, y):
+        return bands[min(4, max(0, math.floor((y + 6 + 2 * low) / 4) + (0 if low else 1)))]
+    A = M.at(cx - 1.5 * rear, 1.1 - h - .4 * abs(sin(a)) if run else 1 - .2 * rear, lean)
+    fl, kick, hy = sin(a) * .6 if run else 0, sin(v * 30) * rear, -4.3 + (.4 * sin(a + 1) if run else 0)
+    A.line(11.2, hy - .8, 15.4, hy - 2.1, .6, gold).eye(10.8, hy - .2, .6).line(9.9, hy - 1, 9.8, hy - 2.1, .6, white).line(10.6, hy, 14, hy + 1.7, 1.25, white)
+    for i, c in enumerate((_GL_RED, gold, _GL_CYAN, _SF_VIOLET)):
+        A.line(9.2 - i * 1.3, hy - .7 + i * 1.2, 7.4 - i * 1.5 - (1.2 if run else 0), hy - .6 + i * 1.2 + fl, .8, c)
+    A.line(5.6, -.6, 9.8, hy + .2, 1.5, white).oval(4, .1, 3.4, 2.1, white).oval(-4.4, .1, 3.5, 2.2, white).line(-4, 0, 4, .2, 1.7, white)
+    A.path(((-7.4, -.8), (-10.4, -.6 + (sin(a - 1) if run else 1)), (-14, .4 + (1.3 * sin(a - 2) if run else 2.4))), (1.1, .9), band if run else _SF_VIOLET)
+    for hx, o, c, front in ((5, 0, white, 1), (-5.4, 2.4, white, 0), (6, .8, _ct_dim(white, .5), 1), (-4.4, 3.2, _ct_dim(white, .5), 0)):
+        f = a + o
+        if jump:
+            fx, fy = (hx + 4 + o * .6, 2.4 - cos(pi * j)) if front else (hx - 4.6 - o * .2, 3.4 + .8 * cos(pi * j))
+        elif run:
+            fx, fy = hx + 4.8 * cos(f), 4.4 - 2.6 * max(0, sin(f))
+        else:
+            fx, fy = (hx + mix(.2, 4 + kick * (-1 if o else 1), rear), mix(4.2, 2.6 + kick, rear)) if front else (hx + 1.6 * rear + o * .1, 4.2 + .6 * rear)
+        A.leg(hx, 1.4, fx, fy, 5.6, -1 if front else 1, .8, c)
+    if run:
+        tx, ty = A.to(-9, 0)
+
+        def rainbow(x, y):
+            d = tx - x
+            if d < 0:
+                return False
+            w = 1.1 * sin(x * .32 + t * 11) + ty * .6 * math.exp(-d / 9)
+            return -4.6 + w < y < 4 + w and rnd(near(x + far) >> 1, near(y) + 9) > d / 34 - .25
+        M.fill(rainbow, band)
+    else:
+        z, (sx, sy), l = part(v, .46, .58) * (1 - part(v, .68, .84)), A.to(15.4, hy - 2.1), one((v - .5) / .34)
+        s = 5.6 * z
+        if z > .05:
+            M.at(near(sx), near(sy)).line(-s * 1.5, 0, s * 1.5, 0, .5, white).line(0, -s, 0, s, .5, white).oval(0, 0, 1.5 * z, 1.3 * z, gold)
+        for i in range(7 if 0 < l < 1 else 0):
+            M.at(0, 0).oval(sx + 17 * l * cos(i * .9), sy + 8 * l * sin(i * .9) + 4 * l * l, .8, .8, bands[i % 5])
+    pic = M.show()
+
+    def unicorn(x, y):
+        c = pic(x, y)
+        if c or not run:
+            return c or _sf_ground(x, y)
+        w = (x + far) % gap - 29
+        if math.hypot((w + 3.4) / 4, (y - 4.4) / 2) < 1 or math.hypot((w - .6) / 4, (y - 3) / 2.6) < 1 or math.hypot((w - 4.6) / 3.4, (y - 4.6) / 1.7) < 1:
+            return _GL_GRAY + (1,)
+        for i in range(4):
+            if abs(y + 4.6 - i * 2.3) < .6 and abs((x + far * (.3 + i * .08) + i * 17) % 62 - 31) < .6:
+                return white + (0,)
+        return None
+    return unicorn
+
+
+def _sf_alligator(t, u):
+    # every ticket that comes near it gets closed
+    sin, cos, pi, mix, part, one, rnd, ink, dark, cyan, white = math.sin, math.cos, math.pi, _an_mix, _sf_part, _px_one, _el_rnd, _GL_GREEN, _ct_dim(_GL_GREEN, .58), _GL_CYAN, _GL_WHITE
+    M, run, v, step = _SfPic(), u < .1, u - .1, .75
+    B, n = M.at(0, 0), math.floor(t / step)
+    q, a, mv = t / step - n, t * 30, 1 if run else 0
+    cx, by = -3 + 2.5 * sin(t * 2.1) + 3.4 * sin(pi * one((q - .4) / .5)) if run else -2, .3 * sin(a) if run else 0
+    if run:
+        wide = .12 + .88 * part(q, .06, .5) if q < .62 else 1 - part(q, .62, .7) + .12 * part(q, .74, .96)
+    else:
+        wide = 1 if v < .12 else 1 - part(v, .12, .18) + (.4 * abs(sin((v - .18) * 13)) * one(1 - (v - .18) / .5) if v > .18 else 0)
+    up, lo, A = -.52 * wide, .2 * wide, M.at(cx, by)
+
+    def J(g, d, o, d2, o2):
+        c, s = cos(g), sin(g)
+        return 3 + d * c - o * s, 1.5 + d * s + o * c, 3 + d2 * c - o2 * s, 1.5 + d2 * s + o2 * c
+
+    def ticket(x, y, g):
+        c, s = cos(g), sin(g)
+
+        def test(X, Y):
+            return abs((X - x) * c + (Y - y) * s) < 2.6 and abs((Y - y) * c - (X - x) * s) < 1.7
+        M.fill(test, lambda X, Y: None if abs((Y - y) * c - (X - x) * s) < .5 and abs((X - x) * c + (Y - y) * s) < 1.4 else cyan + (-12,))
+    A.eye(4, -1, .75).oval(3.8, -.9, 1.7, 1.5, ink)
+    if wide > .2:
+        A.line(*J(up, 11.6, .6, 11.4, 2.2), .55, white).line(*J(lo, 10.6, .6, 10.4, -1), .55, white)
+    else:
+        for d in (4.5, 6.5, 8.5, 10.5, 12.5):
+            A.line(*J(0, d, .3, d, .7), .5, None)
+    x, y = J(up, 12.6, -.9, 0, 0)[:2]
+    A.oval(x, y, 1.5, 1.2, ink).line(*J(up, 0, -.5, 12.6, -.1), .95, ink).line(*J(lo, 0, 1.3, 12, 1.1), .8, ink)
+    if run and q < .66:
+        ticket(mix(cx + 42, cx + 11, q / .66), 1 - 2.4 * sin(q * 7), .5 * sin(t * 9))
+    elif not run and v < .14:
+        ticket(cx + 11, .6, .1)
+    since = (q - .66) * step if run else v - .14
+    for i in range(7 if 0 < since < .3 else 0):
+        l, g = since / .3, pi * (1.1 + .9 * rnd(i, n))
+        B.oval(cx + 13 + 12 * l * cos(g) * .9 + 5 * l, 1 + 9 * l * sin(g) + 9 * l * l, .8, .8, cyan)
+    if wide > .3:
+        ox, oy = A.to(3, 1.5)
+        M.fill(lambda x, y: 0 < x - ox < 10 and up < math.atan2(y - oy, x - ox) < lo, _GL_RED + (12,))
+
+    def wag(i):
+        return mv * 1.1 * sin(t * 15 - i * 1.1)
+    A.line(2, 1.6, -4, 1.4, 2.1, ink).path(((-4, 1.6), (-9, 2.2 + wag(1) * .5), (-14, 2.8 + wag(2)), (-19, 2.4 + wag(3) * 1.5)), (1.9, 1.3, .8), ink)
+    for i in range(6):
+        A.line(1 - i * 2.8, i * .18, .4 - i * 2.8, -1.3 + i * .34, .5, dark)
+    for x, o, c in ((1, 0, ink), (-6, pi, ink), (2.8, pi, dark), (-4.2, 0, dark)):
+        A.path(((x, 2.4), (x + 1.2, 3.4), (x + 2.2 * cos(a + o) * mv, 4.9 - by - 1.2 * max(0, sin(a + o)) * mv)), .8, c)
+    pic = M.show()
+    return lambda x, y: pic(x, y) or _sf_ground(x, y, a if run else 0, 8 if run else 11)
+
+
+def _sf_armadillo(t, u):
+    # a run, a ball, and then both walls
+    sin, cos, pi, mix, part, one, rnd, near, hyp, ink, shade, feet = math.sin, math.cos, math.pi, _an_mix, _sf_part, _px_one, _el_rnd, _tc_near, math.hypot, _SF_TAN, _ct_dim(_SF_TAN, .75), _ct_dim(_SF_TAN, .5)
+    M, run, q = _SfPic(), u < 0, t / 3 % 1
+    B = M.at(0, 0)
+
+    def ball(x, y, g, sx=1):
+        c, s = cos(g), sin(g)
+
+        def shell(a, b):
+            X, Y = (a - x) / sx, (b - y) * sx
+            w = X * c + Y * s
+            if hyp(X, Y) > 4.1:
+                return ink
+            return _GL_WHITE if Y * c - X * s > 2.2 and abs(w) < 2.6 else None if near(w) % 4 == 0 else ink
+        M.fill(lambda a, b: hyp((a - x) / sx, (b - y) * sx) < 5, shell)
+
+    def walk(x, y, a, mv, curl, tilt=0):
+        A, c, k, s = M.at(x, y, tilt), 1 - curl, cos(tilt), sin(tilt)
+        A.eye(8.4 * c, .4, .75).line(7.4 * c, -1.2, 6.8 * c, -3.2, .85, shade).path(((6 * c, .6), (8.8 * c, .4), (12 * c, 1.8)), (1.6, .8), shade)
+
+        def shell(m, n):
+            h = (n - y) * k - (m - x) * s
+            return h < 1.9 and hyp(((m - x) * k + (n - y) * s) / mix(7.6, 5, curl), (h - 1.9) / mix(5.6, 7, curl)) < 1
+
+        def stripes(m, n):
+            w = (m - x) * k + (n - y) * s
+            return None if near(w) % 4 == 0 and abs(w) < 6 and n - y > -2.6 else ink
+        M.fill(shell, stripes)
+        A.path(((-6.6 * c, 1.2), (-10.4 * c, 2), (-14 * c, 1.4 + .6 * sin(a))), (.9, .6), shade)
+        for f, o in ((-4, 0), (4, pi), (-2.2, pi), (5.4, 0)):
+            A.line(f * c, 1.6, f * c + 1.8 * cos(a + o) * mv, 3.7 - 1.2 * max(0, sin(a + o)) * mv, .85, feet if o else shade)
+    if not run:
+        o = part(u, .26, .4)
+        if not o:
+            roll = part(u, 0, .26)
+            ball(mix(-20, 0, roll), .8, roll * 5)
+        else:
+            w = .16 * sin((u - .36) * 19) * one(1 - (u - .36) / .54)
+            walk(1.5 * w, 1.3, 0, 0, 1 - o, w)
+            for i in range(3 if u > .36 else 0):
+                g = (min(u, .9) - .36) * 9 + i * 2.1
+                B.oval(9 + 5.4 * cos(g), -4.4 + 1.1 * sin(g), .9, .9, _GL_GOLD)
+    elif q < .3:
+        walk(mix(-20, 4, q / .3), 1.3, t * 32, 1, part(q, .25, .3))
+    elif q > .95:
+        walk(-20, 1.3, t * 32, .3, 1 - part(q, .95, 1))
+    else:
+        end = (q - .3) / .65
+        s = end * 180 + 29
+        m = s % 100
+        x, way = m - 25 if m < 50 else 75 - m, 1 if m < 50 else -1
+        edge, X = 25 - abs(x), mix(x, -20, part(end, .9, 1)) if end > .9 else x
+        ball(X, .8 - 1.6 * abs(sin(s * .16)) * (1 - part(end, .85, 1)), way * s / 4, .72 + .28 * edge / 2.4 if edge < 2.4 else 1)
+        for i in range(6 if edge < 4 else 0):
+            B.oval((1 if x > 0 else -1) * (28 - (4 - edge) * 2 * rnd(i, math.floor(s / 50))), -5 + i * 2, .8, .8, _GL_GOLD)
+        for i in range(1, 4):
+            B.line(X - way * (6 + i * 3), -3 + i * 2, X - way * (8 + i * 5), -3 + i * 2, .5, _GL_GRAY)
+    return M.show(lambda x, y: _sf_ground(x, y) or (_GL_GRAY + (0,) if run and abs(x) > 29 else None))
+
+
+def _sf_dragon(t, u):
+    # it burns through everything you give it
+    sin, mix, part, one, rnd, near, floor, exp, hyp = math.sin, _an_mix, _sf_part, _px_one, _el_rnd, _tc_near, math.floor, math.exp, math.hypot
+    M, run, v, ink, dark, gold, gray = _SfPic(), u < .1, u - .1, _GL_RED, _ct_dim(_GL_RED, .58), _GL_GOLD, _GL_GRAY
+    B, n, T = M.at(0, 0), floor(t / 1.5), floor(t * 24)
+    q, beat, mv, land = t / 1.5 - n, sin(t * 11) if run else 0, 1 if run else 0, 0 if run else part(v, 0, .14)
+    blow = part(q, .34, .46) * (1 - part(q, .84, .94)) if run else part(v, 0, .08) * (1 - part(v, .36, .5))
+    rear = part(q, .18, .32) * (1 - part(q, .32, .42)) if run else 0
+    A = M.at(-13 + 4 * sin(t * 1.9) - 1.6 * blow if run else mix(-12, -14, land), .9 + 1.1 * sin(t * 2.6) - .8 * beat if run else mix(0, 1.1, land), -.06 * beat)
+    hx, hy, jaw, fy = 8.4 - 2.2 * rear + .8 * blow, -2.5 - .8 * rear + .7 * blow, 1.2 * blow, mix(1, 2.2, blow)
+    mx, my = A.to(hx + 3.4, hy + .6)
+    A.eye(hx + .2, hy - .3, .6).line(hx - .8, hy - .9, hx - 3.6, hy - 2.3, .6, gold + (-12,)).line(hx, hy, hx + 3.2, hy + .1 - .2 * jaw, 1, ink).line(hx, hy + .9, hx + 2.6, hy + 1 + jaw, .65, ink)
+    A.oval(hx, hy + .1, 1.9, 1.6, ink).path(((3, 0), (5.4, -.2), (hx - 1, hy + .6)), (1.6, 1.3), ink).line(-2, 1.7, 3, 1.5, .7, gold + (-3,)).oval(0, .3, 4.6, 2, ink)
+    A.path(((-3.6, .4), (-7.6, 1.6 + .5 * sin(t * 7) * mv), (-11.4, .8 + 1.1 * sin(t * 7 - 1) * mv), (-14.4, -.8 + 1.5 * sin(t * 7 - 2) * mv)), (1.4, 1, .7), ink).line(-14.4, -1.2, -15.6, -2.4, .9, gold)
+    if run:
+        A.line(-1.6, 2, -3.6, 3, .8, dark).line(1.8, 2, .2, 3.2, .8, dark)
+    else:
+        for x, c in ((-2.4, ink), (2.4, ink), (-.8, dark), (3.6, dark)):
+            A.path(((x, 1.4), (x + .7, 2.6), (x, 3.9)), .85, c)
+    w = beat if run else 1.05
+    P = (A.to(1.6, -.8), A.to(-3.6, -1 - 5.2 * w), A.to(-8.4, -.6 - 1.8 * w), A.to(-3.4, .2))
+    sides = [(P[i], P[(i + 1) % 4]) for i in range(4)]
+
+    def wing(x, y):
+        k = sum((r[0] - p[0]) * (y - p[1]) - (r[1] - p[1]) * (x - p[0]) > 0 for p, r in sides)
+        return k in (0, 4)
+    M.fill(wing, dark + (14 if run else 0,))
+    B.line(P[0][0], P[0][1], P[1][0], P[1][1], .7, dark if run else ink)
+    # the fire starts at the mouth, and it leaves from there too
+    reach, start = 32 * part(q, .36, .56) if run else 40 * part(v, .02, .16), 32 * part(q, .8, .96) if run else 40 * part(v, .34, .5)
+    if blow > .02 or 0 < start < 31:
+        def fire(x, y):
+            d, k = x - mx, floor(y / 2)
+            if d < start + (6 * rnd(k + 9, T) if start else 0) or d > reach - 5 * rnd(k, T):
+                return False
+            return abs(y - my - fy * (1 - exp(-d / 12))) < (.7 + 4.6 * (1 - exp(-d / 11))) * (.72 + .45 * rnd(floor(d / 2) - T * 2, k)) and rnd(near(x) + T * 7, near(y) + T * 3) < 1.12 - .3 * d / 32
+
+        def heat(x, y):
+            d = x - mx
+            e = abs(y - my - fy * (1 - exp(-d / 12))) / (.7 + 4.6 * (1 - exp(-d / 11))) + .5 * (rnd(floor(x / 2) + T * 5, floor(y / 4) + T) - .5) + .012 * d
+            return _GL_WHITE if e < .22 else gold if e < .55 else (255, 132, 24) if e < .85 else ink
+        M.fill(fire, heat)
+
+    def coin(x0, y0):
+        M.fill(lambda x, y: hyp(x - x0, y - y0) < 1.9, lambda x, y: None if hyp(x - x0, y - y0) < .8 else gold)
+    for i, y in enumerate((1, -2.6, 2.6, -.6, 1.8)):
+        x, y = (mix(46, 8, one(q / .5)) if run else 8) + i * 5.4, y + .5 * sin(t * 6 + i * 2)
+        l = (q - (.44 + .035 * i + .03)) * 2.2 if run else (v - .1 - i * .02) * 1.9
+        if l <= 0:
+            coin(x, y)
+        elif l < 1:
+            for j in (0, 1):
+                B.oval(x + (rnd(i, j + n) - .5) * 8 * l, y + 5 * l - 3 * l * rnd(j, i), .8, .8, gray)
+    for i in range(0 if run else 3):
+        l = one((v - .46 - i * .06) / .3)
+        if l > 0:
+            B.oval(mx + 2.6 + 3.2 * i * l, my - .4 - (1 + i * 1.1) * l, .9 + .55 * i * l, .8 + .4 * i * l, gray)
+    pic = M.show()
+    return lambda x, y: pic(x, y) or (_sf_wind(x, y, t * 46) or _sf_ground(x, y, t * 46, 8) if run else _sf_ground(x, y))
+
+
+def _sf_whale(t, u):
+    # it does not fit, so it goes by in parts
+    sin, mix, part, one, rnd, near, sqrt, blue, white, cyan, red = math.sin, _an_mix, _sf_part, _px_one, _el_rnd, _tc_near, math.sqrt, _SF_BLUE, _GL_WHITE, _GL_CYAN, _GL_RED
+    M, v = _SfPic(), u - .1
+    B = M.at(0, 0)
+    if u >= .1:
+        A, s = M.at(-2, mix(9, 1.6, part(v, 0, .2))), part(v, .18, .34)
+        top = mix(-2, -5.3, s)
+        if s:
+            B.line(1.4, -.8, 1.4, top, 1, cyan)
+        A.eye(8, 0).oval(1, 2.6, 5, 1.7, white).oval(2, .4, 11.6, 3.5, blue).path(((-7, .6), (-12, -.6), (-15, -3)), (2, 1.2), blue).line(-15, -3, -18.6, -5, 1, blue).line(-15, -3, -12.4, -5.6, 1, blue)
+        if s:
+            x, l = 1.4 + sin(v * 30) * .2 * one(1 - v / .84), min(v, .84) * 3 % 1
+            B.line(1.4, -2.4, x, top, .9, cyan)
+            for d in (-1, 1):
+                B.path(((x, top), (1.4 + d * 3.4 * s, top - .1), (1.4 + d * 6 * s, top + 1.9 * s)), .85, cyan).oval(1.4 + d * 7, -3.2 + 4 * l, .8, .9, cyan)
+        pic = M.show()
+        return lambda x, y: _sf_sea(x, y, 3.6, 6 + min(v, .84)) or (None if y > 4.6 else pic(x, y))
+    # hx is the tip of its nose
+    hx, sway = mix(-34, 162, t / 3 % 1), .6 * sin(t * 4)
+    B.oval(hx - 17, -.6 + sway, .9, 1, white).oval(hx - 17, -.6 + sway, 2, 2.1, None).oval(hx - 17, -.6 + sway, 3, 3, blue)
+    M.fill(lambda x, y: hx - 24 < x < hx - 1 and abs(y - 2.4 - sway + (x - hx + 12) ** 2 * .012) < .5, None)
+    M.fill(lambda x, y: hx - 66 < x < hx - 6 and any(abs(y - 3.6 - g * 1.5 - sway) < .42 for g in (0, 1, 2)), None)
+    B.path(((hx - 38, 1 + sway), (hx - 46, 3.6 + sway + 1.4 * sin(t * 5)), (hx - 53, 4.6 + sway + 2.2 * sin(t * 5))), (2.2, 1.4), _ct_dim(blue, .6))
+
+    def body(x, y):
+        d = hx - x
+        if d < 0 or d > 112:
+            return False
+        r = sqrt(1 - ((14 - d) / 14) ** 2) if d < 14 else 1
+        top = -6 * r if d < 14 else -7 if d < 66 else mix(-7, -1, (d - 66) / 46)
+        low = 1 + 6 * r if d < 14 else 7 if d < 60 else mix(7, 1.2, (d - 60) / 52)
+        return top < y - sway < low
+    M.fill(body, lambda x, y: white if y - sway > 2.8 and hx - x < 66 or rnd(near(x - hx) >> 1, near(y) + 30) < .035 else blue)
+    f = 3 * sin(t * 7)
+    for s in (-1, 1):
+        B.path(((hx - 110, sway), (hx - 118, s * 2.6 + sway + f * .4), (hx - 127, s * 5 + sway + f * .6)), (1.8, 1.3), blue)
+    for i, y in enumerate((-2.4, 2.2, -.2, 3.8, -3.8)):
+        x = hx + 8 + i * 5 + 2 * sin(t * 9 + i)
+        B.oval(x, y, 1.7, .95, red).line(x - 1.4, y, x - 2.8, y - .8 + .8 * sin(t * 40 + i), .55, red)
+    air = []
+    for i in range(7):
+        c = t * .8 + i / 7
+        l = c - math.floor(c)
+        air.append(((rnd(math.floor(c), i) - .5) * 58 + 9 * l, 6 - 12 * l))
+    return M.show(lambda x, y: cyan + (0,) if any(math.hypot(x - a, y - b) < .8 for a, b in air) else None)
+
+
+# the hamster from the front, once it sits down, dot by dot: b is an ear, o is an eye, w is a cheek, and p is its nose
+_SF_PET = ('bb..........bb', 'bbttttttttttbb', '.tttoottoottt.', '.tttoottoottt.', 'wwwwttppttwwww', 'wwwwttppttwwww', '.wwwttoottwww.', '.wwwttttttwww.', '.tttttttttttt.', '..tt......tt..')
+_SF_PET_INK = {'t': _SF_TAN, 'b': _SF_BROWN + (.4,), 'w': _GL_WHITE + (.3,), 'p': _GL_RED + (.6,), 'o': None}
+
+
+def _sf_hamster(t, u):
+    # the wheel came loose a while ago
+    sin, cos, pi, mix, one, rnd, floor, white, gray, tan, brown = math.sin, math.cos, math.pi, _an_mix, _px_one, _el_rnd, math.floor, _GL_WHITE, _GL_GRAY, _SF_TAN, _SF_BROWN
+
+    def X(s):
+        return 20 * sin(s * 1.9) + 2.5 * sin(s * 5.3)
+    M, run = _SfPic(), u < 0
+    wx, vel, B = X(t) if run else mix(X(t - u), -8, _sf_part(u, 0, .14)), (X(t + .02) - X(t)) / .02, M.at(0, 0)
+    way, g = math.tanh(vel / 5) if run else 1, wx / 5.6
+
+    def pet(x, y, lean, d, mv, size=1):
+        A, a = M.at(x, y, lean, d, size), t * 42
+        A.eye(2.8, -.6, .75).oval(.2, -2.2, 1, .95, tan).oval(2.5, -.3, 2, 1.7, tan).oval(1.4, 1.2, 1.9, .8, white).oval(-.6, .1, 3.3, 1.9, brown).oval(-4, .2, .7, .6, brown)
+        for s, o in ((1.8, 0), (-2, pi)):
+            A.line(s, 1.4, s + 1.5 * cos(a + o) * mv, 2.3 - .7 * max(0, sin(a + o)) * mv, .6, white)
+    if run:
+        an = pi / 2 - (one(vel / 90 + .5) - .5) * .9
+        pet(wx + 3 * cos(an), .1 + 2.6 * sin(an), an - pi / 2, (-.3 if way < 0 else .3) if abs(way) < .3 else way, 1)
+    elif u < .6:
+        p = u / .6
+        an = pi / 2 - 4 * pi * (p * (1.35 - .35 * p))
+        pet(wx + 2.7 * cos(an), .1 + 2.6 * sin(an), an - pi / 2, 1, .4)
+    else:
+        p, b = one((u - .6) / .2), one((u - .8) / .12)
+        if p >= 1:
+            top = -4 - 1.6 * sin(pi * b)
+
+            def dot(m, n):
+                r, c = floor(n - top), floor(m - 2)
+                k = _SF_PET[r][c] if 0 <= r < 10 and 0 <= c < 14 else '.'
+                return '' if k == '.' else k
+            M.fill(dot, lambda m, n: _SF_PET_INK[dot(m, n)])
+        else:
+            pet(mix(wx, 9, p), mix(2.7, 1.9, p) - 5.5 * sin(pi * p) * .8 - .8 * sin(pi * b), 2 * pi * p, 1, 0, 1 + .45 * p)
+    M.fill(lambda x, y: 4.8 < math.hypot(x - wx, y) < 5.9, lambda x, y: white if (math.atan2(y, x - wx) - g) * 8 / pi % 2 < .5 else gray)
+    M.fill(lambda x, y: math.hypot(x - wx, y) < .9, gray)
+    for i in range(3):
+        a = g + i * pi / 3
+        B.line(wx - 5 * cos(a), -5 * sin(a), wx + 5 * cos(a), 5 * sin(a), .42, _SF_DARK)
+    fast, s = one(abs(vel) / 30) if run else 0, 1 if vel > 0 else -1
+    for i in range(7 if fast > .3 else 0):
+        c = t * 3 + i / 7
+        l = c - floor(c)
+        B.oval(wx - s * (6 + 15 * l * fast), 5 - 7 * l * (1 - .6 * l) * rnd(floor(c), i), .75, .75, _GL_GOLD)
+        if i < 4:
+            B.line(wx - s * (8 + 3 * i), -4.4 + i * 2.2, wx - s * (8 + 3 * i + 7 * fast), -4.4 + i * 2.2, .45, gray)
+    return M.show(_sf_ground)
+
+
+def _sf_seal(t, u):
+    # across the floor on its belly, and the ball never touches it
+    sin, cos, pi, one, part, ink, white = math.sin, math.cos, math.pi, _px_one, _sf_part, (124, 152, 196), _GL_WHITE
+    M, run, v, q, fin = _SfPic(), u < .1, u - .1, t / .5 % 1, _ct_dim(ink, .62)
+
+    def look(s):
+        return math.tanh(3.4 * cos(s * 1.7)) if run else 1
+
+    def X(s):
+        return 11 * sin(s * 1.7) if run else -3
+    B, way, cx, flap = M.at(0, 0), look(t), X(t), sin(t * 15) if run else 0
+    A, dip = M.at(cx, 0, 0, way), .7 * max(0, 1 - min(q, 1 - q) * 7) if run else .5 * sin(pi * one((v - .1) / .16))
+    nx, ny = 10.4 if run else 4.6, .5 + dip * .6
+    bx, by = X(t - .03) + look(t - .05) * nx, ny - 2.6 - 3 * (sin(pi * q) if run else 1 - one(v / .12) ** 2)
+    M.fill(lambda x, y: math.hypot(x - bx, y - by) < 2.05, _GL_RED)
+    hx, hy = nx - 3.2, ny + 1.1
+    A.eye(hx + .2, hy - .3, .6).line(hx, hy + .2, nx, ny + .5, .95, ink).oval(hx, hy, 2.7, 2.2, ink)
+    if run:
+        A.path(((3, 3), (1.4, 4.4), (-1.4 + 1.6 * flap, 5)), .8, fin).path(((hx - .6, hy + .6), (4.2, 2.2), (2, 3)), 1.4, ink).oval(-2.4, 3.3, 6, 2.3, ink).line(-6, 3.9, -10.4, 4.3, 1.2, ink)
+    else:
+        c = abs(sin((v - .16) / .17 * pi)) * part(v, .14, .2) if v < .84 else 0
+        for s in (-1, 1):
+            A.path(((2, 3.4), (6, 3 + s * (.5 + .8 * c)), (9.6, 2.6 + s * (.5 + 1.9 * c))), .8, white)
+        A.path(((hx - .4, hy + .4), (-.6, 2.4), (-2, 3)), 1.8, ink).oval(-2, 3, 4.2, 2.6, ink).line(-5, 4, -9.6, 4.4, 1.2, ink)
+    for s in (-1, 1):
+        A.line(-10.4, 4, -13.6, 3.6 + s * 1.3 + .7 * flap, .7, fin)
+    for i in range(8 if run and abs(way) > .5 else 0):
+        c = t * 3 + i / 8
+        l = c - math.floor(c)
+        B.oval(cx - (1 if way > 0 else -1) * (11 + 15 * l), 4.8 - 7 * l * (1 - .7 * l) * _el_rnd(math.floor(c), i), .75, .75, _GL_CYAN)
+    return M.show(_sf_ground)
+
+
+_SF_KINDS = {'owl': (_sf_owl, 'Reviewing code', 'Looks good to me'), 'ram': (_sf_ram, 'Pushing to main', 'Pushed'), 'hippo': (_sf_hippo, 'Eating the backlog', 'All eaten'), 'pufferfish': (_sf_pufferfish, 'Unzipping', 'Unzipped'), 'pelican': (_sf_pelican, 'Fetching', 'Fetched'), 'unicorn': (_sf_unicorn, 'Raising a round', 'Raised'),
+             'alligator': (_sf_alligator, 'Closing tickets', 'All closed'), 'armadillo': (_sf_armadillo, 'Retrying', 'It worked'), 'dragon': (_sf_dragon, 'Burning tokens', 'All burned'), 'whale': (_sf_whale, 'Starting Docker', 'Docker is up'), 'hamster': (_sf_hamster, 'Running the loop', 'Loop finished'), 'seal': (_sf_seal, 'Juggling tasks', 'All handled')}
+SAFARI = list(_SF_KINDS)
+_SF_FULL, _SF_TURN = 6, 8
+
+
+def _sf_put(s, row, oy, kind, t, end=None, text=None, said=None, over=False):
+    draw, busy, done = _SF_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, SAFARI.index(kind)
+    # the picture tears now and then, every time the ram hits the edge, and once more when it is done. After that it does not move at all
+    at, v = end + _AN_STILL if u > _AN_STILL else t, min(u, _AN_STILL)
+    torn = u < .12 if u >= 0 else (math.floor(t * 12) + i * 5 + 8) % 19 < 2 or (kind == 'ram' and abs(t / _SF_BUTT % 1 - .66) < .04)
+    _gl_paint(s, row, oy, draw(at, v, oy) if kind == 'unicorn' else draw(at, v), at, i + 71, torn, 60, (), 0 if u >= _AN_STILL else .7)
+    # what it is doing goes on the right, or on the line above
+    c, r = (12, row - 1) if over else (_GL_AT, row + 1)
+    if u >= _GL_DONE:
+        s.say(c, r, '✔', _GL_GREEN)
+        s.say(c + 2, r, said or done, _GL_WHITE)
+    else:
+        s.say(c, r, text or busy, _GL_WHITE)
+
+
+def safari_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """One of the third set of glitch animals, t seconds in: three lines, 51 wide. kind is one of SAFARI, and end is when the job was done."""
+    s = _Sheet(51, 3)
+    _sf_put(s, 0, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+def safari_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All twelve, two side by side, each with its name on top. In a small window (tall=False) it is six, and then the other six."""
+    if not tall:
+        s, later = _Sheet(51, 23), t >= _SF_TURN
+        for i in range(6):
+            _sf_put(s, i * 4, 0, SAFARI[i + 6 * later], t - _SF_TURN * later, _SF_FULL)
+        return s.lines(bg, color)
+    s = _Sheet(63, 35)
+    for i, k in enumerate(SAFARI):
+        p, row = _CtHalf(s) if i > 5 else s, i % 6 * 6
+        p.say(0, row, k, _GL_GRAY)
+        _sf_put(p, row + 1, 1, k, t, _SF_FULL, over=True)
+    return s.lines(bg, color)
+
+
+def _safari_main(args):
+    if args[:1] and args[0] in ('--help', '-h'):
+        print('The third set of glitch animals: {}.\n\n  cli-kit safari                  all twelve\n  cli-kit safari owl npm test     runs it, and the owl winks when it is done'.format(', '.join(SAFARI)))
+        return 0
+    if not args:
+        size = _tc_size()
+        tall = size[0] >= 63 and size[1] > 35
+        return _sheet_run('safari', [], 35 if tall else 23, 63 if tall else 51, 0, 8.4 if tall else _SF_TURN + 8.4, lambda t, p, end, ok, bg, color: safari_all(t, bg, color, tall))
+    kind, cmd = args[0], args[1:]
+    if kind not in _SF_KINDS:
+        print('No animal called "{}" here. Try one of these: {}'.format(kind, ', '.join(SAFARI)), file=sys.stderr)
+        return 1
+    return _sheet_run('safari', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: safari_lines(kind, t, (end if ok else None) if cmd else _SF_FULL, None, None, bg, color), False)
+
+
 # bones: one skeleton, six agent jobs
 
 def _bn_skull(x, y, jaw=0, look=0, down=0, shut=False):
@@ -17769,6 +18541,8 @@ def main():
         return _working_main(args[1:])
     if args[:1] == ['bones']:
         return _bones_main(args[1:])
+    if args[:1] == ['safari']:
+        return _safari_main(args[1:])
     if args[:1] == ['critters']:
         return _critters_main(args[1:])
     if args[:1] == ['animals']:

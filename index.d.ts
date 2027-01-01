@@ -298,6 +298,18 @@ export function xrayStart(): XrayState;
 export function xrayStep(state: XrayState, agents: XrayAgent[], dt: number): XrayState;
 /** Five agents at most: 27 lines, 47 wide. With tall: false, four in 22 lines. */
 export function xrayLines(state: XrayState, agents: XrayAgent[], options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** A file the agent opened. edit is true when it changed it. */
+export interface StarsFile { name: string; edit?: boolean; }
+export interface StarsState { t: number; reads: number; edits: number; }
+/** Follows Claude Code in a folder. next() gives the files it has touched since, or null if it has not worked there. over is true once it has finished. */
+export function starsRead(cwd?: string): { readonly over: boolean; next(): StarsFile[] | null };
+export function starsStart(): StarsState;
+/** The agent opened a file, or changed it. */
+export function starsTouch(state: StarsState, file: StarsFile): StarsState;
+/** Moves the star map. dt is seconds. */
+export function starsStep(state: StarsState, dt: number): StarsState;
+/** The star map: 30 lines, 47 wide. done is true once the agent has finished. */
+export function starsLines(state: StarsState, options?: { done?: boolean; note?: string | null; bg?: number[]; color?: boolean | 256 }): string[];
 /** The tests in what a command printed, from jest, vitest, mocha, node, pytest, go, cargo, or TAP. */
 export function crowdRead(text: string): { name: string; ok: boolean }[];
 /** Your tests as a crowd: 30 lines, 47 wide. at is when a test came in, in seconds, and end is when they were all done. */

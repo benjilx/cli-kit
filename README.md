@@ -58,7 +58,7 @@ python3 cli_kit.py
 
 | For | Pieces |
 | :-- | :-- |
-| **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Agent X-ray](#agent-x-ray), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
+| **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Agent X-ray](#agent-x-ray), [Agent star map](#agent-star-map), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
 | **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Glitch safari](#glitch-safari), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
 | **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [Space loaders](#space-loaders), [Planets](#planets), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Success states](#success-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
@@ -327,6 +327,24 @@ cli-kit xray
 - **Nothing is sent anywhere.** It works on macOS and Linux.
 
 In code, `xrayRead()` says who is running and how much each has left, `xrayStep(state, agents, seconds)` beats the hearts, and `xrayLines(state, agents)` gives the lines to draw. In Python they are `xray_read`, `xray_step`, and `xray_lines`.
+
+### Agent star map
+
+The files your agent opens, as stars. A line follows it from one to the next, and the ones it changes turn gold.
+
+```bash
+cli-kit stars
+```
+
+<p align="center"><img src="previews/stars.gif" width="480" alt="A star map in a terminal. A line moves from file to file as an agent reads them, each file is a small blue star with its name beside it, and the ones it changes turn gold. At the bottom it counts the files, and at the end it says done"></p>
+
+- **Run it in a second window,** in the folder Claude Code is working in. It starts with the last ten files and follows along from there.
+- **No agent running?** `cli-kit stars --demo` plays a made-up one.
+- **It reads only the names of the files,** from the log Claude Code keeps on your computer. Nothing is sent anywhere.
+- It needs a window 47 wide and 31 high, and it follows Claude Code only.
+- The `stars` progress bar is still here, under [12 tqdm bars](#12-tqdm-bars). To watch it, run `cli-kit tqdm`.
+
+In code, `starsTouch(state, { name, edit })` adds a file, `starsStep(state, seconds)` moves the map, and `starsLines(state)` gives the 30 lines to draw, so it works with any agent. In Python they are `stars_touch`, `stars_step`, and `stars_lines`.
 
 ### Glitch usage
 

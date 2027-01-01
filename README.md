@@ -59,7 +59,7 @@ python3 cli_kit.py
 | For | Pieces |
 | :-- | :-- |
 | **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Agent X-ray](#agent-x-ray), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
-| **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
+| **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Glitch safari](#glitch-safari), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
 | **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [Space loaders](#space-loaders), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Success states](#success-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
@@ -714,6 +714,23 @@ cli-kit critters kangaroo npm install
 - **All twelve at once** need a window 63 wide and 36 high. In a smaller one you see six, and then the other six.
 
 In code, `critterLines('dog', seconds, { end, text, said })` gives the three lines to draw. In Python it is `critter_lines`.
+
+### Glitch safari
+
+And twelve more: `owl`, `ram`, `hippo`, `pufferfish`, `pelican`, `unicorn`, `alligator`, `armadillo`, `dragon`, `whale`, `hamster`, and `seal`. The owl turns its head all the way around, the ram runs into the edge of the window until it breaks, the alligator snaps up every ticket, the dragon burns your tokens, the whale is too big for the window, and the hamster's wheel has come loose.
+
+```bash
+cli-kit safari
+cli-kit safari dragon npm test
+```
+
+<p align="center"><img src="previews/safari.gif" width="560" alt="Twelve glitch animals in a terminal, two side by side, each with its name and what it is doing on top. An owl turns its head, a ram hits a wall, a hippo comes up with its mouth open, a pelican dives for a fish, a unicorn runs with a rainbow behind it, an alligator snaps at tickets, a dragon breathes fire, a whale swims by in parts, and a seal balances a ball"></p>
+
+- **It runs your command,** and the animal stops when the command is done. You get the command's own exit code back.
+- **If it fails,** the animal is gone at once and you see what the command printed.
+- **All twelve at once** need a window 63 wide and 36 high. In a smaller one you see six, and then the other six.
+
+In code, `safariLines('owl', seconds, { end, text, said })` gives the three lines to draw. In Python it is `safari_lines`.
 
 ### Action spinners
 

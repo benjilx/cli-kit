@@ -18104,6 +18104,260 @@ def _xray_main(args):
     return _sheet_run('xray', [], 27 if tall else 22, 47, 0, math.inf, draw)
 
 
+# stars: the files your agent opens, as stars. A line follows it from one to the next, and the ones it changes turn gold
+
+_ST_ROWS, _ST_MOVE, _ST_GOLD, _ST_ICE, _ST_BACK = 26, .34, (255, 206, 74), (150, 214, 255), (40, 40, 40)
+
+
+def _st_mix(a, b, p):
+    return a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p
+
+
+def stars_start():
+    return dict(t=0, stars=[], by={}, path=[], queue=[], at=None, reads=0, edits=0, n=0, move=None, edit=False, end=None)
+
+
+def _st_short(name):
+    s = re.split(r'[\\/]', name)[-1]
+    return s[:15] + '…' if len(s) > 16 else s
+
+
+def _st_spot(s, label):
+    # a place with room for its name, not too close and not too far from the last one
+    w, stars, hyp, best = len(label), s['stars'], math.hypot, None
+    last = stars[-1] if stars else None
+    for k in (2, 1):
+        for i in range(90):
+            x, y = 1 + math.floor(_el_rnd(s['n'] * 91 + i, 11) * (42 - w)), 1 + math.floor(_el_rnd(s['n'] * 91 + i, 12) * (_ST_ROWS - 2))
+            if not all(abs(o['row'] - y) >= k or x > o['col'] + 4 + len(o['label']) or x + 4 + w < o['col'] for o in stars):
+                continue
+            d = hyp(x - last['col'], (y - last['row']) * 2) if last else 0
+            near = min([99] + [hyp(x - o['col'], (y - o['row']) * 2) for o in stars])
+            score = min(near, 14) - abs(d - 19) * .55
+            if not best or score > best[2]:
+                best = x, y, score
+        if best:
+            return best
+    return None
+
+
+def stars_touch(s, name, edit=False):
+    """The agent opened a file, or changed it."""
+    s['queue'].append((name, edit))
+    del s['queue'][:-12]
+    return s
+
+
+def _st_land(s, name, edit):
+    o, was = s['by'].get(name), s['at']
+    if not o:
+        label = _st_short(name)
+        at = _st_spot(s, label)
+        while not at and s['stars']:  # the sky is full, so the oldest one goes
+            old = s['stars'].pop(0)
+            s['by'].pop(old['name'], None)
+            s['path'] = [v for v in s['path'] if v[0] is not old and v[1] is not old]
+            at = _st_spot(s, label)
+        if not at:
+            return
+        o = dict(name=name, label=label, col=at[0], row=at[1], born=s['t'] + (_ST_MOVE if was else 0), gold=None, id=s['n'])
+        s['n'] += 1
+        s['stars'].append(o)
+        s['by'][name] = o
+        s['reads'] += 1
+    if edit and o['gold'] is None:
+        o['gold'] = s['t'] + _ST_MOVE
+        s['edits'] += 1
+    moved = was is not None and was is not o
+    o['hit'] = s['t'] + (_ST_MOVE if moved else 0)
+    if moved:
+        s['path'].append((was, o, s['t']))
+        del s['path'][:-60]
+    s['at'], s['edit'], s['move'] = o, edit, s['t']
+
+
+def stars_step(s, dt):
+    s['t'] += dt
+    if s['queue'] and (s['move'] is None or s['t'] - s['move'] > _ST_MOVE + .04):
+        _st_land(s, *s['queue'].pop(0))
+    return s
+
+
+def stars_lines(s, done=False, bg=(40, 40, 40), color=True, note=None):
+    """The sky: 30 lines, 47 wide. s is what stars_step moves. done is True once the agent has finished."""
+    g, now, floor, hyp, one, mix, rnd = _Sheet(47, 30), s['t'], math.floor, math.hypot, _px_one, _st_mix, _el_rnd
+    white, dim, low = (255, 255, 255), (150, 150, 150), _ST_ROWS * 4
+    if not done:
+        s['end'] = None
+    elif s['end'] is None:
+        s['end'] = now
+    u = now - s['end'] if done else -1
+
+    def dot(x, y, c, k):
+        if 0 <= y < low:
+            g.dot(x, y, c, k)
+
+    def mid(o):
+        return o['col'] * 2 + 1, o['row'] * 4 + 1.5
+    for i in range(46):
+        k = .3 + .5 * rnd(i, floor(now * 1.3 + rnd(i, 5) * 9))
+        dot(rnd(i, 1) * 94, rnd(i, 2) * _ST_ROWS * 4, (70 * k + 40, 76 * k + 40, 96 * k + 40), -1)
+    for i, (a, b, at) in enumerate(s['path']):
+        (ax, ay), (bx, by) = mid(a), mid(b)
+        n, q, age = max(1, math.ceil(hyp(bx - ax, by - ay))), _gl_ease(one((now - at) / _ST_MOVE)), len(s['path']) - 1 - i
+        c = mix((84, 110, 150), (255, 246, 214), .75 * one(1 - abs(u * 26 - i * 1.0) / 5)) if u >= 0 else mix((58, 74, 102), _ST_ICE, one(1 - (now - at) / 1.6) * .8)
+        for k in range(floor(n * q) + 1):
+            if not (age > 6 and u < 0 and k % 3 == 2):
+                dot(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, c, 0)
+        if q < 1:
+            x, y = ax + (bx - ax) * q, ay + (by - ay) * q
+            for v in (-1.5, -.5, .5, 1.5):
+                for w in (-1.5, -.5, .5, 1.5):
+                    if hyp(v, w) < 1.7:
+                        dot(x + w, y + v, white, 6)
+    for o in s['stars']:
+        q = now - o['born']
+        if q < 0:
+            continue
+        (x, y), gold, hit = mid(o), o['gold'] is not None and now >= o['gold'], one(1 - (now - o['hit']) / .9)
+        on = o is s['at'] and now >= o['hit'] and u < 0
+        c = mix(_ST_GOLD, white, hit * .6) if gold else mix(_ST_ICE, white, .3 + hit * .7)
+        r, ray = (2.3 if gold else 1.35) + 1.2 * hit * one(q / .1), 4 + .7 * math.sin(now * 3 + o['id']) if gold else 3 if on else 0
+        for v in range(-5, 6):
+            for w in range(-5, 6):
+                d = hyp(w, v)
+                if d <= r or (ray and (w == 0 or v == 0) and d < ray):
+                    dot(x + w, y + v, c, 5 if gold else 4)
+        ring = now - o['hit']
+        if 0 <= ring < .45:
+            for a in range(40):
+                dot(x + math.cos(a / 20 * math.pi) * (3 + ring * 22), y + math.sin(a / 20 * math.pi) * (3 + ring * 22), mix(c, _ST_BACK, ring / .45), 1)
+        if u >= 0:
+            ink = _ST_GOLD if gold else (190, 194, 204)
+        else:
+            ink = white if on else mix(_ST_GOLD, _ST_BACK, .3) if gold else mix((150, 156, 170), _ST_BACK, one((now - o['hit']) / 5) * .35)
+        g.say(o['col'] + 4, o['row'], o['label'], ink)
+    tail = '{} {}, {} changed'.format(s['reads'], 'file' if s['reads'] == 1 else 'files', s['edits'])
+    if done:
+        g.say(0, 28, '✔', (48, 230, 96))
+        g.say(2, 28, 'Done', white)
+    elif note or not s['at']:
+        g.say(0, 28, (note or 'Waiting for your agent')[:26], dim)
+    else:
+        g.say(0, 28, 'Editing' if s['edit'] else 'Reading', _ST_GOLD if s['edit'] else _ST_ICE)
+        g.say(8, 28, _st_short(s['at']['name']), white)
+    g.say(47 - len(tail), 28, tail, dim)
+    return g.lines(bg, color)
+
+
+class stars_read:
+    """Follows Claude Code in a folder. It writes down what it does as it goes, and this reads only the names of the files. next() gives the ones it has touched since, as (name, edit), or None if it has not worked there. over is True once it has finished."""
+
+    def __init__(self, cwd=None):
+        self.cwd = cwd or os.getcwd()
+        self.dir = os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.join(os.path.expanduser('~'), '.claude'), 'projects', re.sub(r'[^a-zA-Z0-9]', '-', self.cwd))
+        self.file, self.pos, self.rest, self.over = None, 0, b'', False
+
+    def _parse(self, text):
+        out = []
+        for line in text.split(b'\n'):
+            if b'"isSidechain":false' in line:
+                if b'"type":"assistant"' in line:
+                    self.over = b'"stop_reason":"end_turn"' in line
+                elif b'"type":"user"' in line:
+                    self.over = False
+            if b'"tool_use"' not in line or b'_path"' not in line:
+                continue
+            try:
+                d = json.loads(line.decode('utf-8', 'replace'))
+            except ValueError:
+                continue
+            m = d.get('message') if isinstance(d, dict) else None
+            c = m.get('content') if isinstance(m, dict) else None
+            for b in c if isinstance(c, list) else ():
+                if isinstance(b, dict) and b.get('type') == 'tool_use' and b.get('name') in ('Read', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit') and isinstance(b.get('input'), dict):
+                    n = b['input'].get('file_path') or b['input'].get('notebook_path')
+                    if isinstance(n, str):
+                        try:
+                            n = os.path.relpath(n, self.cwd)
+                        except ValueError:  # on another drive
+                            pass
+                        out.append((n, b['name'] != 'Read'))
+        return out
+
+    def next(self):
+        try:
+            p = max((os.path.join(self.dir, f) for f in os.listdir(self.dir) if f.endswith('.jsonl')), key=os.path.getmtime, default=None)
+        except OSError:
+            p = None
+        if not p:
+            return None
+        size, first = os.path.getsize(p), p != self.file
+        if first:
+            self.file, self.pos, self.rest = p, max(0, size - (4 << 20)), b''
+        if size < self.pos:
+            self.pos, self.rest = 0, b''
+        if size == self.pos:
+            return []
+        with open(p, 'rb') as f:
+            f.seek(self.pos)
+            b = f.read(min(size - self.pos, 8 << 20))
+        self.pos += len(b)
+        text, cut, rest = (self.rest + b).rpartition(b'\n')
+        self.rest = rest
+        got = self._parse(text) if cut else []
+        return got[-10:] if first else got
+
+
+def stars_sample():
+    """A made-up agent: [(seconds, name, edit)]."""
+    names = 'README.md package.json app/page.tsx app/layout.tsx cart/Cart.tsx cart/price.ts *cart/price.ts cart/price.test.ts checkout/Pay.tsx *checkout/Pay.tsx lib/stripe.ts lib/tax.ts *lib/tax.ts cart/price.ts db/orders.ts db/schema.ts *db/orders.ts api/refund.ts *api/refund.ts cart/Cart.tsx *cart/Cart.tsx cart/price.test.ts *cart/price.test.ts'
+    return [(-1.45 + i * .385, n.replace('*', ''), n[0] == '*') for i, n in enumerate(names.split())]
+
+
+def _stars_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('The files your agent opens, as stars. The ones it changes turn gold.\n\n  cli-kit stars            follows Claude Code in this folder. Run it in a second window\n  cli-kit stars --demo     a made-up one\n\nIt reads only the names of the files, from the log Claude Code keeps on this computer. Nothing is sent anywhere. Ctrl-C stops it.')
+        return 0
+    s, st = stars_start(), dict(was=0, next=1)
+
+    def step(t):
+        stars_step(s, min(.1, t - st['was']))
+        st['was'] = t
+    if '--demo' in args:
+        todo = stars_sample()
+
+        def play(t, p, end, ok, bg, color):
+            while todo and todo[0][0] + 1.45 <= t:
+                stars_touch(s, *todo.pop(0)[1:])
+            step(t)
+            return stars_lines(s, t > 9.2, bg, color)
+        return _sheet_run('stars', [], 30, 47, 0, 11, play)
+    feed = stars_read()
+    got = feed.next()
+    if got is None:
+        print('Claude Code has not worked in this folder yet. To see it anyway:  cli-kit stars --demo', file=sys.stderr)
+        return 1
+    if not sys.stdout.isatty():
+        for name, edit in got:
+            print('{}  {}'.format('changed' if edit else 'read   ', name))
+        return 0
+    for v in got:
+        stars_touch(s, *v)
+
+    def draw(t, p, end, ok, bg, color):
+        if t > st['next']:
+            st['next'] = t + .5
+            try:
+                for v in feed.next() or ():
+                    stars_touch(s, *v)
+            except OSError:
+                pass  # it is being written, so look again
+        step(t)
+        return stars_lines(s, feed.over and not s['queue'] and t > 1 and (s['move'] is None or s['t'] - s['move'] > .6), bg, color)
+    return _sheet_run('stars', [], 30, 47, 0, math.inf, draw)
+
+
 # crowd: your tests as a crowd in a dark room. When one fails, they all turn and look at it
 
 _CR_SEATS = [(r, (7.75 if r % 2 else 15.6) + c * 15.7, 13 + r * 19.6, .86 + .035 * r) for r in range(5) for c in range(6 if r % 2 else 5)]
@@ -18776,6 +19030,8 @@ def main():
         return _git_main(args[1:])
     if args[:1] == ['xray']:
         return _xray_main(args[1:])
+    if args[:1] == ['stars']:
+        return _stars_main(args[1:])
     if args[:1] == ['crowd']:
         return _crowd_main(args[1:])
     if args[:1] == ['running']:

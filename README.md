@@ -60,7 +60,7 @@ python3 cli_kit.py
 | :-- | :-- |
 | **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Agent X-ray](#agent-x-ray), [Agent star map](#agent-star-map), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
 | **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Glitch safari](#glitch-safari), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
-| **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [Space loaders](#space-loaders), [Planets](#planets), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
+| **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [Space loaders](#space-loaders), [Planets](#planets), [Optical illusions](#optical-illusions), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Success states](#success-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
 | **[Commands you already use](#commands-you-already-use)** | [Glitch git](#glitch-git), [Git log as a subway map](#git-log-as-a-subway-map), [git push as a rocket launch](#git-push-as-a-rocket-launch), [ping as a heart monitor](#ping-as-a-heart-monitor), [cat, quite literally](#cat-quite-literally), [rm -rf, with a fuse](#rm--rf-with-a-fuse), [Disk bubbles](#disk-bubbles), [Toss it in the bin](#toss-it-in-the-bin), [A globe for network requests](#a-globe-for-network-requests), [Autocorrect for the command line](#autocorrect-for-the-command-line) |
@@ -1076,6 +1076,23 @@ cli-kit planets earth npm test
 - **`cli-kit planets` on its own** plays all six until you press Control-C. That needs a window 47 wide and 31 high. In a shorter one you see the first four.
 
 In code, `planetsLines('mars', seconds, { p, end })` gives the four lines to draw. In Python it is `planets_lines`.
+
+### Optical illusions
+
+Six loaders that play tricks on you: `bulge`, `spiral`, `tunnel`, `moire`, `waves`, and `hidden`. Each one is a real progress bar.
+
+```bash
+cli-kit illusion spiral npm test
+```
+
+<p align="center"><img src="previews/illusion.gif" width="560" alt="Six progress bars in a terminal, one under the other, each with its name beside it. A ball rolls under a checkerboard, a spiral turns and fills with color, a light grows at the end of a tunnel, two sets of rings slide together into one, a wave runs along flat lines, and a ball made of dots can only be seen while it moves"></p>
+
+- **Put a name and then any command.** The bar follows the percent the command prints, and estimates if there is none.
+- **Pause `hidden` and there is nothing there.** The ball is made of the same dots as the background, so you only see it while it moves. It turns green when the command is done.
+- **If it fails,** it says so. You see everything it printed, and the exit code is the command's own.
+- **`cli-kit illusion` on its own** plays all six until you press Control-C. That needs a window 47 wide and 31 high. In a shorter one you see the first four.
+
+In code, `illusionsLines('tunnel', seconds, { p, end })` gives the four lines to draw. In Python it is `illusions_lines`.
 
 ### 12 Christmas loaders
 

@@ -402,6 +402,12 @@ export const PLANETS: string[];
 export function planetsLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** All six, 29 lines. */
 export function planetsAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
+/** The six optical illusions: bulge, spiral, tunnel, moire, waves, and hidden. */
+export const ILLUSIONS: string[];
+/** One illusion at t seconds: 4 lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is false if it failed. */
+export function illusionsLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, 29 lines. */
+export function illusionsAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
 /** A folder as a bubble. */
 export interface DiskBubble { name: string; bytes: number; path?: string; x: number; y: number; r: number; }
 export interface BubblesState { list: DiskBubble[]; on: DiskBubble | null; total: number; freed: number; }

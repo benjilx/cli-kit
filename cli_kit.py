@@ -12748,6 +12748,154 @@ def _planets_main(args):
     return _sheet_run('planets', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
 
 
+# illusion: six optical illusions. Each one is a real progress bar
+
+_IL_WHITE, _IL_GRAY, _IL_GREEN = (246, 248, 252), (120, 126, 140), (48, 209, 88)
+
+
+def _il_bulge(t, p, u):
+    # a ball goes along under the board
+    cx, hyp, floor = -34 + 68 * p, math.hypot, math.floor
+
+    def pic(x, y):
+        X = x - cx
+        d, a, b, up = hyp(X, y * 1.25) / 12, x, y, 0
+        if d < 1:
+            k = .42 + .58 * d ** 1.4
+            a, b, up = cx + X * k, y * k, 1 - d
+        if not (floor((a + 60) / 3) + floor((b + 30) / 3)) % 2:
+            return None
+        done = _px_one((u - (x + 30) / 60 * .5) * 5) if u >= 0 else 0
+        c, k = _pl_mix(_pl_mix(_IL_WHITE, (96, 214, 255), .65) if x < cx else _IL_GRAY, _IL_WHITE, up * 1.3), done * max(0, 1 - (u - .5) * .9)
+        return c[0] + (110 - c[0]) * k, c[1] + (236 - c[1]) * k, c[2] + (160 - c[2]) * k, 2
+    return pic
+
+
+def _il_spiral(t, p, u):
+    # it pulls you in
+    turn, far, pi = t * 3.2 + (6 * _gl_ease(_px_one(u / 1.2)) if u >= 0 else 0), 2 + 15 * p, math.pi
+
+    def pic(x, y):
+        X = x / 1.9
+        d = math.hypot(X, y)
+        if ((math.atan2(y, X) * 2 + math.log(d + .7) * 3.1 * 1.55 + turn) / (2 * pi)) % 1 > .5:
+            return None
+        if d > far:
+            return (84, 88, 100, 0) if (math.floor(x) + math.floor(y)) % 2 else None
+        return _pl_mix(_pl_mix((255, 226, 120), (255, 92, 72), d / 9), (180, 34, 70), (d - 8) / 7, 2)
+    return pic
+
+
+def _il_tunnel(t, p, u):
+    # it goes in and in, and there is a light at the end
+    sin, pi, floor = math.sin, math.pi, math.floor
+    go, light = t * 1.5, .4 + 2.7 * p ** 2 + (2.4 * sin(pi * _px_one(u / .8)) if u >= 0 else 0)
+    sx, sy = 5 * sin(t * .8) * (1 - p), 1.6 * sin(t * 1.1) * (1 - p)
+
+    def pic(x, y):
+        X, Y = x - sx, y - sy
+        if math.hypot(X / 2.2, Y) < light:
+            return 255, 250, 226, 4
+        d = max(abs(X) / 3.6, abs(Y))
+        if (floor((7 / (d + .25) + go) * 2) + floor((math.atan2(Y * 3.6, X) / (2 * pi) + .5) % 1 * 12)) % 2:
+            return _pl_mix((52, 74, 120), (150, 206, 255), d / 7, 2)
+        return None
+    return pic
+
+
+def _il_moire(t, p, u):
+    # two sets of rings, until they are one
+    gap, dy, hyp = 12.5 * (1 - p), 1.2 * math.sin(t * 1.3) * (1 - p), math.hypot
+    both = _pl_mix(_IL_GREEN, _IL_WHITE, 1 - u / .8, 2) if u >= 0 else _IL_WHITE + (2,)
+
+    def pic(x, y):
+        a, b = (hyp(x - gap, y + dy) - t * 2.6) % 3 < 1.35, (hyp(x + gap, y + dy) - t * 2.6) % 3 < 1.35
+        if a and b:
+            return both
+        if a == b or u >= 0:
+            return None
+        return (96, 206, 255, 1) if a else (255, 120, 96, 1)
+    return pic
+
+
+def _il_waves(t, p, u):
+    # flat lines that are not flat
+    at, sin = -36 + 72 * p, math.sin
+
+    def pic(x, y):
+        k = math.exp(-(((x - at) / 11) ** 2))
+        swell = 1.7 * sin(x * .22 - u * 9) * max(0, 1 - u / 1.7) if u >= 0 else 0
+        if (y + 4.6 * k * math.cos((x - at) * .33) + .55 * sin(x * .3 - t * 2.4) + swell + 40) % 2.7 >= 1.25:
+            return None
+        if x < at:
+            return _pl_mix((255, 196, 84), _IL_WHITE, .5 + .5 * sin((x - at) * .33 + 1) * k * 1.4, 1)
+        return _pl_mix(_IL_GRAY, _IL_WHITE, k, 1)
+    return pic
+
+
+def _il_hidden(t, p, u):
+    # stop it, and there is nothing there
+    cx, step, g = -23 + 46 * p, math.floor(t * 13), _px_one(u / .25)
+
+    def pic(x, y):
+        X, Y, ball = math.floor(x + 30), math.floor(y + 8), math.hypot(x - cx, y) < 6.8
+        if (_el_rnd(X - step + 400, Y + 90) if ball else _el_rnd(X, Y + 7)) <= .52:
+            return None
+        if u < 0:
+            return 226, 230, 238, 1
+        return _pl_mix(_IL_WHITE, _IL_GREEN, g, 2) if ball else _pl_mix(_IL_WHITE, (112, 118, 132), g, 1)
+    return pic
+
+
+_IL_KINDS = {'bulge': (_il_bulge, 'Bulge'), 'spiral': (_il_spiral, 'Spiral'), 'tunnel': (_il_tunnel, 'Tunnel'),
+             'moire': (_il_moire, 'Moiré'), 'waves': (_il_waves, 'Waves'), 'hidden': (_il_hidden, 'Hidden')}
+ILLUSIONS = list(_IL_KINDS)
+
+
+def _il_row(kind, t, p=0, end=None, ok=True, known=True):
+    if kind not in _IL_KINDS:
+        raise ValueError('No illusion loader called "{}". Try: {}'.format(kind, ', '.join(ILLUSIONS)))
+    fn, name = _IL_KINDS[kind]
+    over = end is not None and t >= end
+    u = t - end if over and ok else -1
+    pic = fn(end if over and not ok else t, 1 if u >= 0 else p, u)
+    if over:
+        return (pic, name, '✔ done', (48, 209, 88)) if ok else (pic, name, '✖ failed', (255, 86, 86))
+    return pic, name, '{}%'.format(math.floor(p * 100 + 1e-6)) if known else 'working', (150, 150, 150)
+
+
+def illusions_lines(kind, t, p=0, end=None, ok=True, bg=(40, 40, 40), color=True):
+    """One illusion at t seconds: four lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is False if it failed."""
+    return _stack_lines([_il_row(kind, t, p, end, ok)], bg, color)
+
+
+def illusions_all(t, bg=(40, 40, 40), color=True):
+    """All six, 29 lines."""
+    return _stack_lines([_il_row(k, t, _px_one(.05 + t / 5.6), 5.32) for k in ILLUSIONS], bg, color)
+
+
+def _illusion_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Six optical illusions, and each one is a real progress bar.\n\n  cli-kit illusion                   all six\n  cli-kit illusion bulge npm test    one, around a command\n\nPieces: ' + ', '.join(ILLUSIONS))
+        return 0
+    one = args[0] if args and args[0] in _IL_KINDS else None
+    cmd = args[1:] if one else args
+    show = [one or ILLUSIONS[0]] if one or cmd else ILLUSIONS
+    if _tc_size()[1] <= len(show) * 5:
+        show = show[:4]
+    seen, st = {}, dict(known=False)
+
+    def draw(t, p, end, ok, bg, color):
+        if cmd:
+            st['known'] = st['known'] or _sheet_percent(re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', seen.get('text', '')[-4000:])) is not None
+            known = st['known']
+        else:
+            t, ok, known = t % 7.6, True, True
+            p, end = min(1, .06 + t / 5.4), 5.4 * .94 if t >= 5.4 * .94 else None
+        return _stack_lines([_il_row(k, t, 1 if end is not None and ok else p, end, ok, known) for k in show], bg, color)
+    return _sheet_run('illusion', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
+
+
 # bubbles: what is taking up your disk
 
 _BB_W, _BB_H, _BB_DIM = 47, 52, (150, 150, 150)
@@ -19141,6 +19289,8 @@ def main():
         return _space_main(args[1:])
     if args[:1] == ['planets']:
         return _planets_main(args[1:])
+    if args[:1] == ['illusion']:
+        return _illusion_main(args[1:])
     if args[:1] == ['win']:
         return _win_main(args[1:])
     if args[:1] == ['bubbles']:

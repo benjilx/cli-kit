@@ -12499,6 +12499,255 @@ def _space_main(args):
     return _sheet_run('space', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
 
 
+# planets: the sun, four planets, and Pluto. Each one is a real progress bar
+
+def _pl_mix(a, b, p, z=None):
+    p = _px_one(p)
+    c = a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p
+    return c if z is None else c + (z,)
+
+
+def _pl_dim(c, v, z):
+    return c[0] * v, c[1] * v, c[2] * v, z
+
+
+def _pl_soft(x, y, s):
+    # smooth noise that goes round, for land and clouds
+    i, j = math.floor(x), math.floor(y)
+    f, g = x - i, y - j
+    a, b, s = f * f * (3 - 2 * f), g * g * (3 - 2 * g), s * 17
+    p, q, r = i % 12 + s, (i + 1) % 12 + s, j + 40
+    return (_el_rnd(p, r) * (1 - a) + _el_rnd(q, r) * a) * (1 - b) + (_el_rnd(p, r + 1) * (1 - a) + _el_rnd(q, r + 1) * a) * b
+
+
+def _pl_on(X, Y, R, turn):
+    # the place on a ball: across, 0 to 12 for one turn, and down, -1 to 1
+    w = math.sqrt(max(.001, 1 - (Y / R) ** 2))
+    return ((math.asin(max(-1, min(1, X / R / w))) / math.pi + turn) * 6) % 12, Y / R
+
+
+def _pl_sun(t, p, u):
+    # its light gets to both sides
+    hyp, floor, rnd = math.hypot, math.floor, _el_rnd
+    R, back, far, pop = 6.2, _sp_sky(1, t, 8), 7.5 + 22 * p, 0 if u < 0 else 1 - _px_one(u / .8)
+
+    def pic(x, y):
+        d = hyp(x, y)
+        if d < R:
+            n = _pl_soft(x * .45 + t * .7, y * .45 + 8, 1) * .6 + _pl_soft(x * .9 - t * .9, y * .9 + 4, 2) * .4
+            return _pl_mix(_pl_mix((255, 96, 24), (255, 226, 110), n * 1.7 - .35), (255, 255, 255), pop * .6 + _px_one((1.6 - d) / 5), 5)
+        if d < R + 1.3 + 1.1 * _pl_soft(math.atan2(y, x) * 2.4 + 12, t * 1.6 + 8, 3) + pop * 2:
+            return 255, 122, 34, 4
+        lane, s = floor((y + 8) / 2), abs(x)
+        if 8 < s < far * (.8 + .2 * rnd(lane, 5)) + (6 if u >= 0 else 0) and abs(y) < 7:
+            if (s * .5 - t * 9 + rnd(lane, 3) * 20 + lane * 3) % 7 < 3.4 - 1.6 * (s / 30) and floor(y + 8) % 2 == 0:
+                return _pl_mix((255, 214, 120), (220, 84, 34), s / 30, 3)
+        return back(x, y)
+    return pic
+
+
+def _pl_earth(t, p, u):
+    # morning comes all the way round
+    hyp, floor, sin, cos, pi = math.hypot, math.floor, math.sin, math.cos, math.pi
+    R, back, q = 7.4, _sp_sky(2, t, 16), t * .55 + 2.4
+    mx, my, behind, glow = 21 * cos(q), 4.4 * sin(q), sin(q) < 0, 0 if u < 0 else 1 - _px_one(u / .9)
+    line, air = -cos(pi * _px_one(p * .97 + .03)), -cos(pi * p)
+    trail = [(21 * cos(r), 4.4 * sin(r), sin(r) > 0) for r in (q - i * .13 for i in range(1, 10))]
+
+    def pic(x, y):
+        d = hyp(x, y)
+        if hyp(x - mx, y - my) < 1.9 and (not behind or d > R):
+            return 206, 206, 198, 7
+        if d < R:
+            a, b = _pl_on(x, y, R, t * .16)
+            high = _pl_soft(a * .8, b * 2.2 + 9, 4) * .65 + _pl_soft(a * 1.7, b * 4 + 5, 5) * .35
+            land, day = high > .5, x / R < line * math.sqrt(1 - (y / R) ** 2)
+            if land and high < .53:
+                return None
+            if not day:
+                if not land:
+                    return 40, 54, 98, 2
+                return (255, 200, 100, 4) if _el_rnd(floor((x + 30) / 2), floor((y + 8) / 4) + floor(t * .55 * 2)) > .8 else (70, 84, 122, 3)
+            if abs(b) > .86 or _pl_soft(a * 1.1 + t * .16, b * 5 + 12, 6) > .74:
+                return 240, 246, 250, 4
+            return (84, 178, 88, 4) if land else (44, 124, 226, 4)
+        if d < R + 1.1 and x / d < air:
+            return 120, 190, 255, 1
+        if glow and d < R + 2.6:
+            return 150, 210, 255, 1
+        if any(hyp(x - a, y - b) < .6 and (front or d > R + 1) for a, b, front in trail):
+            return 110, 114, 126, 0
+        return back(x, y)
+    return pic
+
+
+def _pl_mars(t, p, u):
+    # dust comes together, until there is a planet
+    hyp, floor, sin, cos = math.hypot, math.floor, math.sin, math.cos
+    R, back, hit, out = 1.6 + 5.6 * _gl_ease(p), _sp_sky(3, t, 16), 0 if u < 0 else 1 - _px_one(u / .6), 29 - 12 * p
+    moons = [(r * cos(t * s + k), r * .24 * sin(t * s + k), .9 if k else 1.3, sin(t * s + k) > 0) for r, s, k in ((12, 1.9, 0), (19, 1.15, 2.1))]
+
+    def pic(x, y):
+        d = hyp(x, y)
+        if d < R:
+            a, b = _pl_on(x, y, R, t * .15)
+            n, sh = _pl_soft(a, b * 2.6 + 9, 7), .62 + .42 * _px_one((4 - x) / 9)
+            c = (250, 238, 226) if b < -.8 else (150, 62, 36) if n > .6 else (214, 98, 52) if n > .36 else (240, 146, 88)
+            return _pl_mix(_pl_dim(c, sh, 0), (255, 255, 255), hit * .5, 4)
+        ry = y / .3
+        r = hyp(x, ry)
+        if u < 0 and R + 1.5 < r < out and (y > 0 or d > R + .6):
+            n = floor(r * .62)
+            if _el_rnd(floor(math.atan2(ry, x) * 5.4 + t * 26 / (3 + r * .5) + n * .8) % 34, n) > .3 + .5 * p * (r / out):
+                return _pl_mix((250, 170, 104), (140, 62, 40), r / out, 5 if y > 0 else 2)
+        if u >= 0 and any(hyp(x - a, y - b) < w and (front or d > R) for a, b, w, front in moons):
+            return 196, 178, 164, 6
+        return back(x, y)
+    return pic
+
+
+def _pl_jupiter(t, p, u):
+    # four moons come out, one for every quarter. The far one goes first, so none has to pass another
+    hyp, floor, sin = math.hypot, math.floor, math.sin
+    R, cx, back = 7.5, -19, _sp_sky(4, t, 16)
+    bands = (196, 142, 100), (206, 146, 100), (178, 104, 66), (166, 112, 82)
+    moons, red = [], set()
+    for i, (mx, r, c) in enumerate(((25, 2.9, (150, 144, 150)), (14.5, 3.3, (186, 166, 142)), (4.5, 2.4, (214, 226, 236)), (-5, 2.6, (246, 222, 110)))):
+        q = _px_one((p - i * .25) / .22)
+        if q > 0:
+            moons.append((cx + (mx - cx) * _gl_ease(q), .4 * sin(t * 2 + i), r + (.6 * sin(math.pi * _px_one((u - (3 - i) * .09) / .35)) if u >= 0 else 0), c + (5,)))
+    for i in range(20):
+        for j in range(16):
+            X, Y = i - 29.5 - cx, j - 7.5
+            if hyp(X, Y) < R:
+                a, b = _pl_on(X, Y, R, t * .3)
+                if hyp(((a + 3) % 12 - 6) / .72, (b - .267) / .25) < 1:
+                    red.add((i, j))
+    near = {(i // 2, j // 4) for i, j in red}  # a character has one color, so the dots around the spot are left out where they would turn red too
+
+    def pic(x, y):
+        X = x - cx
+        d = hyp(X, y)
+        if d < R:
+            i, j = floor(x + 30), floor(y + 8)
+            if (i, j) in red:
+                return 226, 74, 44, 5
+            if (i // 2, j // 4) in near or any(abs(y - v - .9 * sin(X * .7 - t * 3 + v)) < .5 for v in (-4, 0, 4)):
+                return None
+            return _pl_dim(bands[max(0, min(3, j // 4))], .66 + .36 * _px_one((5 - X) / 8), 4)
+        for px, py, r, c in moons:
+            e = hyp(x - px, y - py)
+            if e < r:
+                return c
+            if e < r + 2 and d > R + 1:
+                return None
+        return back(x, y)
+    return pic
+
+
+def _pl_saturn(t, p, u):
+    # its rings go all the way round
+    hyp, floor, pi = math.hypot, math.floor, math.pi
+    R, back, c, s, shine = 5.6, _sp_sky(5, t, 16), math.cos(.34), math.sin(.34), 0 if u < 0 else 1 - _px_one(u / .6)
+    white = 255, 255, 255
+
+    def pic(x, y):
+        d, X, Y = hyp(x, y), x * c + y * s, -x * s + y * c
+        if Y > 0 or d > R + .5:
+            a = (math.atan2(Y / .2, X) + pi * .5) % (2 * pi) / (2 * pi)
+            if a < p:
+                for w, col in ((22, (240, 212, 156)), (26, (176, 142, 96)), (17, (206, 170, 116))):
+                    if abs(hyp(X / w, Y / (w * .2)) - 1) < .95 / (w * .2 + abs(X) * .35):
+                        return _pl_mix(col if _el_rnd(floor(a * 70 + t * 5), w) > .35 else _pl_mix(col, white, .5), white, max(shine, 1 if u < 0 and p - a < .03 and d > R + 3 else 0), 6 if Y > 0 else 2)
+        if d < R:
+            n = _pl_soft(X * .22 + t * .5 + 6, Y * .7 + 9, 8)
+            return _pl_dim(_pl_mix((214, 156, 76), (255, 226, 150), n * .8 + _px_one((1 - X) / 14)), .72 + .3 * _px_one((4 - x) / 7), 4)
+        return back(x, y)
+    return pic
+
+
+_PL_HEART = '.###..###.', '####..####', '##########', '##########', '.########.', '..######..', '...####...', '....##....'
+_PL_PROBE = '.....', '#..##', '#####', '#..##'
+
+
+def _pl_pluto(t, p, u):
+    # a probe flies past, and we get to see its heart
+    hyp, floor = math.hypot, math.floor
+    R, back, at = 7.7, _sp_sky(6, t, 16), floor(-1 + 54 * p)
+    seen, warm = at + 2, _pl_mix((255, 244, 226), (255, 120, 136), (0 if u < 0 else max(0, math.sin(u * 6)) ** 2) * .85, 6)
+
+    def pic(x, y):
+        i, j, X = floor(x + 30), floor(y + 8), x - 1
+        d, q, c = hyp(X, y), i - at, i // 2
+        if j < 4 and -2 < q < 7:  # nothing touches the probe
+            return (255, 214, 110, 9) if 0 <= q < 5 and _PL_PROBE[j][q] == '#' else None
+        if d < R:
+            if u < 0 and seen // 2 == c and j > 3:
+                return 130, 226, 255, 8
+            if i >= seen:
+                return None if (i + j) % 2 else (84, 84, 94, 2)
+            if 4 <= j < 12 and 25 < i < 36:
+                if _PL_HEART[j - 4][i - 26] == '#':
+                    return warm
+                top, k = 0 if j < 8 else 4, (c - 13) * 2
+                if any('#' in _PL_HEART[top + r][k:k + 2] for r in range(4)):
+                    return None
+            return _pl_dim(_pl_mix((124, 78, 60), (212, 164, 126), _pl_soft(X * .4 + 9, y * .5 + 9, 9) * 1.2 - .1), .72 + .3 * _px_one((5 - X) / 9), 4)
+        if j == 2:
+            return (112, 118, 132, 0) if i < at - 2 and i % 4 == 0 and d > R + 1.6 else None
+        return back(x, y)
+    return pic
+
+
+_PL_KINDS = {'sun': (_pl_sun, 'Sun'), 'earth': (_pl_earth, 'Earth'), 'mars': (_pl_mars, 'Mars'),
+             'jupiter': (_pl_jupiter, 'Jupiter'), 'saturn': (_pl_saturn, 'Saturn'), 'pluto': (_pl_pluto, 'Pluto')}
+PLANETS = list(_PL_KINDS)
+
+
+def _pl_row(kind, t, p=0, end=None, ok=True, known=True):
+    if kind not in _PL_KINDS:
+        raise ValueError('No planets loader called "{}". Try: {}'.format(kind, ', '.join(PLANETS)))
+    fn, name = _PL_KINDS[kind]
+    over = end is not None and t >= end
+    u = t - end if over and ok else -1
+    pic = fn(end if over and not ok else t, 1 if u >= 0 else p, u)
+    if over:
+        return (pic, name, '✔ done', (48, 209, 88)) if ok else (pic, name, '✖ failed', (255, 86, 86))
+    return pic, name, '{}%'.format(math.floor(p * 100 + 1e-6)) if known else 'working', (150, 150, 150)
+
+
+def planets_lines(kind, t, p=0, end=None, ok=True, bg=(40, 40, 40), color=True):
+    """One planet at t seconds: four lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is False if it failed."""
+    return _stack_lines([_pl_row(kind, t, p, end, ok)], bg, color)
+
+
+def planets_all(t, bg=(40, 40, 40), color=True):
+    """All six, 29 lines."""
+    return _stack_lines([_pl_row(k, t, _px_one(.05 + t / 5.6), 5.32) for k in PLANETS], bg, color)
+
+
+def _planets_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Six planets, or close to it, and each one is a real progress bar.\n\n  cli-kit planets                    all six\n  cli-kit planets earth npm test     one, around a command\n\nPieces: ' + ', '.join(PLANETS))
+        return 0
+    one = args[0] if args and args[0] in _PL_KINDS else None
+    cmd = args[1:] if one else args
+    show = [one or PLANETS[0]] if one or cmd else PLANETS
+    if _tc_size()[1] <= len(show) * 5:
+        show = show[:4]
+    seen, st = {}, dict(known=False)
+
+    def draw(t, p, end, ok, bg, color):
+        if cmd:
+            st['known'] = st['known'] or _sheet_percent(re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', seen.get('text', '')[-4000:])) is not None
+            known = st['known']
+        else:
+            t, ok, known = t % 7.6, True, True
+            p, end = min(1, .06 + t / 5.4), 5.4 * .94 if t >= 5.4 * .94 else None
+        return _stack_lines([_pl_row(k, t, 1 if end is not None and ok else p, end, ok, known) for k in show], bg, color)
+    return _sheet_run('planets', cmd, len(show) * 5 - 1, 47, 1.8, math.inf, draw, True, seen)
+
+
 # bubbles: what is taking up your disk
 
 _BB_W, _BB_H, _BB_DIM = 47, 52, (150, 150, 150)
@@ -18559,6 +18808,8 @@ def main():
         return _download_main(args[1:])
     if args[:1] == ['space']:
         return _space_main(args[1:])
+    if args[:1] == ['planets']:
+        return _planets_main(args[1:])
     if args[:1] == ['win']:
         return _win_main(args[1:])
     if args[:1] == ['bubbles']:

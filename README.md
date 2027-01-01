@@ -339,6 +339,7 @@ cli-kit stars
 <p align="center"><img src="previews/stars.gif" width="480" alt="A star map in a terminal. A line moves from file to file as an agent reads them, each file is a small blue star with its name beside it, and the ones it changes turn gold. At the bottom it counts the files, and at the end it says done"></p>
 
 - **Run it in a second window,** in the folder Claude Code is working in. It starts with the last ten files and follows along from there.
+- **Two files with the same name** show their folder, like `cart/index.ts` and `auth/index.ts`. The rest stay short.
 - **No agent running?** `cli-kit stars --demo` plays a made-up one.
 - **It reads only the names of the files,** from the log Claude Code keeps on your computer. Nothing is sent anywhere.
 - It needs a window 47 wide and 31 high, and it follows Claude Code only.

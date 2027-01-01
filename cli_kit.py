@@ -18141,6 +18141,66 @@ def _st_spot(s, label):
     return None
 
 
+# two files with the same name get the folder that tells them apart. The rest stay short
+def _st_up(n, j):
+    b = re.split(r'[\\/]', n)
+    return b[-1 - j] if j < len(b) else '.' if j == len(b) else ''
+
+
+def _st_folder(name, group):
+    up = _st_up
+    pick = 0
+    for j in range(1, len(re.split(r'[\\/]', name)) + 1):
+        same = sum(1 for n in group if n != name and up(n, j) == up(name, j))
+        if not same:
+            return up(name, j), j
+        if not pick and same < len(group) - 1:
+            pick = j
+    return up(name, pick or 1), pick or 1
+
+
+def _st_titled(name, group, room=22):
+    f, j = _st_folder(name, group)
+    end = ('/…/' if j > 1 else '/') + _st_short(name)
+    r = room - len(end)
+    if len(f) <= r:
+        return f + end
+    if r < 3:
+        return None
+    same = any(n != name and _st_up(n, j) != f and _st_up(n, j).startswith(f[:r - 1]) for n in group)
+    return ('…' + f[1 - r:] if same else f[:r - 1] + '…') + end  # if they start the same, the end is what tells them apart
+
+
+def _st_clear(s, o, x, w):
+    return x >= 1 and x + 4 + w <= 47 and all(v is o or v['row'] != o['row'] or ((v['col'] > o['col']) == (v['col'] > x) and (x > v['col'] + 4 + len(v['label']) or x + 4 + w < v['col'])) for v in s['stars'])
+
+
+def _st_rename(s, o, group):
+    # a longer name has to fit: where it is, or a little to the side, or shorter, or somewhere else
+    full = _st_titled(o['name'], group)
+    w = len(full)
+
+    def to(label, col, row):
+        o['old'], o['label'] = o['label'], label
+        if (col, row) != (o['col'], o['row']):
+            o.update(was=(o['col'], o['row']), moved=s['t'], col=col, row=row)
+    if full == o['label']:
+        return
+    if _st_clear(s, o, o['col'], w):
+        return to(full, o['col'], o['row'])
+    for d in range(1, 46):
+        for x in (o['col'] - d, o['col'] + d):
+            if _st_clear(s, o, x, w):
+                return to(full, x, o['row'])
+    for r in range(w - 1, 4, -1):
+        label = _st_titled(o['name'], group, r)
+        if label and _st_clear(s, o, o['col'], len(label)):
+            return to(label, o['col'], o['row'])
+    at = _st_spot(dict(stars=[v for v in s['stars'] if v is not o], n=s['n'] + 50), full)
+    if at:
+        to(full, at[0], at[1])
+
+
 def stars_touch(s, name, edit=False):
     """The agent opened a file, or changed it."""
     s['queue'].append((name, edit))
@@ -18151,7 +18211,12 @@ def stars_touch(s, name, edit=False):
 def _st_land(s, name, edit):
     o, was = s['by'].get(name), s['at']
     if not o:
-        label = _st_short(name)
+        last = re.split(r'[\\/]', name)[-1]
+        twins = [v for v in s['stars'] if re.split(r'[\\/]', v['name'])[-1] == last]
+        group = [name] + [v['name'] for v in twins]
+        for v in twins:
+            _st_rename(s, v, group)
+        label = twins and _st_titled(name, group) or _st_short(name)
         at = _st_spot(s, label)
         while not at and s['stars']:  # the sky is full, so the oldest one goes
             old = s['stars'].pop(0)
@@ -18160,7 +18225,7 @@ def _st_land(s, name, edit):
             at = _st_spot(s, label)
         if not at:
             return
-        o = dict(name=name, label=label, col=at[0], row=at[1], born=s['t'] + (_ST_MOVE if was else 0), gold=None, id=s['n'])
+        o = dict(name=name, label=label, col=at[0], row=at[1], born=s['t'] + (_ST_MOVE if was else 0), gold=None, id=s['n'], moved=None)
         s['n'] += 1
         s['stars'].append(o)
         s['by'][name] = o
@@ -18197,8 +18262,15 @@ def stars_lines(s, done=False, bg=(40, 40, 40), color=True, note=None):
         if 0 <= y < low:
             g.dot(x, y, c, k)
 
+    def slid(o):
+        return 1 if o['moved'] is None else _gl_ease(one((now - o['moved']) / _ST_MOVE))
+
     def mid(o):
-        return o['col'] * 2 + 1, o['row'] * 4 + 1.5
+        q, x, y = slid(o), o['col'] * 2 + 1, o['row'] * 4 + 1.5
+        if q >= 1:
+            return x, y
+        a, b = o['was'][0] * 2 + 1, o['was'][1] * 4 + 1.5
+        return a + (x - a) * q, b + (y - b) * q
     for i in range(46):
         k = .3 + .5 * rnd(i, floor(now * 1.3 + rnd(i, 5) * 9))
         dot(rnd(i, 1) * 94, rnd(i, 2) * _ST_ROWS * 4, (70 * k + 40, 76 * k + 40, 96 * k + 40), -1)
@@ -18236,7 +18308,10 @@ def stars_lines(s, done=False, bg=(40, 40, 40), color=True, note=None):
             ink = _ST_GOLD if gold else (190, 194, 204)
         else:
             ink = white if on else mix(_ST_GOLD, _ST_BACK, .3) if gold else mix((150, 156, 170), _ST_BACK, one((now - o['hit']) / 5) * .35)
-        g.say(o['col'] + 4, o['row'], o['label'], ink)
+        if slid(o) >= 1:
+            g.say(o['col'] + 4, o['row'], o['label'], ink)
+        else:
+            g.say(floor(x / 2) + 4, floor(y / 4), o['old'], ink)
     tail = '{} {}, {} changed'.format(s['reads'], 'file' if s['reads'] == 1 else 'files', s['edits'])
     if done:
         g.say(0, 28, '✔', (48, 230, 96))
@@ -18245,7 +18320,7 @@ def stars_lines(s, done=False, bg=(40, 40, 40), color=True, note=None):
         g.say(0, 28, (note or 'Waiting for your agent')[:26], dim)
     else:
         g.say(0, 28, 'Editing' if s['edit'] else 'Reading', _ST_GOLD if s['edit'] else _ST_ICE)
-        g.say(8, 28, _st_short(s['at']['name']), white)
+        g.say(8, 28, s['at']['label'] if 8 + len(s['at']['label']) < 46 - len(tail) else _st_short(s['at']['name']), white)
     g.say(47 - len(tail), 28, tail, dim)
     return g.lines(bg, color)
 

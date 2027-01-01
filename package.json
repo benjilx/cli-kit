@@ -1,6 +1,6 @@
 {
   "name": "cli-kit",
-  "version": "1.81.0",
+  "version": "1.82.0",
   "private": true,
   "description": "UI and UX assets for the terminal: agent states, progress bars, spinners, loaders, visual effects, minigames, and more",
   "type": "commonjs",
@@ -68,6 +68,7 @@
     "win.js",
     "space.js",
     "planets.js",
+    "illusion.js",
     "bubbles.js",
     "download.js",
     "chrome.js",
@@ -161,6 +162,7 @@
     "./win": "./win.js",
     "./space": "./space.js",
     "./planets": "./planets.js",
+    "./illusion": "./illusion.js",
     "./bubbles": "./bubbles.js",
     "./download": "./download.js",
     "./chrome": "./chrome.js",

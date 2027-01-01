@@ -69,6 +69,7 @@
 // cli-kit win champagne npm test       six ways to finish: bullseye, champagne, finish, jackpot, summit, fireworks. It only pays off if the command worked
 // cli-kit space eclipse npm test       six loaders from space: moon, eclipse, saturn, blackhole, comet, landing. Each one is a real progress bar
 // cli-kit planets earth npm test       six more, from our solar system: sun, earth, mars, jupiter, saturn, pluto. Each one is a real progress bar
+// cli-kit illusion spiral npm test     six optical illusions: bulge, spiral, tunnel, moire, waves, hidden. Each one is a real progress bar
 // cli-kit bubbles [folder]            what is taking up your disk. Pop one, and it goes to the Trash
 // cli-kit toss notes-old.txt           delete a file by crumpling it into a paper ball and shooting it at a bin: a make moves it to the Trash, a miss leaves it
 // cli-kit sunset                        the window's background follows the sun: warm at golden hour, dusk after sunset, cool at night
@@ -117,6 +118,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'win') return void require('./win.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'space') return void require('./space.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'planets') return void require('./planets.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'illusion') return void require('./illusion.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'bubbles') return void require('./bubbles.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'download') return void require('./download.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'chrome') return void require('./chrome.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

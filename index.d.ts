@@ -384,6 +384,12 @@ export const SPACE: string[];
 export function spaceLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** All six, 29 lines. */
 export function spaceAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
+/** The six planet loaders: sun, earth, mars, jupiter, saturn, and pluto. */
+export const PLANETS: string[];
+/** One planet at t seconds: 4 lines, 47 wide. p is 0 to 1, end is when the job was done, and ok is false if it failed. */
+export function planetsLines(kind: string, t: number, options?: { p?: number; end?: number | null; ok?: boolean; known?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, 29 lines. */
+export function planetsAll(t: number, options?: { bg?: number[]; color?: boolean | 256 }): string[];
 /** A folder as a bubble. */
 export interface DiskBubble { name: string; bytes: number; path?: string; x: number; y: number; r: number; }
 export interface BubblesState { list: DiskBubble[]; on: DiskBubble | null; total: number; freed: number; }

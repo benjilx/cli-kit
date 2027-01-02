@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ben Gordon (Benji, @benjix). MIT license. https://github.com/benjilx/cli-kit
 // Flat panels, clean type, and small charts for a full-window tool. tabs is drawn with it.
-//   ui(cols, rows, theme)     { fill, panel, text, right, mid, say, px, dots, bar, spark, lines }. Colors are [r, g, b], and every one blends into what is under it
+//   ui(cols, rows, theme)     { fill, panel, glide, text, right, mid, say, px, dots, bar, spark, lines }. Colors are [r, g, b], and every one blends into what is under it
 //   uiTheme(bg)               the colors that go with a dark or a light window
 //   uiRun(name, { cols, rows, draw, step, on })   plays it in the whole window with the mouse and the keys, then gives the window back
 (function () {
@@ -20,6 +20,8 @@
       fill(x, y, w, h, c, a = 1) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (vis(i, j)) { const k = j * cols + i, q = C[k]; B[k] = a >= 1 ? c : mix(B[k], c, a); if (a >= 1) C[k] = null; else if (q) C[k] = { ...q, f: mix(q.f, c, a), k: q.k && mix(q.k, c, a) }; } return s; },
       // a flat panel with soft corners. Its top and bottom edges are half a line tall
       panel(x, y, w, h, c, a = 1) { const e = (i, j, ch) => { if (vis(i, j)) { const k = j * cols + i; C[k] = { ch, f: a >= 1 ? c : mix(B[k], c, a) }; } }; s.fill(x, y + 1, w, h - 2, c, a); if (h < 2) return s; e(x, y, '▗'); e(x + w - 1, y, '▖'); e(x, y + h - 1, '▝'); e(x + w - 1, y + h - 1, '▘'); for (let i = x + 1; i < x + w - 1; i++) { e(i, y, '▄'); e(i, y + h - 1, '▀'); } return s; },
+      // a panel on its way somewhere: x, y, w, and h can have fractions, and its edges move an eighth of a character at a time
+      glide(x, y, w, h, c) { const x1 = x + w, y1 = y + h, X0 = Math.floor(x), X1 = Math.ceil(x1), Y0 = Math.floor(y), Y1 = Math.ceil(y1), E = ' ▁▂▃▄▅▆▇', W = ' ▏▎▍▌▋▊▉'; for (let j = Y0; j < Y1; j++) for (let i = X0; i < X1; i++) { if (!vis(i, j)) continue; const k = j * cols + i, g = B[k], l = Math.max(x - i, 0), r = Math.min(x1 - i, 1), t = Math.max(y - j, 0), b = Math.min(y1 - j, 1), fx = l > 0 || r < 1, fy = t > 0 || b < 1; if (!fx && !fy) { B[k] = c; C[k] = null; continue; } if (fx && fy) continue; const n = near((t > 0 ? 1 - t : b < 1 ? 1 - b : l > 0 ? l : r) * 8), set = t > 0 || b < 1 ? E : W, own = t > 0 || r < 1; if (n < 1 || n > 7) { const full = own ? n > 7 : n < 1; if (full) { B[k] = c; C[k] = null; } continue; } C[k] = own ? { ch: set[n], f: c } : { ch: set[n], f: g, k: c }; } return s; },
       text(x, y, str, c = T.ink, o = {}) { let l = [...String(str)]; if (o.max !== undefined && l.length > o.max) l = o.max > 1 ? [...l.slice(0, o.max - 1), '…'] : l.slice(0, Math.max(0, o.max)); const a = o.a === undefined ? 1 : clamp(o.a); if (a < .03) return x + l.length; l.forEach((ch, i) => { const X = x + i; if (!vis(X, y)) return; const k = y * cols + X; if (o.bg) { B[k] = mix(B[k], o.bg, a); C[k] = null; } if (ch !== ' ') C[k] = { ch, f: a < 1 ? mix(B[k], c, a) : c, b: o.b, u: o.u }; }); return x + l.length; },
       right(x, y, str, c, o) { const n = [...String(str)].length; s.text(x - n, y, str, c, o); return x - n; }, mid(x, y, str, c, o) { return s.text(near(x - [...String(str)].length / 2), y, str, c, o); },
       // [[text, color, options], ...] one after the other

@@ -1683,16 +1683,16 @@ Terminal tabs that tell you when you're needed. Each one runs a command, and its
 cli-kit tabs "npm run dev" "npm test" "npm run deploy"
 ```
 
-<p align="center"><img src="previews/tabs.gif" width="560" alt="Five tabs in a terminal: dev, tests, agent, deploy, and db. Each has an icon that spins while its command runs and turns into a green check when it is done. All five open side by side, and the agent's card glows gold because it is asking: Push this to main? It is opened, answered with y, and carries on"></p>
+<p align="center"><img src="previews/tabs.gif" width="560" alt="Five tabs in a terminal: dev, tests, agent, deploy, and db. Each has an icon that spins while its command runs and turns into a green check when it is done. All five open side by side, and the agent's card turns orange because it is asking: Push this to main? One click opens it, it is answered with y, and carries on"></p>
 
 - **`1` to `9`, the arrows, or a click** opens a tab. `o` shows all of them at once.
-- **When a command asks you something,** its icon turns gold. Press `y` or `n`, or press `i` to type a longer answer.
+- **When a command asks you something,** its icon turns gold, and its card turns orange. Press `y` or `n`, or press `i` to type a longer answer.
 - **`t` starts a new tab,** `r` runs a command again, `x` closes a tab, and `q` leaves and stops them all.
 - **Name a tab** by putting the name first: `cli-kit tabs api="node server.js"`.
 - **It is for commands that print lines.** One that takes over the whole window, such as `vim` or `top`, needs a window of its own.
 - It needs a window 50 wide and 18 high.
 
-In code, `tabsNew([{ name, cmd }])` makes the tabs, `push(i, line)` adds a line to one, `set(i, 'ask')` changes its icon, and `draw(seconds).lines()` gives the lines to draw.
+In code, `tabsNew([{ name, cmd }])` makes the tabs, `push(i, line)` adds a line to one, `set(i, 'ask')` changes its icon, and `draw(seconds).lines()` gives the lines to draw. In Python it is `Tabs([(name, cmd)])`, with the same `push`, `set`, and `draw`.
 
 ### A crowd for your tests
 

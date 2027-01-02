@@ -50,7 +50,7 @@
       if (!bare) for (let i = 0; i < 5; i++) { const c = t * 3.4 + i / 5, l = c - floor(c); B.oval(x + (rnd(floor(c), i) - .5) * 24 * (.4 + l), 4.8 - 4 * l * rnd(i, floor(c)), .7, .7, TAN); }
       return M.show((X, Y) => ground(X, Y)); },
     cyclops(t, u) { // whatever lands in front of it is lunch
-      const HOP = .46, P = [-20, -6, 8, 22, 8, -6], INK = [CYAN, GREEN, RED, GOLD, [255, 120, 190]], M = picture(), B = M.at(0, 0), s = u < 0 ? t : t - u, k = s / HOP + .1, n = floor(k), q = k - n, spot = i => P[mod(i, 6)], I = ORANGE;
+      const HOP = .46, P = [-20, -6, 8, 22, 8, -6], INK = [CYAN, ORANGE, RED, GOLD, [255, 120, 190]], M = picture(), B = M.at(0, 0), s = u < 0 ? t : t - u, k = s / HOP + .1, n = floor(k), q = k - n, spot = i => P[mod(i, 6)], I = [176, 222, 44];
       const p = clamp((q - .2) / .8), to = Math.sign(spot(n + 1) - spot(n)), since = (q + (u < 0 ? 0 : 9)) * HOP; let x = mix(spot(n), spot(n + 1), p), h = 2.4 * sin(PI * p), sq = q > .02 && q < .14 ? 1 : 0, mouth = p > .15 && p < .97 ? 2 : 0, look = 2 * to, fat = 0, shut = false;
       if (u >= 0) { const g = clamp(u / .24), v = u - .24; x = mix(x, -4, ease(g)); h = h * (1 - g) + 2 * sin(PI * g); look = near(mix(look, 0, g)); mouth = 0; sq = v > 0 && v < .1 ? 1 : 0; fat = v > .02 && v < .36 ? 1 : 0; if (v > .34 && v < .74) { mouth = 1; shut = true; } if (v > .84) { look = near(2.3 * sin((v - .84) * 5)); shut = mod(v, .8) > .72; } }
       const x0 = near((x - 7) / 2) * 2 - .5 + .0, air = h > .9, y0 = -3.5 - (air ? 2 : 0);
@@ -76,7 +76,7 @@
       if (since >= 0 && since < .34) { const l = since / .34; for (let i = 0; i < 11; i++) { const g = PI * (1.06 + .88 * i / 10); B.oval(HIT + 17 * l * cos(g), 3 + 19 * l * sin(g) + 15 * l * l, .85, .85, i % 3 ? GREEN : TAN); } }
       if (u < 0 && q < .62) B.oval(HIT, 4.9, 6 * (1 - part(q, .4, .62)), .9, GREEN);
       return M.show((X, Y) => ground(X, Y)); },
-    devil(t, u) { // everybody said wait until Monday
+    devil(t, u) { // a program that runs in the background is called a daemon
       const P = 1.3, SPOT = [-14, 8, -5, 4], I = [178, 98, 255], D = dim(I, .7), FORK = [255, 70, 84], M = picture(), k = (u < 0 ? t : t - u) / P + .3, n = floor(k), q = k - n; let cx = SPOT[mod(n, 4)], out = part(q, 0, .17) * (1 - part(q, .76, .94)), jab = bump(q, .24, .44) + bump(q, .46, .66), glee = q > .2 && q < .74 ? 1 : 0, surge = jab, v = -1;
       if (u >= 0) { v = u - .3; if (v < 0) out *= 1 - part(u, 0, .16); else { cx = -3; out = part(v, 0, .2); } jab = v > 0 ? bump(v, .1, .4) : 0; glee = v > .15 ? 1 : 0; surge = 1.5 * bump(u, 0, .6) ; }
       const ha = glee && mod(t, .2) < .1 && !(v > .9 && mod(v, 1.6) > 1.1), x0 = near((cx - 8) / 2) * 2 + .5, y0 = -5.5 + 13 * (1 - out), wink = v > .55 && mod(v - .55, 1.7) < .4, mid = x0 + 7.5;
@@ -87,7 +87,7 @@
       const pic = M.show(), T = t * 7, low = u < 0 ? 1 : mix(1, .75, part(u, .4, .8)), flame = X => { const near_ = 1 - .95 * out * clamp(2.3 - abs(X - mid - 4) / 9), w = .5 + .5 * sin(X * .62 + T * .9) * sin(X * .23 - T * .6), z = .5 + .5 * sin(X * 1.25 - T * 1.7); return (1.6 + (4.6 * w + 1.5 * z) * (1 + .8 * surge)) * near_ * low; };
       return (X, Y) => { const h = flame(X), y = 6 - Y; if (y < h) return y < h * .5 - .9 ? [...GOLD, 61] : y > 4.6 && y > h * .62 ? [...RED, 60] : [...ORANGE, 62]; const c = pic(X, Y); if (c) return c; for (let i = 0; i < 9; i++) { const c = t * 1.5 + i / 9, l = c - floor(c), sx = (rnd(floor(c), i + 30) - .5) * 58 + 1.5 * sin(l * 8 + i); if (hyp(X - sx, Y - 4 + 10 * l) < .75) return [...(i % 2 ? ORANGE : RED), 0]; } return null; }; },
   };
-  const TEXT = { zombie: ['Killing zombies', 'Processes stopped'], yeti: ['Freezing versions', 'Versions locked'], mummy: ['Unpacking files', 'Files unpacked'], cyclops: ['Clearing the cache', 'Cache cleared'], monster: ['Smashing bugs', 'Bugs fixed'], devil: ['Deploying on Friday', 'Deployed'] };
+  const TEXT = { zombie: ['Stopping processes', 'Processes stopped'], yeti: ['Freezing versions', 'Versions frozen'], mummy: ['Unpacking files', 'Files unpacked'], cyclops: ['Clearing cache', 'Cache cleared'], monster: ['Fixing errors', 'Errors fixed'], devil: ['Starting daemon', 'Daemon running'] };
   const CREATURES = Object.keys(DRAW), WAIT = .5, FULL = 6, WIDE = 51, HIGH = 35;
   // the picture tears now and then, and once more when it is done. After that it stays calm, but it never freezes
   function put(s, row, kind, t, { text = TEXT[kind][0], said = TEXT[kind][1], end = null } = {}) {

@@ -8,8 +8,23 @@
 // Up and down move and Enter chooses. On the last row, "Something else", you type your own answer. Esc leaves with nothing.
 (function () {
   const OTHER = 'Something else';
-  // the question on as many lines as it needs
-  function wrap(s, n) { const out = []; let line = ''; for (const w of String(s).split(' ').filter(Boolean)) { const word = [...w].slice(0, n).join(''); if (line && [...line].length + 1 + [...word].length > n) { out.push(line); line = word; } else line = line ? line + ' ' + word : word; } if (line || !out.length) out.push(line); return out; }
+  // the question on as many lines as it needs. Its own line breaks stay, and a word wider than the card goes on to the next line
+  function wrap(s, n) {
+    const out = [];
+    for (const para of String(s).split(/\r\n|\r|\n/)) {
+      let line = [];
+      for (const w of para.split(/[ \t]+/).filter(Boolean)) {
+        let word = [...w];
+        if (line.length && line.length + 1 + word.length > n) { out.push(line.join('')); line = []; }
+        while (word.length > n) { out.push(word.slice(0, n).join('')); word = word.slice(n); }
+        line = line.length ? [...line, ' ', ...word] : word;
+      }
+      out.push(line.join(''));
+    }
+    while (out.length > 1 && !out[out.length - 1]) out.pop();
+    return out;
+  }
+  const flat = s => String(s).replace(/[\r\n\t]+/g, ' '); // a choice stays on one line
   const cut = (s, n) => { const a = [...String(s)]; return a.length > n ? a.slice(0, Math.max(0, n - 1)).join('') + '…' : a.join(''); };
 
   // the picture as rows of [text, tone]: 0 is plain, 1 is dim, 'green' is green
@@ -19,7 +34,7 @@
     rows.push([['╭─ ', 1], ['Question', 0], [' ' + '─'.repeat(inner - 11) + '╮', 1]]);
     for (const l of wrap(question, inner - 2)) rows.push(line([[l, 0]]));
     rows.push(line([]));
-    options.forEach((o, i) => rows.push(line(i === sel ? [['❯ ', 'green'], [cut(o, inner - 4), 0]] : [['  ' + cut(o, inner - 4), 1]])));
+    options.forEach((o, i) => rows.push(line(i === sel ? [['❯ ', 'green'], [cut(flat(o), inner - 4), 0]] : [['  ' + cut(flat(o), inner - 4), 1]])));
     const typed = [...String(text)].slice(-(inner - 5)).join('');
     rows.push(line(sel !== n ? [['  ' + OTHER, 1]] : typed ? [['❯ ', 'green'], [typed + '█', 0]] : [['❯ ', 'green'], ['█', 0], ['Type your answer', 1]]));
     rows.push([['╰' + '─'.repeat(inner) + '╯', 1]]);

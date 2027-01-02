@@ -64,7 +64,7 @@ python3 cli_kit.py
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Success states](#success-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
 | **[Commands you already use](#commands-you-already-use)** | [Glitch git](#glitch-git), [Git log as a subway map](#git-log-as-a-subway-map), [git push as a rocket launch](#git-push-as-a-rocket-launch), [ping as a heart monitor](#ping-as-a-heart-monitor), [cat, quite literally](#cat-quite-literally), [rm -rf, with a fuse](#rm--rf-with-a-fuse), [Disk bubbles](#disk-bubbles), [Toss it in the bin](#toss-it-in-the-bin), [A globe for network requests](#a-globe-for-network-requests), [Autocorrect for the command line](#autocorrect-for-the-command-line) |
-| **[Slow commands](#slow-commands)** | [A crowd for your tests](#a-crowd-for-your-tests), [A toaster for slow commands](#a-toaster-for-slow-commands), [Commands as a checklist](#commands-as-a-checklist), [Parallel bars](#parallel-bars), [A waterfall](#a-waterfall), [A departure board](#a-departure-board), [An aquarium for slow commands](#an-aquarium-for-slow-commands) |
+| **[Slow commands](#slow-commands)** | [Terminal tabs](#terminal-tabs), [A crowd for your tests](#a-crowd-for-your-tests), [A toaster for slow commands](#a-toaster-for-slow-commands), [Commands as a checklist](#commands-as-a-checklist), [Parallel bars](#parallel-bars), [A waterfall](#a-waterfall), [A departure board](#a-departure-board), [An aquarium for slow commands](#an-aquarium-for-slow-commands) |
 | **[Text and charts](#text-and-charts)** | [12 ways to print a line](#12-ways-to-print-a-line), [Thermal typing](#thermal-typing), [Charts](#charts) |
 | **[Games and fun](#games-and-fun)** | [Play snake while the install runs](#play-snake-while-the-install-runs), [Play breakout while your tests run](#play-breakout-while-your-tests-run), [A game while it builds](#a-game-while-it-builds), [Multiplayer terminal](#multiplayer-terminal), [A pet on your prompt](#a-pet-on-your-prompt), [The weather, in the window](#the-weather-in-the-window), [It's snowing in the terminal](#its-snowing-in-the-terminal), [Sunset terminal](#sunset-terminal), [Your day in the terminal, as a map](#your-day-in-the-terminal-as-a-map), [A Christmas tree](#a-christmas-tree) |
 
@@ -1674,6 +1674,25 @@ It waits while a word could still be the start of a longer one, and it never tou
 ## Slow commands
 
 For one that takes a while, or several at once.
+
+### Terminal tabs
+
+Terminal tabs that tell you when you're needed. Each one runs a command, and its icon shows if it is running, done, failed, or waiting on you.
+
+```bash
+cli-kit tabs "npm run dev" "npm test" "npm run deploy"
+```
+
+<p align="center"><img src="previews/tabs.gif" width="560" alt="Five tabs in a terminal: dev, tests, agent, deploy, and db. Each has an icon that spins while its command runs and turns into a green check when it is done. All five open side by side, and the agent's card glows gold because it is asking: Push this to main? It is opened, answered with y, and carries on"></p>
+
+- **`1` to `9`, the arrows, or a click** opens a tab. `o` shows all of them at once.
+- **When a command asks you something,** its icon turns gold. Press `y` or `n`, or press `i` to type a longer answer.
+- **`t` starts a new tab,** `r` runs a command again, `x` closes a tab, and `q` leaves and stops them all.
+- **Name a tab** by putting the name first: `cli-kit tabs api="node server.js"`.
+- **It is for commands that print lines.** One that takes over the whole window, such as `vim` or `top`, needs a window of its own.
+- It needs a window 50 wide and 18 high.
+
+In code, `tabsNew([{ name, cmd }])` makes the tabs, `push(i, line)` adds a line to one, `set(i, 'ask')` changes its icon, and `draw(seconds).lines()` gives the lines to draw.
 
 ### A crowd for your tests
 

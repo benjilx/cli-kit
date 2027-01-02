@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   const fs = require('fs'), path = require('path');
-  const INSIDE = ['add', 'cli', 'index', 'plop', 'sheet', 'strip', 'pixels', 'touch']; // the kit's own parts. They come along when a piece needs them
+  const INSIDE = ['add', 'cli', 'index', 'plop', 'sheet', 'strip', 'pixels', 'touch', 'ui']; // the kit's own parts. They come along when a piece needs them
   const pieces = () => fs.readdirSync(__dirname).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(n => !INSIDE.includes(n)).sort();
   function addFind(name) { // the file a name is in. One bar, spinner, or toy is in the file with the others
     if (pieces().includes(name)) return name; if (name === 'chart') return 'charts'; const { BARS, TQDM, ZOO, BLOOD } = require('./bars.js'), has = o => !!o && Object.hasOwn(o, name);

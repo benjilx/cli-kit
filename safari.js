@@ -183,6 +183,6 @@
     if (!DRAW[kind]) { console.error(`No animal called "${kind}" here. Try one of these: ${SAFARI.join(', ')}`); return 1; }
     return sheetRun('safari', cmd, { rows: 3, cols: 51, hold: 1.8, keep: false, seconds: 8.4, draw: (t, o) => safariLines(kind, t, { ...o, end: cmd.length ? (o.ok ? o.end : null) : FULL }) });
   }
-  module.exports = { SAFARI, safariLines, safariAll, main };
+  module.exports = { SAFARI, safariLines, safariAll, main, safariPen: { picture, ground, sea, part, mix, dim, HOLE, BROWN, TAN, BLUE } };
   if (require.main === module) main().then(code => process.exit(code || 0));
 })();

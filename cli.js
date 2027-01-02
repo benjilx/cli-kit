@@ -52,6 +52,9 @@
 // cli-kit animals cheetah npm test      one of six glitch animals: cheetah, bat, shark, python, frog, spider. They run around until the command is done
 // cli-kit critters dog npm test         one of twelve more glitch animals: dog, octopus, trex, crab, ostrich, chameleon, monkey, kangaroo, beaver, cat, elephant, penguin
 // cli-kit safari owl npm test           and twelve more: owl, ram, hippo, pufferfish, pelican, unicorn, alligator, armadillo, dragon, whale, hamster, seal
+// cli-kit tools go build               ten loaders tied to dev tools, and the command picks its own: Go, pandas, RabbitMQ, MySQL, OpenClaw, Android, DuckDB, Ghostty, Capy, Ollama
+// cli-kit creatures zombie npm test    one of six glitch creatures: zombie, yeti, mummy, cyclops, monster, devil
+// cli-kit tools gopher --say "Compiling" --done "Shipped" make build     your own words, with any of the animals, creatures, or glitch spinners
 // cli-kit bones writing npm test        a skeleton for each agent state: thinking, reading, writing, searching, waiting, finishing. It works until the command is done
 // cli-kit glitch eyes npm test          one of six glitch spinners, until the command is done
 // cli-kit action slots npm test         six action spinners: plane, coin, hypnosis, slots, siren, chair. The reels line up when the command is done
@@ -123,12 +126,8 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (name === 'download') return void require('./download.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'chrome') return void require('./chrome.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'action') return void require('./action.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
-  if (name === 'glitch') return void require('./glitch.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
-  if (name === 'bones') return void require('./bones.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
-  if (name === 'safari') return void require('./safari.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
-  if (name === 'critters') return void require('./critters.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
-  if (name === 'animals') return void require('./animals.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
-  if (name === 'working') return void require('./working.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  // any of these takes your own words: cli-kit animals shark --say "Reading logs" --done "Got it" npm test
+  if (['tools', 'creatures', 'animals', 'critters', 'safari', 'glitch', 'working', 'bones'].includes(name)) { let args; try { args = require('./sheet.js').sheetWords(process.argv.slice(3)); } catch (e) { console.error(e.message); process.exit(1); } return void require(`./${name}.js`).main(args).then(code => process.exit(code || 0)); }
   if (name === 'press') return void require('./press.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'xray') return void require('./xray.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'stars') return void require('./stars.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

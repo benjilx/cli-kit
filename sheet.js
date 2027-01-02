@@ -33,6 +33,10 @@
   const bare = d => d.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
   // the last percent in what a command printed, 0 to 1, or null
   const percent = text => { let p = null; for (const m of text.matchAll(/(\d{1,3}(?:\.\d+)?)\s?%|\[\s*(\d{1,6})\/(\d{1,6})\]/g)) { const v = m[1] !== undefined ? +m[1] / 100 : +m[3] ? +m[2] / +m[3] : 0; if (v <= 1) p = v; } return p; };
+  // --say "Compiling" --done "Shipped" before the command, or after the name of the piece: your own words in place of the ones it comes with
+  let own = {};
+  function sheetWords(args) { const a = [...args], at = a[0] && a[0][0] !== '-' ? 1 : 0; own = {}; while (a[at] === '--say' || a[at] === '--done') { if (a[at + 1] === undefined) throw new Error(`${a[at]} needs words after it, like ${a[at]} "${a[at] === '--say' ? 'Compiling' : 'Shipped'}"`); own[a[at] === '--say' ? 'text' : 'said'] = a[at + 1]; a.splice(at, 2); } return a; }
+  const fit = (w, n) => { const l = [...w]; return l.length > n ? l.slice(0, n - 1).join('').trimEnd() + '…' : w; };
   async function sheetRun(name, args, { rows, cols = 43, hold = 1.6, keep = true, seconds = null, draw }) {
     const out = process.stdout, { spawn } = require('child_process');
     if (!out.isTTY || (out.columns || 80) < cols || (out.rows || 24) <= rows) { if (!args.length) { console.error(`cli-kit ${name} needs a terminal, at least ${cols} columns wide and ${rows + 1} lines tall.`); return 1; } return new Promise(done => { const k = spawn(args[0], args.slice(1), { stdio: 'inherit' }); k.on('error', e => { console.error(`cli-kit ${name} could not run it: ${e.message}`); done(127); }); k.on('close', c => done(c === null ? 1 : c)); }); }
@@ -42,9 +46,10 @@
       const on = d => { text = (text + d).slice(-200000); const l = bare(text.slice(-4000)).split(/[\r\n]+/).map(v => v.replace(/[\x00-\x1f\x7f]/g, ' ').trim()).filter(Boolean); if (l.length) last = l[l.length - 1]; const v = percent(l.join('\n')); if (v !== null) p = Math.max(p || 0, v); }, over = c => { if (end === null) { code = c; end = Math.max(.5, now()); } };
       for (const s of [kid.stdout, kid.stderr]) s.setEncoding('utf8').on('data', on); kid.on('error', e => { died = e; over(127); }); kid.on('close', c => over(c === null ? 130 : c)); }
     const onInt = () => { stop = true; if (kid) kid.kill('SIGINT'); }; process.on('SIGINT', onInt);
+    const room = cols - 32, mine = { ...(own.text === undefined ? {} : { text: fit(own.text, room) }), ...(own.said === undefined ? {} : { said: fit(own.said, room - 2) }) };
     return new Promise(done => { const timer = setInterval(() => { const t = now(), go = p === null ? .9 * (1 - Math.exp(-t / 8)) : p; soft = end !== null && !code ? Math.min(1, soft + .08) : soft + (Math.max(soft, go) - soft) * .2;
-      st.draw(draw(t, { p: soft, known: p !== null, end, ok: !code, last, printed: text, bg, color })); if (kid ? end === null || (!stop && (!code || keep) && t < end + hold) : !stop && (seconds === null || t < seconds)) return;
+      st.draw(draw(t, { p: soft, known: p !== null, end, ok: !code, last, printed: text, ...mine, bg, color })); if (kid ? end === null || (!stop && (!code || keep) && t < end + hold) : !stop && (seconds === null || t < seconds)) return;
       clearInterval(timer); process.off('SIGINT', onInt); st.close(); if (died) console.error(`cli-kit ${name} could not run it: ${died.message}`); else if (code && !stop) out.write(text + (text.endsWith('\n') ? '' : '\n')); done(kid ? code : stop ? 130 : 0); }, 1000 / 30); });
   }
-  module.exports = { sheet, sheetStack, sheetTall, sheetRun, sheetPercent: percent };
+  module.exports = { sheet, sheetStack, sheetTall, sheetRun, sheetWords, sheetFit: fit, sheetPercent: percent };
 })();

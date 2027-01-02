@@ -64,6 +64,7 @@
 // cli-kit running                       the coding agents running on this computer right now: a face for each, in its own color, and how long it has been going
 // cli-kit xray                          the coding agents running here, under an X-ray. A heart slows down as the session limit runs out
 // cli-kit stars                         the files Claude Code opens in this folder, as stars. The ones it changes turn gold
+// cli-kit tabs "npm run dev" "npm test"   tabs for the commands you keep open. Each one shows if it is running, done, failed, or waiting on you
 // cli-kit crowd npm test                your tests as a crowd in a dark room. When one fails, they all turn and look at it
 // cli-kit press                         six glitch controls: a switch, a slider, a stepper, a password, a checkbox, and a button. Click them, drag the wire, and type to zip the mouth
 // cli-kit chrome                        six controls made of liquid metal: a switch, a slider, a button, tabs, a stepper, and a passcode. Click them, and drag the slider
@@ -130,6 +131,7 @@ if (name === 'live') return void require('./live.js').main(process.argv.slice(3)
   if (['tools', 'creatures', 'animals', 'critters', 'safari', 'glitch', 'working', 'bones'].includes(name)) { let args; try { args = require('./sheet.js').sheetWords(process.argv.slice(3)); } catch (e) { console.error(e.message); process.exit(1); } return void require(`./${name}.js`).main(args).then(code => process.exit(code || 0)); }
   if (name === 'press') return void require('./press.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'xray') return void require('./xray.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
+  if (name === 'tabs') return void require('./tabs.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'stars') return void require('./stars.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'crowd') return void require('./crowd.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));
   if (name === 'running') return void require('./running.js').main(process.argv.slice(3)).then(code => process.exit(code || 0));

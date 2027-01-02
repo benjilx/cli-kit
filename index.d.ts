@@ -324,6 +324,24 @@ export function starsTouch(state: StarsState, file: StarsFile): StarsState;
 export function starsStep(state: StarsState, dt: number): StarsState;
 /** The star map: 30 lines, 47 wide. done is true once the agent has finished. */
 export function starsLines(state: StarsState, options?: { done?: boolean; note?: string | null; bg?: number[]; color?: boolean | 256 }): string[];
+/** A tab. state is run, ok, bad, or ask, which means it is waiting on you. */
+export interface Tab { name: string; cmd: string; state?: 'run' | 'ok' | 'bad' | 'ask'; }
+/** Tabs to draw in your own tool. i is which tab, from 0. */
+export interface Tabs {
+  /** Adds a line a command printed. Colors are kept, and a percent in it moves the tab's progress bar. */
+  push(i: number, line: string): void;
+  set(i: number, state: 'run' | 'ok' | 'bad' | 'ask'): void;
+  open(i: number): void;
+  /** Shows every tab at once, or goes back to one. */
+  all(on?: boolean): void;
+  add(tab: Tab): void;
+  drop(i: number): void;
+  /** Moves everything. dt is seconds. */
+  step(dt: number): void;
+  /** t is seconds. lines() gives the lines to print. */
+  draw(t: number): { lines(options?: { color?: boolean | 256 }): string[] };
+}
+export function tabsNew(list: Tab[], options?: { cols?: number; rows?: number }): Tabs;
 /** The tests in what a command printed, from jest, vitest, mocha, node, pytest, go, cargo, or TAP. */
 export function crowdRead(text: string): { name: string; ok: boolean }[];
 /** Your tests as a crowd: 30 lines, 47 wide. at is when a test came in, in seconds, and end is when they were all done. */

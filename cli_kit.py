@@ -27,7 +27,7 @@ import sys
 import threading
 import time
 
-__all__ = ['TOOLS', 'tool_for', 'tool_lines', 'tools_all', 'CREATURES', 'creature_lines', 'creatures_all', 'elevator_lines', 'ACTIONS', 'action_lines', 'action_all', 'action_spin', 'CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['Tabs', 'TOOLS', 'tool_for', 'tool_lines', 'tools_all', 'CREATURES', 'creature_lines', 'creatures_all', 'elevator_lines', 'ACTIONS', 'action_lines', 'action_all', 'action_spin', 'CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -20636,6 +20636,543 @@ def _elevator_main(args):
     return _sheet_run('elevator', args, 21, 43, _EL_LAP * 2 + .3, None, lambda t, p, end, ok, bg, color: elevator_lines(t, end if ok else None, ' '.join(args)[:28], 'Done', bg, color), False)
 
 
+# tabs: tabs in one terminal window. Each one runs a command, and its icon says how it is going
+
+_UI_DARK = dict(bg=(27, 28, 31), panel=(38, 39, 43), raised=(51, 52, 58), line=(64, 65, 72), ink=(240, 240, 242), dim=(152, 153, 160), faint=(104, 105, 113), blue=(96, 170, 255), green=(82, 214, 138), red=(255, 107, 107), gold=(255, 200, 87), violet=(184, 152, 255), orange=(255, 152, 82))
+_UI_LIGHT = dict(bg=(255, 255, 255), panel=(244, 244, 246), raised=(232, 232, 236), line=(216, 216, 221), ink=(24, 24, 27), dim=(106, 106, 114), faint=(160, 160, 168), blue=(20, 108, 214), green=(24, 138, 76), red=(212, 48, 52), gold=(184, 122, 0), violet=(116, 78, 214), orange=(208, 96, 24))
+
+
+def _ui_mix(a, b, p):
+    return a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p
+
+
+def _ui_ease(p):
+    p = _px_one(p)
+    return p * p * (3 - 2 * p)
+
+
+def _ui_theme(bg):
+    t = _UI_LIGHT if sum(bg) / 3 > 140 else _UI_DARK
+    by = (bg[0] + bg[1] + bg[2] - t['bg'][0] - t['bg'][1] - t['bg'][2]) / 3
+    return dict(t, bg=tuple(bg), **{k: tuple(_tc_clamp(v + by, 0, 255) for v in t[k]) for k in ('panel', 'raised', 'line')})
+
+
+class _Ui:
+    """A sheet of flat panels and text, as big as the window."""
+
+    def __init__(self, cols, rows, T):
+        self.cols, self.rows, self.T, self.cut = cols, rows, T, (0, 0, cols, rows)
+        self.B, self.C = [T['bg']] * (cols * rows), [None] * (cols * rows)  # a character is (ch, color, color behind it or None, bold)
+
+    def clip(self, x, y, w, h):
+        """Keeps what is drawn inside a box, and gives back the box from before."""
+        was = self.cut
+        self.cut = (max(x, was[0]), max(y, was[1]), min(x + w, was[2]), min(y + h, was[3]))
+        return was
+
+    def vis(self, x, y):
+        a = self.cut
+        return a[0] <= x < a[2] and a[1] <= y < a[3]
+
+    def fill(self, x, y, w, h, c, a=1):
+        q, B, C = self.cut, self.B, self.C
+        for j in range(max(y, q[1]), min(y + h, q[3])):
+            for k in range(j * self.cols + max(x, q[0]), j * self.cols + min(x + w, q[2])):
+                if a >= 1:
+                    B[k], C[k] = c, None
+                else:
+                    B[k], o = _ui_mix(B[k], c, a), C[k]
+                    if o:
+                        C[k] = (o[0], _ui_mix(o[1], c, a), o[2] and _ui_mix(o[2], c, a), o[3])
+
+    def panel(self, x, y, w, h, c, a=1):
+        def edge(i, j, ch):
+            if self.vis(i, j):
+                k = j * self.cols + i
+                self.C[k] = (ch, c if a >= 1 else _ui_mix(self.B[k], c, a), None, False)
+        self.fill(x, y + 1, w, h - 2, c, a)
+        if h < 2:
+            return
+        edge(x, y, '▗')
+        edge(x + w - 1, y, '▖')
+        edge(x, y + h - 1, '▝')
+        edge(x + w - 1, y + h - 1, '▘')
+        for i in range(x + 1, x + w - 1):
+            edge(i, y, '▄')
+            edge(i, y + h - 1, '▀')
+
+    def glide(self, x, y, w, h, c):
+        """A panel on its way somewhere. Its edges move an eighth of a character at a time."""
+        x1, y1, B, C = x + w, y + h, self.B, self.C
+        for j in range(math.floor(y), math.ceil(y1)):
+            for i in range(math.floor(x), math.ceil(x1)):
+                if not self.vis(i, j):
+                    continue
+                k = j * self.cols + i
+                l, r, t, b = max(x - i, 0), min(x1 - i, 1), max(y - j, 0), min(y1 - j, 1)
+                fx, fy = l > 0 or r < 1, t > 0 or b < 1
+                if fx and fy:
+                    continue
+                if not fx and not fy:
+                    B[k], C[k] = c, None
+                    continue
+                n, own = _tc_near((1 - t if t > 0 else 1 - b if b < 1 else l if l > 0 else r) * 8), t > 0 or r < 1
+                if n < 1 or n > 7:
+                    if n > 7 if own else n < 1:
+                        B[k], C[k] = c, None
+                    continue
+                ch = (' ▁▂▃▄▅▆▇' if fy else ' ▏▎▍▌▋▊▉')[n]
+                C[k] = (ch, c, None, False) if own else (ch, B[k], c, False)
+
+    def text(self, x, y, s, c, a=1, b=False, most=None):
+        s, a = str(s), _px_one(a)
+        if most is not None and len(s) > most:
+            s = s[:most - 1] + '…' if most > 1 else s[:max(0, most)]
+        if a >= .03:
+            for i, ch in enumerate(s):
+                if ch != ' ' and self.vis(x + i, y):
+                    k = y * self.cols + x + i
+                    self.C[k] = (ch, _ui_mix(self.B[k], c, a) if a < 1 else c, None, b)
+        return x + len(s)
+
+    def right(self, x, y, s, c, a=1):
+        self.text(x - len(s), y, s, c, a)
+
+    def bar(self, x, y, w, p, c, under):
+        n = _px_one(p) * w
+        for i in range(w):
+            if self.vis(x + i, y):
+                self.C[y * self.cols + x + i] = ('━', _ui_mix(under, c, _px_one(n - i)), None, False)
+
+    def lines(self, color=True):
+        """The sheet as lines. color is True, False, or 256."""
+        seen = {}
+
+        def code(c):
+            if c not in seen:
+                n = _tc_near
+                seen[c] = '5;{}'.format(16 + 36 * n(c[0] / 51) + 6 * n(c[1] / 51) + n(c[2] / 51)) if color == 256 and color is not True else '2;{};{};{}'.format(n(c[0]), n(c[1]), n(c[2]))
+            return seen[c]
+        out, bg = [], self.T['bg']
+        for y in range(self.rows):
+            o, f = [], ''
+            for k in range(y * self.cols, (y + 1) * self.cols):
+                c, want = self.C[k], ''
+                g = c[2] if c and c[2] else self.B[k]
+                if color:
+                    want = ';'.join((['1'] if c and c[3] else []) + (['38;' + code(c[1])] if c else []) + ([] if g is bg else ['48;' + code(g)]))
+                if want != f:
+                    o.append('\x1b[0;' + want + 'm' if want else '\x1b[0m')
+                    f = want
+                o.append(c[0] if c else ' ')
+            out.append(''.join(o) + ('\x1b[0m' if f else ''))
+        return out
+
+
+def _tabs_paint(line, T):
+    """A line with terminal colors in it, as [(text, color, bold), ...]."""
+    names = dict(enumerate([T['faint'], T['red'], T['green'], T['gold'], T['blue'], T['violet'], (92, 214, 230), T['ink']]))
+    out, c, b = [], T['ink'], False
+    for m in re.finditer(r'\x1b\[([0-9;]*)m|\x1b\[[0-9;?]*[ -/]*[@-~]|([^\x1b]+)', re.sub(r'\x1b\][^\x07]*(\x07|\x1b\\)', '', str(line)).replace('\t', '  ')):
+        if m.group(2):
+            out.append((re.sub(r'[\x00-\x1f\x7f]', '', m.group(2)), c, b))
+            continue
+        if m.group(1) is None:
+            continue
+        p, i = [int(v or 0) for v in (m.group(1) or '0').split(';')], 0
+        while i < len(p):
+            v = p[i]
+            if v == 0:
+                c, b = T['ink'], False
+            elif v == 1:
+                b = True
+            elif v == 2:
+                c = T['dim']
+            elif v == 22:
+                b = False
+            elif v == 39:
+                c = T['ink']
+            elif v == 38 and p[i + 1:i + 2] == [2] and len(p) > i + 4:
+                c = tuple(p[i + 2:i + 5])
+                i += 4
+            elif v == 38 and p[i + 1:i + 2] == [5] and len(p) > i + 2:
+                n = p[i + 2]
+                i += 2
+                c = names[n % 8] if n < 16 else (8 + (n - 232) * 10,) * 3 if n > 231 else tuple(q * 51 for q in ((n - 16) // 36, (n - 16) // 6 % 6, (n - 16) % 6))
+            elif v == 48:
+                i += 4 if p[i + 1:i + 2] == [2] else 2
+            elif 30 <= v < 38 or 90 <= v < 98:
+                c = names[v % 10]
+            i += 1
+    return out
+
+
+def _tabs_fit(line, n):
+    """A line that is too long loses its last columns first, and only then ends in …"""
+    whole = ''.join(v[0] for v in line)
+    if len(whole) <= n:
+        return line
+    cut = 0
+    for m in re.finditer(r'\s{2,}(?=\S)', whole):
+        if 3 < m.start() <= n and whole[:m.start()].strip():
+            cut = m.start()
+    keep, out, x = cut or n - 1, [], 0
+    for s, c, b in line:
+        k = s[:max(0, keep - x)]
+        if k:
+            out.append((k, c, b))
+        x += len(s)
+    if not cut and out:
+        out[-1] = (out[-1][0].rstrip() + '…',) + out[-1][1:]
+    return out
+
+
+class Tabs:
+    """Tabs to draw in your own tool: Tabs([('dev', 'npm run dev'), ('tests', 'npm test')]). A state is run, ok, bad, or ask, which means it is waiting on you."""
+    TOP, SPIN = 4, '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+
+    def __init__(self, tabs, cols=60, rows=40, bg=(27, 28, 31)):
+        self.cols, self.rows, self.T = cols, rows, _ui_theme(bg)
+        self.L = [self._tab(name, cmd, 1) for name, cmd in tabs]
+        self.cur = self.was = 0
+        self.k, self.z, self.t, self.zoom, self.hover, self.typing, self.text, self.bar = 1, 0, 0, False, -1, False, '', None
+        self.step(1e-4)
+
+    @staticmethod
+    def _tab(name, cmd, there):
+        return dict(name=name, cmd=cmd, state='run', p=None, log=[], flash=-9, there=there, x=None, w=0)
+
+    def push(self, i, line):
+        """Adds a line a command printed. Colors are kept, and a percent in it moves the tab's progress bar."""
+        q = self.L[i]
+        q['log'].append(_tabs_paint(line, self.T))
+        del q['log'][:-500]
+        m = re.findall(r'([0-9]{1,3})(?:\.[0-9]+)?\s?%', ''.join(v[0] for v in q['log'][-1]))
+        if m and int(m[-1]) <= 100:
+            q['p'] = int(m[-1]) / 100
+
+    def set(self, i, state):
+        q = self.L[i]
+        if q['state'] != state:
+            q['state'], q['flash'] = state, self.t
+            if state == 'ok':
+                q['p'] = None
+
+    def open(self, i):
+        if 0 <= i < len(self.L):
+            if i != self.cur:
+                self.was, self.cur, self.k = self.cur, i, 1 if self.zoom else 0
+            self.zoom = False
+
+    def all(self, on=None):
+        """Shows every tab at once, or goes back to one."""
+        self.zoom = not self.zoom if on is None else on
+
+    def add(self, name, cmd):
+        self.L.append(self._tab(name, cmd, 0))
+        self.open(len(self.L) - 1)
+
+    def drop(self, i):
+        if len(self.L) > 1:
+            del self.L[i]
+            self.cur = self.was = min(self.cur - 1 if self.cur > i else self.cur, len(self.L) - 1)
+            self.k = 1
+
+    def step(self, dt):
+        """Moves everything. dt is seconds."""
+        self.t += dt
+        self.k = min(1, self.k + dt / .22)
+        self.z = _px_one(self.z + (dt if self.zoom else -dt) / .42)
+        x = 1
+        for q in self.L:
+            q['there'] = min(1, q['there'] + dt / .25)
+            q['w'] = (len(q['name']) + 6) * _ui_ease(q['there'])
+            if q['x'] is None:
+                q['x'] = x
+            q['x'] += (x - q['x']) * min(1, dt * 18)
+            x += q['w'] + 1
+        c, go = self.L[self.cur], min(1, dt * 20)
+        b = self.bar
+        self.bar = (b[0] + (c['x'] - b[0]) * go, b[1] + (c['w'] - b[1]) * go) if b else (c['x'], c['w'])
+
+    def cards(self):
+        n = len(self.L)
+        c = 2 if n > 1 else 1
+        W, H, r = self.cols - 2, self.rows - 4, math.ceil(n / c)
+        h, w = (H - (r - 1)) // r, (W - (c - 1) * 2) // c
+        return [(1 + i % c * (w + 2), 2 + i // c * (h + 1), W if i == n - 1 and n % c == 1 and c > 1 else w, h) for i in range(n)]
+
+    def at(self, x, y):
+        """Which tab is under the mouse, or -1."""
+        if self.z > .5:
+            return next((i for i, r in enumerate(self.cards()) if r[0] <= x < r[0] + r[2] and r[1] <= y < r[1] + r[3]), -1)
+        return next((i for i, q in enumerate(self.L) if q['x'] <= x < q['x'] + q['w']), -1) if 1 <= y < 4 else -1
+
+    def _mark(self, q, t):
+        T = self.T
+        return {'run': (self.SPIN[math.floor(t * 12) % 10], T['blue']), 'ok': ('✔', T['green']), 'bad': ('✖', T['red'])}.get(q['state']) or ('●', _ui_mix(T['gold'], T['bg'], .42 - .42 * math.cos(t * 7)))
+
+    def _tone(self, q):
+        return self.T[dict(run='dim', ok='green', bad='red', ask='gold')[q['state']]]
+
+    def _inside(self, g, q, r, a, t, small):
+        x, y, w, h = r
+        if w < 6 or h < 3:
+            return
+        T, px, was = self.T, 2 if small else 3, g.clip(x + 1, y, w - 2, h)
+        ch, c = self._mark(q, t)
+        if small:
+            g.text(x + px, y + 1, ch, c, a, most=w - 16)
+            g.text(x + px + 2, y + 1, q['name'], T['ink'], a, True)
+        else:
+            g.text(x + px, y + 1, q['cmd'], T['ink'], a, True, w - 16)
+        g.right(x + w - px, y + 1, dict(ok='Done', bad='Failed', ask='Needs you').get(q['state']) or ('Running' if q['p'] is None else '{}%'.format(_tc_near(q['p'] * 100))), self._tone(q), a)
+        pw = w - px * 2
+        if q['p'] is not None and q['state'] == 'run':
+            g.bar(x + px, y + 2, pw, q['p'], _ui_mix(T['panel'], T['blue'], a), _ui_mix(T['panel'], T['line'], a))
+        n = h - 4
+        for i, line in enumerate(q['log'][-n:] if n > 0 else q['log']):
+            X = x + px
+            for s, c, b in _tabs_fit(line, pw):
+                X = g.text(X, y + 3 + i, s, c, a, b)
+        g.cut = was
+
+    def draw(self, t):
+        """The sheet at this moment. Its lines() are the lines to print."""
+        T, cols, rows, L, near, cur = self.T, self.cols, self.rows, self.L, _tc_near, self.cur
+        g, z, B, R, c, bar = _Ui(cols, rows, T), _ui_ease(self.z), (1, self.TOP, cols - 2, rows - self.TOP - 2), self.cards(), L[cur], self.bar
+        ta = _px_one(1 - z * 2.2)
+        if ta > .03:
+            g.panel(near(bar[0]), 1, near(bar[1]), 3, T['panel'], ta)
+            g.fill(near(bar[0]), 3, near(bar[1]), 1, T['panel'], ta)
+            for i, q in enumerate(L):
+                x, w, (m, mc), fl = near(q['x']), near(q['w']), self._mark(q, t), _px_one(1 - (self.t - q['flash']) / .9)
+                if i == self.hover and i != cur:
+                    g.panel(x, 1, w, 3, T['panel'], .5 * ta)
+                if fl > 0 and i != cur:
+                    g.panel(x, 1, w, 3, self._tone(q), .28 * fl * ta)
+                was = g.clip(x, 1, w, 3)
+                g.text(x + 2, 2, m, mc, ta)
+                g.text(x + 4, 2, q['name'], T['ink'] if i == cur else T['dim'], ta, i == cur)
+                g.cut = was
+
+        # the cards stay where they are and fade. The open one is a panel that grows out of its card, and its text never moves
+        def card(i):
+            base = T['raised'] if i == self.hover else T['panel']
+            return _ui_mix(base, T['orange'], (.28 + .05 * math.sin(t * 5)) * _ui_ease((self.t - L[i]['flash']) / .35)) if L[i]['state'] == 'ask' else base
+        e = _ui_ease(self.z * 1.6 - .6)
+        if self.z > 0 and e >= .03:
+            for i, q in enumerate(L):
+                if i != cur:
+                    g.panel(*R[i], card(i), e)
+                    self._inside(g, q, R[i], e, t, True)
+        r, ink = R[cur], _ui_mix(T['panel'], card(cur), z)
+        if self.z >= 1:
+            g.panel(*r, ink)
+            self._inside(g, c, r, 1, t, True)
+        elif self.z <= 0:
+            g.panel(*B, T['panel'])
+            g.fill(near(bar[0]), B[1], near(bar[1]), 1, T['panel'])
+            e = _ui_ease(self.k)
+            self._inside(g, c, (B[0] + near((1 if cur > self.was else -1) * 5 * (1 - e)),) + B[1:], e, t, False)
+            g.fill(0, B[1] + 1, 1, B[3] - 2, T['bg'])
+        else:
+            a, b = (B[0], B[1] + .5, B[2], B[3] - 1), (r[0], r[1] + .5, r[2], r[3] - 1)
+            p = [a[i] + (b[i] - a[i]) * z for i in range(4)]
+            g.glide(*p, ink)
+            x, y = math.ceil(p[0]), math.ceil(p[1])
+            was = g.clip(x, y, math.floor(p[0] + p[2]) - x, math.floor(p[1] + p[3]) - y)
+            if z > .42:
+                self._inside(g, c, r, _px_one((z - .42) * 7), t, True)
+            else:
+                self._inside(g, c, B, _px_one((.42 - z) * 7), t, False)
+            g.cut = was
+        H = rows - 1
+        if self.typing:
+            g.text(g.text(g.text(2, H, '› ', T['blue'], 1, True), H, self.text, T['ink']), H, '▏', T['blue'])
+        else:
+            x = 2
+            for k, v in (('1–{}'.format(min(9, len(L))), 'switch'), ('o', 'close' if self.zoom else 'see all'), ('t', 'new'), ('q', 'quit')):
+                x = g.text(g.text(x, H, k, T['ink']) + 1, H, v, T['faint']) + 3
+            n, w = sum(q['state'] == 'ask' for q in L), sum(q['state'] == 'run' for q in L)
+            g.right(cols - 2, H, '{} needs you'.format(n) if n else '{} running'.format(w) if w else 'All done', T['gold'] if n else T['dim'] if w else T['green'])
+        return g
+
+
+_TABS_ENV, _TABS_ASK = re.compile(r'[A-Z_][A-Z0-9_]*='), re.compile(r'(\?|\[y/n\]|\(y/n\)|password:|continue\?)\s*$', re.I)
+
+
+def _tabs_read(a):
+    """What a tab is called, and its command."""
+    m = None if _TABS_ENV.match(a) else re.match(r'([\w .-]{1,16})=(.+)$', a)
+    cmd = m.group(2) if m else a
+    w = cmd.split() or ['']
+    while len(w) > 1 and _TABS_ENV.match(w[0]):
+        w.pop(0)
+    if m:
+        return m.group(1), cmd
+    if w[0] in ('npm', 'pnpm', 'yarn', 'bun', 'npx', 'make', 'git', 'docker', 'cargo', 'go') and len(w) > 1:
+        return (w[2] if w[1] == 'run' and len(w) > 2 else w[1])[:14], cmd
+    return os.path.basename(w[0])[:14], cmd
+
+
+def _tabs_main(args):
+    if not args or args[0] in ('--help', '-h'):
+        print('Tabs in one terminal window. Each one runs a command, and its icon says how it is going.\n\n  cli-kit tabs "npm run dev" "npm test" api="node server.js"\n\n  1 to 9 or a click   open a tab\n  o                   see all of them\n  t                   start a new one\n  y or n              answer a command that is asking\n  i                   type to the command, enter sends it\n  r                   run it again\n  x                   close it\n  q                   leave, and stop them all')
+        return 0 if args else 1
+    if not _tc_ok('tabs', 50):
+        return 1
+    cols, high = _tc_size()
+    if high < 18:
+        print('cli-kit tabs needs a window at least 18 lines tall.', file=sys.stderr)
+        return 1
+    import codecs
+    import queue
+    got, kids, color, gray = queue.Queue(), [], _tc_mode(), (150, 152, 160)
+
+    def start(q):
+        q['rest'], q['dec'] = '', codecs.getincrementaldecoder('utf-8')('replace')
+        try:
+            kid = subprocess.Popen([os.environ.get('SHELL') or '/bin/sh', '-c', q['cmd']], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, FORCE_COLOR='1', CLICOLOR_FORCE='1', PYTHONUNBUFFERED='1'))
+        except OSError as e:
+            q['kid'] = None
+            got.put((q, None, str(e)))
+            return
+        q['kid'] = kid
+        kids.append(kid)
+
+        def read():
+            while True:
+                d = os.read(kid.stdout.fileno(), 65536)
+                if not d:
+                    break
+                got.put((q, kid, d))
+            got.put((q, kid, kid.wait()))
+        threading.Thread(target=read, daemon=True).start()
+
+    def stop(kid):
+        if kid and kid.poll() is None:
+            try:
+                os.killpg(kid.pid, signal.SIGTERM)
+            except OSError:
+                pass
+
+    def tell(q, text):
+        if q['kid'] and q['kid'].poll() is None:
+            try:
+                q['kid'].stdin.write((text + '\n').encode())
+                q['kid'].stdin.flush()
+            except OSError:
+                return
+            q['log'].append([('› ' + text, gray, False)])
+            s.set(s.L.index(q), 'run')
+
+    def take():
+        while True:
+            try:
+                q, kid, d = got.get_nowait()
+            except queue.Empty:
+                return
+            i = next((i for i, o in enumerate(s.L) if o is q), -1)
+            if i < 0 or q['kid'] is not kid:
+                continue
+            if isinstance(d, bytes):
+                p = re.split(r'\r?\n|\r', q['rest'] + q['dec'].decode(d))
+                q['rest'] = p.pop()
+                for line in p:
+                    s.push(i, line)
+                ask = _TABS_ASK.search(re.sub(r'\x1b\[[0-9;]*m', '', q['rest']))
+                s.set(i, 'ask' if ask else 'run')
+                if ask:
+                    s.push(i, q['rest'])
+                    q['rest'] = ''
+            else:
+                if q['rest']:
+                    s.push(i, q['rest'])
+                if isinstance(d, str):
+                    s.push(i, d)
+                s.set(i, 'bad' if d else 'ok')
+
+    def term(*_):
+        raise SystemExit(143)
+    before = signal.signal(signal.SIGTERM, term)
+    try:
+        with _TouchStage(high - 1, alt=True, colors=True) as st:
+            s, new, old = Tabs([_tabs_read(a) for a in args], cols, high - 1, st.base['bg'] if st.base else (27, 28, 31)), False, None
+            for q in s.L:
+                start(q)
+            t0 = last = tick = time.time()
+            while True:
+                take()
+                now = time.time()
+                s.step(min(.05, now - last))
+                last = now
+                lines = s.draw(now - t0).lines(color)
+                if lines != old:
+                    old = lines
+                    st.draw(lines)
+                tick = max(time.time(), tick + 1 / 60)
+                for e in st.events(tick):
+                    q = s.L[s.cur]
+                    if e['t'] == 'move':
+                        s.hover = s.at(e['x'], e['y'])
+                    elif e['t'] == 'down':
+                        s.open(s.at(e['x'], e['y']))
+                    if e['t'] != 'key':
+                        continue
+                    k = e['k']
+                    if k == 'int':
+                        return 130
+                    if s.typing:
+                        if k == 'esc':
+                            s.typing, s.text = False, ''
+                        elif k == 'enter':
+                            v, s.typing, s.text = s.text, False, ''
+                            if not new:
+                                tell(q, v)
+                            elif v.strip():
+                                s.add(*_tabs_read(v))
+                                start(s.L[-1])
+                        elif k in ('\x7f', '\b'):
+                            s.text = s.text[:-1]
+                        elif k == 'space':
+                            s.text += ' '
+                        elif len(k) == 1:
+                            s.text += k
+                    elif k in ('y', 'Y', 'n', 'N') and not s.zoom and q['state'] == 'ask':
+                        tell(q, k)
+                    elif k == 'q':
+                        return 0
+                    elif k in ('o', 'space'):
+                        s.all()
+                    elif k == 'esc':
+                        s.all(False)
+                    elif k in tuple('123456789'):
+                        s.open(int(k) - 1)
+                    elif k in ('left', 'right'):
+                        s.open((s.cur + (1 if k == 'right' else -1)) % len(s.L))
+                    elif k == 't':
+                        new = s.typing = True
+                    elif k in ('i', 'enter'):
+                        new = False
+                        if s.zoom:
+                            s.open(s.cur)
+                        else:
+                            s.typing = True
+                    elif k == 'r':
+                        stop(q['kid'])
+                        q['log'], q['p'] = [], None
+                        s.set(s.cur, 'run')
+                        start(q)
+                    elif k == 'x' and len(s.L) > 1:
+                        stop(q['kid'])
+                        s.drop(s.cur)
+    finally:
+        for kid in kids:
+            stop(kid)
+        signal.signal(signal.SIGTERM, before)
+
+
 def main():
     if os.name == 'nt':
         os.system('')  # turns on colors in the Windows terminal
@@ -20713,6 +21250,8 @@ def main():
         return _git_main(args[1:])
     if args[:1] == ['xray']:
         return _xray_main(args[1:])
+    if args[:1] == ['tabs']:
+        return _tabs_main(args[1:])
     if args[:1] == ['stars']:
         return _stars_main(args[1:])
     if args[:1] == ['crowd']:

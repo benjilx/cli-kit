@@ -59,7 +59,7 @@ python3 cli_kit.py
 | For | Pieces |
 | :-- | :-- |
 | **[Agents](#agents)** | [Skeleton agents](#skeleton-agents), [Glitch agents](#glitch-agents), [Agents running](#agents-running), [Agent X-ray](#agent-x-ray), [Agent star map](#agent-star-map), [Glitch usage](#glitch-usage), [Project usage](#project-usage), [Usage meter](#a-usage-meter-for-agents), [Permission card](#a-permission-card-for-agents), [Question card](#a-question-card-for-agents), [Status line](#a-status-line-for-agents), [A subagent tree](#a-subagent-tree), [An agent receipt](#an-agent-receipt), [Thinking that folds](#thinking-that-folds), [Compacting, quite literally](#compacting-quite-literally) |
-| **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Glitch safari](#glitch-safari), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
+| **[Spinners](#spinners)** | [34 agent spinners](#34-agent-spinners), [Glitch spinners](#glitch-spinners), [Glitch animals](#glitch-animals), [Twelve more glitch animals](#twelve-more-glitch-animals), [Glitch safari](#glitch-safari), [Dev tool loaders](#dev-tool-loaders), [Glitch creatures](#glitch-creatures), [Action spinners](#action-spinners), [Eight that show the job](#eight-spinners-that-show-what-the-job-is-doing), [The cursor is the loader](#the-cursor-is-the-loader), [Make your own spinner](#make-your-own-spinner) |
 | **[Loaders and progress bars](#loaders-and-progress-bars)** | [24 loading states](#24-loading-states), [10 animals](#10-animals), [10 that are two lines tall](#10-that-are-two-lines-tall), [12 tqdm bars](#12-tqdm-bars), [Twelve of blocks, dots, and lines](#twelve-loaders-made-of-blocks-dots-lines-and-color), [Six more loaders](#six-more-loaders), [Six loaders in blood red](#six-loaders-in-blood-red), [Space loaders](#space-loaders), [Planets](#planets), [Optical illusions](#optical-illusions), [12 Christmas loaders](#12-christmas-loaders), [Elevator loader](#elevator-loader), [The window is the progress bar](#the-window-is-the-progress-bar) |
 | **[Uploads, downloads, and errors](#uploads-downloads-and-errors)** | [Upload states](#upload-states), [Download states](#download-states), [Error states](#error-states), [Success states](#success-states), [Download waves](#download-waves), [Galaxy download](#galaxy-download), [Unzip, quite literally](#unzip-quite-literally) |
 | **[Controls](#controls)** | [Glitch controls](#glitch-controls), [Liquid metal controls](#liquid-metal-controls), [Controls for the terminal](#controls-for-the-terminal), [Four more controls](#four-more-controls-and-two-that-got-better), [Pick one from a list](#pick-one-from-a-list), [Dark mode on a pull cord](#dark-mode-on-a-pull-cord) |
@@ -750,6 +750,55 @@ cli-kit safari dragon npm test
 - **All twelve at once** need a window 63 wide and 36 high. In a smaller one you see six, and then the other six.
 
 In code, `safariLines('owl', seconds, { end, text, said })` gives the three lines to draw. In Python it is `safari_lines`.
+
+### Dev tool loaders
+
+Ten loaders tied to the tools you use. Put `cli-kit tools` in front of a command, and the right one shows up: the gopher for Go, the robot for Android, the llama for Ollama.
+
+```bash
+cli-kit tools go build
+cli-kit tools ./gradlew assembleDebug
+cli-kit tools ollama pull llama3
+```
+
+<p align="center"><img src="previews/tools.gif" width="560" alt="Ten loaders in a terminal, two side by side, each with the tool it goes with. A gopher digs, a panda chops bamboo, a rabbit delivers letters, a dolphin jumps, a lobster swims backward, a green robot runs after its own head, a duck dives for a fish, a ghost comes and goes, a capybara sits in a hot spring with an orange on its head, and a llama spits"></p>
+
+| Loader | Shows up for |
+| --- | --- |
+| `gopher` | `go` |
+| `panda` | `python` or `python3`, when the script imports pandas |
+| `rabbit` | `rabbitmqctl`, `rabbitmqadmin` |
+| `dolphin` | `mysql -e`, `mysqldump` |
+| `lobster` | `openclaw agent` |
+| `robot` | `gradle`, `./gradlew`, `adb` |
+| `duck` | `duckdb -c` |
+| `ghost` | `ghostty` |
+| `capybara` | `capy` |
+| `llama` | `ollama` |
+
+- **The words match the command.** `go test` says "Testing in Go" and then "Tests passed".
+- **You still get the output.** What the command printed is shown when the loader is done, and you get the command's own exit code back.
+- **If you type into it,** like `mysql` or `ollama run llama3`, it opens as usual with no loader.
+- **Any of them, around any command:** `cli-kit tools gopher npm test`.
+- **Your own words:** `cli-kit tools gopher --say "Compiling" --done "Shipped" make build`. `--say` and `--done` also work with `creatures`, `animals`, `critters`, `safari`, `glitch`, `working`, and `bones`.
+
+In code, `toolLines('gopher', seconds, { end, text, said })` gives the three lines to draw, and `toolFor(['go', 'build'])` says which one goes with a command. In Python they are `tool_lines` and `tool_for`.
+
+### Glitch creatures
+
+Six creatures with a job to do: `zombie`, `yeti`, `mummy`, `cyclops`, `monster`, and `devil`. The zombies are processes that will not stop, the yeti freezes your versions, and the devil deploys on Friday.
+
+```bash
+cli-kit creatures
+cli-kit creatures zombie npm test
+```
+
+<p align="center"><img src="previews/creatures.gif" width="480" alt="Six glitch creatures in a terminal, one under the other, each with its name on top. Zombies climb out of the ground, a yeti throws snowballs, a mummy comes undone, a cyclops eats blocks, a monster smashes bugs with a club, and a devil laughs over the flames"></p>
+
+- **It runs your command,** and the creature stops when the command is done. You get the command's own exit code back.
+- **If it fails,** the creature is gone at once and you see what the command printed.
+
+In code, `creatureLines('zombie', seconds, { end, text, said })` gives the three lines to draw. In Python it is `creature_lines`.
 
 ### Action spinners
 

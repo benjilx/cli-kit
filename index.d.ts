@@ -268,6 +268,20 @@ export const SAFARI: string[];
 export function safariLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
 /** All twelve, two side by side, each with its name on top. tall: false is for a small window: six, and then the other six. */
 export function safariAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** The ten tool animals: gopher, panda, rabbit, dolphin, lobster, robot, duck, ghost, capybara, and llama. */
+export const TOOLS: string[];
+/** Which tool animal goes with a command: [kind, text, said]. Only [kind] if it says its usual words, null if you type into that command, and undefined if there is none. */
+export function toolFor(command: string[]): string[] | null | undefined;
+/** One tool animal, t seconds in: three lines, 51 wide. end is when the job was done, and text and said are your own words. */
+export function toolLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All ten, two side by side. tall: false is for a small window. */
+export function toolsAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
+/** The six glitch creatures: zombie, yeti, mummy, cyclops, monster, and devil. */
+export const CREATURES: string[];
+/** One glitch creature, t seconds in: three lines, 51 wide. end is when the job was done, and text and said are your own words. */
+export function creatureLines(kind: string, t: number, options?: { end?: number | null; text?: string; said?: string; bg?: number[]; color?: boolean | 256 }): string[];
+/** All six, one under the other. tall: false leaves out the names. */
+export function creaturesAll(t: number, options?: { tall?: boolean; bg?: number[]; color?: boolean | 256 }): string[];
 /** The six git commands: commit, push, pull, merge, stash, and revert. */
 export const GITS: string[];
 /** One git command, t seconds in: three lines, 47 wide. end is when it was done, and bad is what went wrong, such as 'Conflict'. */

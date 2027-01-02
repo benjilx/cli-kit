@@ -27,7 +27,7 @@ import sys
 import threading
 import time
 
-__all__ = ['elevator_lines', 'ACTIONS', 'action_lines', 'action_all', 'action_spin', 'CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
+__all__ = ['TOOLS', 'tool_for', 'tool_lines', 'tools_all', 'CREATURES', 'creature_lines', 'creatures_all', 'elevator_lines', 'ACTIONS', 'action_lines', 'action_all', 'action_spin', 'CHROME', 'chrome_start', 'chrome_step', 'chrome_down', 'chrome_drag', 'chrome_up', 'chrome_auto', 'chrome_lines', 'DOWNLOADS', 'download_lines', 'download_all', 'FAILS', 'fail_lines', 'fail_all', 'UPLOADS', 'upload_lines', 'upload_all', 'zip_lines', 'zip_list', 'zip_near', 'zip_sample', 'toast_lines', 'toast_sample', 'touch_parse', 'lamp_start', 'lamp_step', 'lamp_near', 'lamp_lines', 'lamp_colors', 'play', 'play_run', 'burn', 'burn_check', 'typo', 'heat', 'trail', 'trail_stops', 'trail_read', 'cursor', 'cursor_done', 'cursor_run', 'snow_start', 'snow_step', 'snow_text', 'snow_draw', 'snow_run', 'globe', 'globe_where', 'globe_done', 'globe_run', 'sun_times', 'sunset_tint', 'sunset_strip', 'sunset_play', 'toss_scene', 'toss_shot', 'toss_zone', 'toss_bar', 'toss_frame', 'toss_check', 'toss_run', 'LIVE', 'MORSE', 'live', 'live_lines', 'live_spin', 'morse_units', 'beat', 'loader_lines', 'LINE_LOADERS', 'control_wheel', 'control_toggle', 'control_search', 'control_dial', 'wheel_step', 'toggle_step', 'search_step', 'search_key', 'dial_step', 'stepper_step', 'range_key', 'range_step', 'pair_key', 'pair_keys', 'pair_view', 'pair_fill', 'pair_invite', 'pair_clean', 'pair_host', 'pair_join', 'LOADERS', 'loader', 'control_color', 'control_range', 'control_button', 'control_stepper', 'control_chips', 'control_dropdown', 'controls_frame', 'BARS', 'TQDM', 'TOYS', 'SPINNERS', 'bar', 'toy', 'spin', 'track', 'tqdm', 'subway', 'waves', 'ZOO', 'BLOOD', 'make', 'make_press', 'make_run', 'statusline', 'statusline_read', 'agents', 'agents_demo', 'agents_live', 'receipt', 'think', 'think_demo', 'think_live', 'think_size', 'aquarium', 'aquarium_run', 'parallel', 'parallel_demo', 'parallel_live', 'parallel_run', 'board', 'board_flap', 'board_settle', 'board_demo', 'board_live', 'board_run', 'board_line', 'waterfall', 'waterfall_demo', 'waterfall_settle', 'waterfall_run', 'EFFECTS', 'effect', 'reveal', 'POSES', 'cat', 'monitor', 'push', 'CHARTS', 'chart', 'WEATHER', 'weather', 'pet', 'pick', 'pick_run', 'steps', 'steps_run', 'allow', 'allow_run', 'ask', 'ask_run', 'XMAS', 'xmas', 'xmas_grid', 'xmas_list', 'xmas_loading', 'christmas', 'meter', 'Meter', 'compact', 'compact_run', 'border', 'border_each', 'title']
 
 # Every bar is a function (p, w, f, h) that returns pieces of text: (text, 1) is bright, (text, 0) is dim, (text, 'red') is red.
 # p = 0 to 1, w = width in characters, f = a tick that goes up 30 times a second, h = 0 to 1 after it reaches 100%.
@@ -11332,6 +11332,29 @@ def _sheet_percent(text):
     return p
 
 
+_SHEET_OWN = {}
+
+
+def _sheet_words(args):
+    """--say "Compiling" --done "Shipped" before the command, or after the name of the piece: your own words in place of the ones it comes with. Gives back the rest."""
+    a = list(args)
+    at = 1 if a and a[0][:1] != '-' else 0
+    while a[at:at + 1] in (['--say'], ['--done']):
+        if len(a) < at + 2:
+            raise ValueError('{0} needs words after it, like {0} "{1}"'.format(a[at], 'Compiling' if a[at] == '--say' else 'Shipped'))
+        _SHEET_OWN['text' if a[at] == '--say' else 'said'] = a[at + 1]
+        del a[at:at + 2]
+    return a
+
+
+def _sheet_fit(words, n):
+    return words[:n - 1].rstrip() + '…' if len(words) > n else words
+
+
+def _sheet_own(key, cols):
+    return _sheet_fit(_SHEET_OWN[key], cols - 32 - (2 if key == 'said' else 0)) if key in _SHEET_OWN else None
+
+
 def _sheet_run(name, args, rows, cols, hold, seconds, draw, keep=True, seen=None):
     """Runs a command and draws while it runs. draw(t, p, end, ok, bg, color) gives the lines. p follows the percent the command prints. keep False leaves at once if it fails. seen is a dict that gets what the command printed."""
     size = _tc_size()
@@ -14523,7 +14546,7 @@ def _glitch_main(args):
     if kind not in _GL_KINDS:
         print('No glitch spinner called "{}". Try one of these: {}'.format(kind, ', '.join(GLITCHES)), file=sys.stderr)
         return 1
-    return _sheet_run('glitch', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: glitch_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, None, None, bg, color), False)
+    return _sheet_run('glitch', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: glitch_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, _sheet_own('text', 47), _sheet_own('said', 47), bg, color), False)
 
 
 # animals: six glitch animals
@@ -14934,7 +14957,7 @@ def _animals_main(args):
     if kind not in _AN_KINDS:
         print('No glitch animal called "{}". Try one of these: {}'.format(kind, ', '.join(ANIMALS)), file=sys.stderr)
         return 1
-    return _sheet_run('animals', cmd, 3, 47, 1.8, 8.4, lambda t, p, end, ok, bg, color: animal_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, None, None, bg, color), False)
+    return _sheet_run('animals', cmd, 3, 47, 1.8, 8.4, lambda t, p, end, ok, bg, color: animal_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, _sheet_own('text', 47), _sheet_own('said', 47), bg, color), False)
 
 
 # critters: twelve more glitch animals
@@ -15594,7 +15617,7 @@ def _critters_main(args):
     if kind not in _CT_KINDS:
         print('No critter called "{}". Try one of these: {}'.format(kind, ', '.join(CRITTERS)), file=sys.stderr)
         return 1
-    return _sheet_run('critters', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: critter_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, None, None, bg, color), False)
+    return _sheet_run('critters', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: critter_lines(kind, t, (end if ok else None) if cmd else _AN_FULL, _sheet_own('text', 51), _sheet_own('said', 51), bg, color), False)
 
 
 # safari: twelve more glitch animals, the third set
@@ -15605,6 +15628,21 @@ _SF_BUTT = 1.5  # seconds from one hit of the ram to the next
 
 def _sf_part(v, a, b):
     return _gl_ease(_px_one((v - a) / (b - a)))
+
+
+class _SfAt:
+    """Where an animal is and what it is doing. Anything that was not set is None."""
+
+    def __init__(self, **k):
+        self.__dict__.update(k)
+
+    def __getattr__(self, k):
+        return None
+
+
+def _sf_at(rows, i):
+    """One row, or one letter of it, or None if there is none there."""
+    return rows[i] if rows and 0 <= i < len(rows) else None
 
 
 class _SfPic:
@@ -15663,7 +15701,7 @@ class _SfPen:
 
     def path(self, pts, r, ink):
         for i in range(len(pts) - 1):
-            self.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], r[i] if isinstance(r, tuple) else r, ink)
+            self.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], r(i) if callable(r) else r[i] if isinstance(r, tuple) else r, ink)
         return self
 
     def leg(self, hx, hy, fx, fy, long, bend, r, ink):
@@ -16366,7 +16404,1429 @@ def _safari_main(args):
     if kind not in _SF_KINDS:
         print('No animal called "{}" here. Try one of these: {}'.format(kind, ', '.join(SAFARI)), file=sys.stderr)
         return 1
-    return _sheet_run('safari', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: safari_lines(kind, t, (end if ok else None) if cmd else _SF_FULL, None, None, bg, color), False)
+    return _sheet_run('safari', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: safari_lines(kind, t, (end if ok else None) if cmd else _SF_FULL, _sheet_own('text', 51), _sheet_own('said', 51), bg, color), False)
+
+
+# tools: ten animals that go with the tools developers use. The drawings are the same as in tools.js
+
+def _tl_drops(B, x, y, l, n, wide, high, ink):
+    if l > 0 and l < 1:
+        for i in range(n):
+            s = (i + .5) / n * 2 - 1
+            B.oval(x + s * wide * (.35 + .65 * l), y - (1 - .55 * abs(s)) * high * 4 * l * (1 - l), .85, .85, ink)
+
+
+def _tl_letter(M, x, y, g=0):
+    c = math.cos(g)
+    s = math.sin(g)
+    X0 = x if g else _tc_near(x)
+    Y0 = y if g else _tc_near(y)
+    M.fill(lambda X, Y: abs((X - X0) * c + (Y - Y0) * s) < 3.3 and abs((Y - Y0) * c - (X - X0) * s) < 2.2, lambda X, Y: (*_GL_RED, 1) if (X - X0) * c + (Y - Y0) * s > .9 and (Y - Y0) * c - (X - X0) * s < -.4 else _GL_WHITE)
+
+
+def _tl_fish(A, x, y, way, t, ink=_GL_RED):
+    return A.oval(x, y, 2.2, 1.25, ink).line(x - 1.6 * way, y, x - 3.5 * way, y - 1 + .6 * math.sin(t * 34), .6, ink).line(x - 1.6 * way, y, x - 3.5 * way, y + 1 + .6 * math.sin(t * 34), .6, ink)
+
+
+def _tl_dots(M, rows, x0, y0, ink):
+    def at(x, y):
+        l = _sf_at(rows, _tc_near(y - y0))
+        c = l and _sf_at(l, _tc_near(x - x0))
+        return c if c and c != '.' else ''
+
+    M.fill(lambda x, y: at(x, y), lambda x, y: ink.get(at(x, y)) or None)
+
+
+_TL_FACE = ('cc.wwwccccwww.cc', 'ccwwwwccccwwwwcc', 'ccwoowccccwoowcc', 'ccwoowccccwoowcc', 'cccctttootttcccc', 'ccccttttttttcccc', '.cccttttttttccc.', '..ccttttttttcc..', 'ttccttwwwwttcctt', 'ttccttwwwwttcctt', '..ccttoooottcc..', '..cccccccccccc..')
+_TL_BEAR = ('.....dd..wwwwww..dd.....', '....dddd.wwwwww.dddd....', '....ddddwwwwwwwwdddd....', '.....ddwwwwwwwwwwdd.....', '...wwwwooowwwwooowwww...', '...wwwoooowwwwoooowww...', '...wwoooowwoowwooooww...', '....wwwwwwwwwwwwwwww....', '.ddddd.wwwwwwwwww.ddddd.', 'ddddd.wwwwwwwwwwww.ddddd', 'dddd..wwwwwwwwwwww..dddd', '.ddddd............ddddd.')
+_TL_CAPY = ('............cc.cc.................', '............ccccc.................', '..cccccccccccccc..................', '.ccccccccccccccc..................', 'dcccccoocccccccc..................', 'dodcccoocccccccc..................', 'ddccccccccccccccbbbbbbbbbbbbbbbbb.', 'coooocccccccccccbbbbbbbbbbbbbbbbbb')
+_TL_PROMPT = ('oo.....', '.oo....', '..oo...', '.oo....', 'oo..ooo')
+_TL_HEAD = ('.g......g.', '..gggggg..', '.gggggggg.', 'gg..gg..gg', 'gggggggggg')
+_TL_SPOT = (-8, 15, -1, 21, -7, 9)
+_TL_ORANGE = (255, 146, 48)
+
+
+def _tl_gopher(t, u):
+    # down one hole, under the floor, and up out of another
+    S = 1.7
+    TOP = 4
+    home = -2
+
+    def at(s):
+        k = s / S + .8
+        n = math.floor(k)
+        q = k - n
+        a = _TL_SPOT[n % 6]
+        b = _TL_SPOT[(n + 1) % 6]
+        return _SfAt(a=a, b=b, x=_an_mix(a, b, _sf_part(q, .1, .56)), up=1 - _sf_part(q, 0, .1) if q < .1 else 0 if q < .56 else _sf_part(q, .56, .66) + .2 * math.sin(math.pi * _px_one((q - .6) / .14)), dig=q > .08 and q < .6, look=math.sin((q - .68) / .32 * 2 * math.pi) if q > .68 else 0)
+
+    p = at(t if u < 0 else t - u)
+    wave = 0
+    if u >= 0:
+        s = p
+        p = _SfAt(a=s.x, b=home, x=_an_mix(s.x, home, _sf_part(u, .1, .32)), up=s.up * (1 - _sf_part(u, 0, .1)) if u < .1 else _sf_part(u, .32, .44) + .22 * math.sin(math.pi * _px_one((u - .38) / .18)), dig=u > .08 and u < .34, look=0)
+        wave = _sf_part(u, .44, .6)
+    M = _SfPic()
+    way = 1 if p.b > p.a else -1
+    lo = min(p.a, p.x)
+    hi = max(p.a, p.x)
+    blink = u >= 0 and (u % 1.5) > 1.38
+    x0 = _tc_near(p.x / 2) * 2 - 7.5
+    y0 = -5.5 + max(-1, _tc_near(10 * (1 - p.up)))
+    look = _tc_near(p.look)
+    if p.up > .02:
+        INK = {'c': _GL_CYAN, 't': (*_SF_TAN, .3), 'w': (*_GL_WHITE, .5)}
+
+        def at2(x, y):
+            m = _tc_near(x - x0)
+            n = _tc_near(y - y0)
+            if n > 11 or n < 0 or m < 0 or m > 15:
+                return '.'
+            c = _sf_at(_TL_FACE[n], m)
+            if n == 2 or n == 3:
+                if c == 'o':
+                    c = 'w'
+                if c == 'w' and _sf_at(_TL_FACE[n], m - look) == 'o' and not (blink and n == 2):
+                    c = 'o'
+            return '.' if wave and n > 7 and m > 13 else c
+
+        M.fill(lambda x, y: at2(x, y) != '.', lambda x, y: INK.get(at2(x, y)) or None)
+        if wave:
+            g = 1.6 * math.sin(u * 13) * max(.3, 1.4 - u)
+            M.at(x0 + 7.5, 0).path(((7, 3), (11, 2.4), (13 + g, _an_mix(3, -4, wave))), 1.05, _GL_CYAN).oval(13 + g, _an_mix(3, -4, wave), 1.3, 1.2, _SF_TAN)
+    pic = M.show()
+    D = _SfPic()
+    E = D.at(0, 0)
+    if p.dig:
+        for i in range(9):
+            c = t * 3.4 + i / 9
+            l = c - math.floor(c)
+            g = _el_rnd(math.floor(c), i)
+            E.oval(p.x - way * (1 + 11 * l * g), TOP - 1 - (4 + 13 * _el_rnd(i, math.floor(c))) * l * (1 - l) * 1.5, .8, .8, _SF_BROWN if i % 3 else _SF_TAN)
+    dirt = D.show()
+    pop = _px_one(p.up * 3)
+
+    def draw(x, y):
+        d = x - p.x
+        hill = 3.4 * math.exp(-(d / 3.8) ** 2) if p.dig else 0
+        lip = pop * max(0, 1.7 * (1 - ((abs(d) - 10) / 2.6) ** 2))
+        top = TOP - max(hill, lip)
+        if pop and not p.dig and abs(x - x0 - 7.5) < 8 and y < 6:
+            return pic(x, y)
+        if y > TOP + 1:
+            return None if p.dig and x > lo - 2 and x < hi + 2 else (*_ct_dim(_SF_BROWN, .7), 0) if (_tc_near(x) % 7) == 0 else None
+        if y > top:
+            return (*_SF_BROWN, 40)
+        return dirt(x, y) or pic(x, y)
+
+    return draw
+
+
+def _tl_rabbit(t, u):
+    # one letter at a time, as fast as it can
+    S = 2.6
+    BOX = 25.5
+    L = -14
+    R = 12
+
+    def at(s):
+        k = s / S + .12
+        q = k - math.floor(k)
+        go = q / .42 if q < .42 else 1 if q < .54 else 1 - (q - .54) / .4 if q < .94 else 0
+        return _SfAt(q=q, x=_an_mix(L, R, go), way=1 if q < .46 else math.cos(math.pi * (q - .46) / .08) if q < .54 else -1 if q < .94 else -math.cos(math.pi * (q - .94) / .06), mv=1 if q < .42 or q > .54 and q < .94 else 0, hop=q / .42 * 3 if q < .42 else (q - .54) / .4 * 3 if q > .54 else 0, has=q < .42, fly=(q - .42) / .1 if q > .42 else 0)
+
+    p = at(t if u < 0 else t - u)
+    sit = 0
+    if u >= 0:
+        s = p
+        p = _SfAt(x=_an_mix(s.x, 6, _sf_part(u, 0, .3)), way=_an_mix(s.way, 1, _sf_part(u, 0, .12)) if s.way < 0 else 1, mv=1 if u < .3 else 0, hop=u / .15, has=u < .28, fly=(u - .28) / .2 if u > .28 else 0)
+        sit = _sf_part(u, .46, .64)
+    M = _SfPic()
+    B = M.at(0, 0)
+    b = p.hop - math.floor(p.hop)
+    air = math.sin(math.pi * b) * p.mv
+    A = M.at(p.x, .6 - 2.3 * air, -.26 * math.cos(math.pi * b) * p.mv - .16 * sit, p.way)
+    st = air
+    flop = 1 - .5 * air if p.mv else 0
+    tw = 2.2 * max(0, math.sin(u * 7)) ** 3 if u > .7 else 0
+    sniff = .7 * max(0, math.sin(u * 16)) if u > .6 else 0
+    hx = _an_mix(5, 3.6, sit)
+    hy = _an_mix(-1.5, -2, sit)
+    if p.has:
+        lx, ly = A.to(hx + 5.2, hy + 2)
+        _tl_letter(M, lx, ly)
+    if p.fly > 0 and p.fly < 1:
+        lx, ly = A.to(hx + 5.2, hy + 2)
+        _tl_letter(M, _an_mix(lx, BOX, p.fly), _an_mix(ly, -1.2, p.fly) - 3 * math.sin(math.pi * p.fly), p.fly * 2 * math.pi)
+    A.eye(hx + .6, hy - .4, .7).oval(hx + 2.5, hy + .6 - sniff, .7, .6, _GL_WHITE).oval(hx, hy, 2.7, 2.1, _TL_ORANGE)
+    for o in (0, 1):
+        A.line(hx - .6 - o, hy - 1.4, hx - _an_mix(.2 + o * 2, 5.4 + o, flop) - o * .4, hy - _an_mix(5 - o * .3 - tw * o, 3 - o * 1.5, flop), .85, _ct_dim(_TL_ORANGE, .68) if o else _TL_ORANGE)
+    A.oval(-6.2, .6, 1.5, 1.4, _GL_WHITE).line(2.2, .2, hx - .6, hy + .6, 1.7, _TL_ORANGE).oval(-.6, .9, 4.8, 2.4, _TL_ORANGE).oval(-3, 1.4, 3, 2.7, _TL_ORANGE)
+    for o, c in ((0, _TL_ORANGE), (1.3, _ct_dim(_TL_ORANGE, .6))):
+        A.path(((2.8, 1.6), (3 + 3.6 * st + o * .7, _an_mix(4.3, 3, st))), .8, c)
+        A.path(((-3, 2.6), (-3.4 - 2.6 * st - o * .5, _an_mix(4.3, 3.4, st)), (-1.2 - 5.8 * st - o * .5, _an_mix(4.3, 4.2, st))), .8, c)
+    if p.mv:
+        for i in range(5):
+            c = t * 3 + i / 5
+            l = c - math.floor(c)
+            B.oval(p.x - p.way * (7 + 11 * l), 5 - 5 * l * (1 - l) * 2 * _el_rnd(math.floor(c), i), .75, .75, _GL_GOLD)
+    since = ((p.q - .52) * S if p.fly > 1 and p.q < .8 else -1) if u < 0 else u - .48
+    flag = (_sf_part(since, 0, .1) * (1 - _sf_part(since, .5, .66)) if since > 0 else 0) if u < 0 else _sf_part(since, 0, .1)
+    jolt = .9 * math.sin(since * 50) * (1 - since * 4) if since > 0 and since < .25 else 0
+    B.line(BOX + 3.4 + jolt, -1.4, BOX + 3.4 + jolt, _an_mix(.6, -4.6, flag), .7, _GL_RED)
+    M.fill(lambda x, y: abs(x - BOX - jolt) < 3.1 and y > -3.4 + max(0, abs(x - BOX - jolt) - 1.6) * .9 and y < 1.6, lambda x, y: None if abs(x - BOX - jolt) < 1.6 and abs(y + .5) < .5 else _SF_BLUE)
+    B.line(BOX, 1, BOX, 5, .8, _GL_GRAY)
+    for i in range(3):
+        M.fill(lambda x, y, i=i: abs(x + 26 - i % 2) < 2.8 and y > 3.6 - i * 2 and y < 5 - i * 2, _GL_WHITE)
+    return M.show(lambda x, y: _sf_ground(x, y))
+
+
+def _tl_dolphin(t, u):
+    # out of the water on one side, and back in on the other
+    S = 1.35
+    LV = 3.2
+    k = (t if u < 0 else t - u) / S + .34
+    n = math.floor(k)
+    q = k - n
+    late = u > .32
+    dir = -1 if not late and n % 2 else 1
+    h0 = q * 1.4
+    h = h0 if u < 0 else h0 + u * 3.4
+    M = _SfPic()
+    B = M.at(0, 0)
+    I = _SF_BLUE
+    D = _ct_dim(_SF_BLUE, .62)
+
+    def P(p):
+        return (dir * (p * 50 - 25), 5.4 - p * 24 if p < 0 else 5.4 + (p - 1) * 24 if p > 1 else 5.4 - 7.9 * math.sin(math.pi * p))
+
+    up = 0 if u < 0 else _sf_part(u, .32, .54)
+    N = 11
+    W = (.6, .8, 1.9, 2.3, 2.4, 2.35, 2.1, 1.7, 1.3, 1, .8)
+    hop = 1.5 * abs(math.sin((u - .5) * 8)) * _px_one(1.5 - u) if late else 0
+    pts = tuple((8 - i * 2.1, _an_mix(11, -1.3, up) + .05 * (i - 3) ** 2 + (.35 + hop) * math.sin(t * 7 - i * .55)) if late else P(h - i * .034) for i, _ in enumerate(W))
+
+    def nrm(i):
+        a = _sf_at(pts, max(0, i - 1))
+        b = _sf_at(pts, min(N - 1, i + 1))
+        dx = a[0] - b[0]
+        dy = a[1] - b[1]
+        d = math.hypot(dx, dy) or 1
+        return (dy / d * dir, -dx / d * dir, dx / d, dy / d)
+
+    def off(i, up_, along=0):
+        v = nrm(i)
+        return (pts[i][0] + v[0] * up_ + v[2] * along, pts[i][1] + v[1] * up_ + v[3] * along)
+
+    flap = 1.1 * math.sin(t * 18)
+    B.eye(*off(2, .5), .85)
+    B.path((off(3, -1.5), off(4, -1.8), off(5, -1.8), off(6, -1.5)), .7, _GL_WHITE)
+    B.path((off(4, 1.6), off(int(5.5), 4), off(6, 1.6)), .7, I)
+    B.path((off(4, -1.4), off(5, -3.6)), .7, I)
+    for s in (-1, 1):
+        B.line(*_sf_at(pts, N - 1), *off(N - 1, s * 2.4 + flap, -3), .9, I)
+    for i in range(N - 1):
+        B.line(*pts[i], *_sf_at(pts, i + 1), (W[i] + _sf_at(W, i + 1)) / 2, I)
+
+    def splash(x, when, rate, big=1):
+        return _tl_drops(B, x, LV, (h - when) / rate, 9, 8 * big, 6 * big, _GL_CYAN)
+
+    if not late:
+        splash(-dir * 20, .09, .55)
+        splash(dir * 20, .92, .5, 1.1)
+    if u >= 0:
+        _tl_drops(B, -2, LV, (u - .34) / .4, 11, 15, 6, _GL_CYAN)
+    pic = M.show()
+    return lambda x, y: _sf_sea(x, y, LV, t if u < 0 else t - .6 * max(0, u - .5)) or (None if y > LV + 1 else pic(x, y))
+
+
+def _tl_duck(t, u):
+    # along the top, upside down, and up with lunch
+    S = 3.2
+
+    def at(s):
+        k = s / S + .22
+        q = k - math.floor(k)
+        return _SfAt(q=q, x=_an_mix(-38, 1, q / .32) if q < .32 else _an_mix(1, 5, (q - .32) / .44) if q < .76 else _an_mix(5, 38, (q - .76) / .24), lean=1.72 * _sf_part(q, .33, .41) * (1 - _sf_part(q, .6, .68)), fish=1 - _sf_part(q, .72, .76) if q > .56 and q < .76 else 0, kick=_sf_part(q, .36, .42) * (1 - _sf_part(q, .6, .66)))
+
+    p = at(t if u < 0 else t - u)
+    flap = 0
+    if u >= 0:
+        g = _sf_part(u, 0, .26)
+        p = _SfAt(way=-1 if p.x > -2 and u < .2 else 1, x=_an_mix(p.x, -4, g), lean=p.lean * (1 - g), fish=1 if u > .1 else p.fish, kick=p.kick * (1 - g), q=0)
+        flap = _sf_part(u, .26, .36) * (1 - _sf_part(u, 1, 1.25))
+    M = _SfPic()
+    B = M.at(0, 0)
+    bob = .35 * math.sin(t * 6)
+    A = M.at(p.x, _an_mix(.1, 2.8, _px_one(p.lean)) + bob, p.lean, p.way or 1)
+    tail = math.sin(t * 20) * (.5 if u < 0 else .9 * _px_one(1.5 - u))
+    I = _GL_GOLD
+    WING = (226, 148, 20)
+    gulp = -.9 * math.sin(math.pi * (p.q - .7) / .1) if u < 0 and p.q > .7 and p.q < .8 else 0
+    hy = -3.1 + gulp
+    if p.fish > .1:
+        fx, fy = A.to(11, hy + .9)
+        _tl_fish(M.at(fx, fy, 0, 1, p.fish), 1.2, 0, 1, t)
+    A.eye(5.6, hy - .5, .75).path(((7, hy + .4), (9.6, hy + .7)), .95, _TL_ORANGE).oval(5, hy, 2.8, 2.3, I)
+    A.line(3.6, 1, 4.6, hy + 1, 1.7, I)
+    if flap > .05:
+        w = math.sin(u * 30)
+        for o in (0, 1):
+            A.path(((-.4 - o, .6), (-3 - o, -2.2 - 2.4 * w * flap), (-6.4 - o * 2, -2.6 - 4 * w * flap)), lambda i: (1.6, 1.1)[i], _ct_dim(I, .55) if o else WING)
+    else:
+        A.oval(-1.4, .9, 3.2, 1.3, WING)
+    A.path(((-4.6, .8), (-8.2, -1.8 + tail)), 1.2, I).oval(0, 1.5, 6.3, 3.2, I)
+    for s in (-1, 1):
+        z = p.kick * 2.2 * math.sin(t * 24) * s
+        A.path(((-2.2, 3), (-6.4, 3.4 + s * 1.5 + z), (-8.4, 2.6 + s * 1.5 + z)), .75, _TL_ORANGE)
+    if u < 0:
+        _tl_drops(B, p.x + 4, 3.4, (p.q - .36) / .12, 8, 9, 6, _GL_CYAN)
+        _tl_drops(B, p.x + 5, 3.4, (p.q - .6) / .13, 9, 11, 6.4, _GL_CYAN)
+    wet = 3.3
+    pic = M.show()
+
+    def draw(x, y):
+        d = p.x - 7 - x
+        w = _sf_sea(x, y, wet - (.9 * abs(math.sin(d * .5)) * (1 - d / 22) if d > 0 and d < 22 and p.kick < .5 and u < 0 else 0), t * .8)
+        return w or (None if y > wet + 1 else pic(x, y))
+
+    return draw
+
+
+def _tl_llama(t, u):
+    # it thinks about it for a while first
+    S = 3.5
+    HIT = 28.5
+    X0 = -13
+
+    def at(s):
+        k = s / S + .3
+        q = k - math.floor(k)
+        return _SfAt(q=q, x=_an_mix(-42, X0, q / .27) if q < .27 else X0 if q < .8 else _an_mix(X0, 42, (q - .8) / .2), mv=1 if q < .27 or q > .8 else 0, chew=_sf_part(q, .27, .31) * (1 - _sf_part(q, .52, .56)), back=_sf_part(q, .54, .61) * (1 - _sf_part(q, .625, .645)), snap=_sf_part(q, .625, .645) * (1 - _sf_part(q, .7, .76)), spit=(q - .635) * S, gone=_sf_part(q, .9, .98))
+
+    p = at(t if u < 0 else t - u)
+    if u >= 0:
+        s = p
+        g = _sf_part(u, 0, .2)
+        p = _SfAt(way=-1 if s.x > X0 + 2 and u < .17 else 1, x=_an_mix(s.x, X0, g), mv=1 if u < .2 and abs(s.x - X0) > 2 else 0, chew=_sf_part(u, .7, .8) * .8, back=_sf_part(u, .1, .24) * (1 - _sf_part(u, .28, .32)), snap=_sf_part(u, .28, .32) * (1 - _sf_part(u, .44, .6)), spit=u - .3, gone=0)
+    M = _SfPic()
+    B = M.at(0, 0)
+    a = t * 21
+    rate = 1 if u < 0 else .55
+    A = M.at(p.x, .3 - .5 * abs(math.sin(a)) * p.mv, 0, p.way or 1)
+    ch = p.chew * math.sin(t * 15 * rate)
+    hx = 5.6 - 2.6 * p.back + 2.2 * p.snap
+    hy = -2.7 - .4 * p.back + 1 * p.snap + .25 * ch + .3 * math.sin(a) * p.mv
+    puff = p.back
+    D = _ct_dim(_GL_WHITE, .5)
+    tw = .8 if math.sin(t * 3.1) > .9 else 0
+    if p.spit > 0 and p.spit < .17:
+        l = p.spit / .17
+        mx, my = A.to(hx + 5, hy + .5)
+        for i in range(6):
+            z = l - i * .07
+            if z > 0:
+                B.oval(_an_mix(mx, HIT, z), _an_mix(my, -1, z) - 1.8 * math.sin(math.pi * z), 1.7 - i * .2, 1.25 - i * .14, _GL_GREEN)
+    l = p.spit - .17
+    if l > 0 and p.gone < 1:
+        z = 1 - p.gone
+        B.oval(HIT + .6, -1, 2.2 * z, 3.4 * _sf_part(l, 0, .06) * z, _GL_GREEN)
+        for i, x in enumerate((26.6, 28.8)):
+            B.line(x, 0, x, _an_mix(0, (2.6, 4.2)[i], _sf_part(l, .06, .9)) * z, .85 * z, _GL_GREEN)
+        if l < .3:
+            for i in range(7):
+                g = math.pi * (.6 + .8 * i / 6)
+                d = l / .3
+                B.oval(HIT + 15 * d * math.cos(g), -1 + 7 * d * math.sin(g) + 4 * d * d, .8, .8, _GL_GREEN)
+    A.eye(hx + .9, hy - .5, .7).line(hx + 2, hy + .4, hx + 3.5 + .2 * ch, hy + .5 + .2 * ch, 1 + .35 * puff, _GL_WHITE).oval(hx, hy, 2.3 + .4 * puff, 1.7 + .2 * puff, _GL_WHITE)
+    for o in (0, 1):
+        A.line(hx - .6 - o * 1.3, hy - 1.2, hx - .5 - o * 1.7 - tw * o, hy - 2.7, .6, _GL_WHITE)
+    A.line(3, 1.6, hx - .6, hy + .4, 1.35, _GL_WHITE)
+
+    def draw(x, y):
+        X = x - p.x
+        Y = y - A.to(0, 0)[1]
+        return abs(X + 1.5 * (p.way or 1)) < 3 and Y > -.6 and Y < 2
+
+    M.fill(draw, lambda x, y: _GL_RED if (_tc_near(x - p.x + 20) % 4) < 2 else _GL_GOLD)
+    A.oval(-1.6, 1.5, 5.6, 2, _GL_WHITE).line(-6.6, .6, -7.8, 1.8 + .8 * math.sin(t * 7), 1, _GL_WHITE)
+    for x, o, c in ((2.4, 0, _GL_WHITE), (-5, math.pi, _GL_WHITE), (3.8, math.pi, D), (-3.6, 0, D)):
+        f = a * .5 + o
+        A.leg(x, 2.6, x + 2.8 * math.cos(f) * p.mv, 4.7 - 1.6 * max(0, math.sin(f)) * p.mv, 2.3, -1 if x > 0 else 1, .8, c)
+    return M.show(lambda x, y: _sf_ground(x, y))
+
+
+def _tl_lobster(t, u):
+    # forward slowly, and backward not slowly
+    S = 1.9
+    L = -11
+    R = 13
+
+    def at(s):
+        k = s / S + .25
+        q = k - math.floor(k)
+        f = _px_one((q - .66) / .16)
+        go = q / .58 if q < .58 else 1
+        return _SfAt(x=_an_mix(L, R, go) if q < .66 else _an_mix(R, L, 1 - (1 - f) ** 2.4), walk=1 if q < .58 else 0, open=.5 + .5 * math.cos(q / .58 * 6 * math.pi) if q < .58 else _sf_part(q, .58, .61) * (1 - _sf_part(q, .625, .64)) if q < .64 else 0 if q < .86 else _sf_part(q, .86, 1), curl=_sf_part(q, .62, .67) * (1 - _sf_part(q, .7, .84)) + .55 * math.sin(math.pi * _px_one((q - .72) / .14)), rush=1 - (q - .66) / .18 if q > .66 and q < .84 else 0)
+
+    p = at(t if u < 0 else t - u)
+    al = 0
+    if u >= 0:
+        s = p
+        p = _SfAt(x=_an_mix(s.x, -2, 1 - (1 - _px_one(u / .26)) ** 2.4), walk=0, open=_an_mix(s.open, 1, _sf_part(u, 0, .2)) if u < .3 else abs(math.cos((u - .3) / .65 * 3 * math.pi)) if u < .95 else 1 - .25 * (1 - math.cos((u - .95) * 3)) / 2, curl=s.curl * (1 - _sf_part(u, 0, .2)) + .5 * math.sin(math.pi * _px_one(u / .24)), rush=max(0, 1 - u / .26) * .7)
+        al = _sf_part(u, .24, .36)
+    M = _SfPic()
+    B = M.at(0, 0)
+    I = (255, 86, 64)
+    D = _ct_dim(I, .66)
+    A = M.at(p.x, .25 * math.sin(t * 7))
+    c = p.curl
+    a = t * 26
+    for s in (-1, 1):
+        A.eye(4.3, s * 1.1, .6)
+    A.oval(1.6, 0, 4.4, 2.3, (*I, 9))
+    for s in (-1, 1):
+        y = s * 3.1
+        o = p.open * 1.5
+        cx = 9.4 - 1.2 * p.rush + .5 * al
+        A.line(cx + .6, y, cx + 5.2, y - s * .1, .32 + .1 * o, None)
+        A.path(((cx, y + s * .6), (cx + 2.8, y + s * (1.1 + o * .5)), (cx + 5.2, y + s * (.5 + o * .7))), .95, I).path(((cx, y - s * .6), (cx + 2.6, y - s * (1 + o * .3)), (cx + 4.8, y - s * (.5 + o * .7))), .75, I).oval(cx - .6, y, 2.1, 1.6, I).path(((3.4, s * 1.2), (5.4, s * 3), (cx - 1, y)), .8, D)
+        A.line(5.4, s * .5, 9.4, s * (.5 + .5 * math.sin(t * 9 + s)), .42, D)
+        for i in range(3):
+            w = math.sin(a + i * 2.1 + (math.pi if s > 0 else 0)) * (1.1 if p.walk else .2) - p.rush * -1.6
+            A.path(((2 - i * 2, s * 1.6), (1.6 - i * 2.2 + w * .5, s * 3.4), (1 - i * 2.4 + w, s * 4.7)), .5, D)
+    seg_ = 2.3 * (1 - .42 * c)
+    x = -3.6
+    for i in range(4):
+        A.line(x + .9, -2.2, x + .9, 2.2, .34, None).oval(x, 0, 1.6, 2 - i * .17, I)
+        x -= seg_
+    for s in (-1, 0, 1):
+        A.line(x + 1, s * .5, x - 2.4 + 1.6 * c, s * (2.5 - 1.1 * c), .95, I if s else D)
+    if p.rush > .05:
+        for i in range(9):
+            y = -4.6 + i * 1.2
+            far = 8 + 17 * _el_rnd(i, 5)
+            B.line(p.x + far, y, p.x + far + 9 * p.rush, y, .42, _GL_GRAY)
+            if i < 7:
+                B.oval(p.x + 12 + 15 * _el_rnd(i, 9) * (1.4 - p.rush), 4.5 * (_el_rnd(i, 2) * 2 - 1) - 2 * (1 - p.rush), .9, .9, _GL_CYAN)
+
+    def draw(x2, y):
+        for i in range(5):
+            q = t * .45 + i / 5
+            l = q - math.floor(q)
+            if math.hypot(x2 - (_el_rnd(math.floor(q), i + 2) - .5) * 58 - math.sin(l * 9), y - 6 + 12 * l) < .8:
+                return (*_GL_CYAN, 0)
+        return (*_ct_dim(_SF_TAN, .6), 0) if _el_rnd(_tc_near(x2), _tc_near(y) + 40) < .018 else None
+
+    return M.show(draw)
+
+
+def _tl_panda(t, u):
+    # it does not run. It walks up to the bamboo, and then there is less bamboo
+    S = 3.6
+    V = 92 / S
+    STALK = (-21, -7, 7, 21)
+
+    def at(s):
+        k = s / S + .36
+        n = math.floor(k)
+        q = k - n
+        way = -1 if n % 2 else 1
+        return _SfAt(x=way * _an_mix(-46, 46, q), q=q, way=way)
+
+    was = at(t if u < 0 else t - u)
+    w = was.way if u < 0 else 1
+    h = 0 if u < 0 else _sf_part(u, 0, .32)
+    x = _an_mix(was.x, -4, h)
+    walk = u < .32
+    a = (t if u < 0 else t - u + min(u, .32)) * 13
+    M = _SfPic()
+    B = M.at(0, 0)
+    I = _GL_WHITE
+    D = (108, 108, 124)
+    cut = tuple((was.way * (was.x - X) + 15) / V for X in STALK)
+    hit = next((i for i, s in enumerate(cut) if s > -.1 and s < .2), -1) if u < 0 else -1
+    x0 = _tc_near(x / 2) * 2 - 11
+    mid = x0 + 11.5
+    step = math.sin(a) > 0
+    jig = _tc_near(.8 * math.sin(a - 1)) if u < 0 else _tc_near(1.2 * math.sin((u - .34) * 19) * _px_one(1.1 - (u - .34) * 1.6))
+    chew = not walk and math.sin(u * 15) > 0
+    if hit >= 0:
+        s = _sf_at(cut, hit)
+        r = _sf_part(s, -.1, 0) * (1 - _sf_part(s, .08, .2))
+        e = mid + w * _an_mix(9, 17, r)
+        B.line(mid + w * 9, 3, e, .8, 1.1, D).oval(e, .6, 1.9, 1.6, D)
+    if not walk:
+        g = mid + 13
+        top = _an_mix(-5, .2, _px_one((u - .7) / 2))
+        lean = 1.2 if chew else 0
+        B.line(g, 2.2, g - lean, top, .8, _GL_GREEN).line(mid + 10, 3.8, g, 3.4, 1.2, D)
+        for o, d in ((.4, 1), (3, 1)):
+            if top + o < 1.4:
+                B.line(g - lean * .8, top + o, g - lean * .8 + d * 3.4, top + o + 1.8, .6, _GL_GREEN)
+    ROWS = tuple(('.ddddd..................' if step else '..................ddddd.') if i == 11 and walk else '....wwwwwwoooowwwwww....' if i == 7 and chew else l for i, l in enumerate(_TL_BEAR))
+    _tl_dots(M, ROWS[:8], x0, -5.5, {'d': D, 'w': I})
+    _tl_dots(M, ROWS[8:11], x0 + jig, 2.5, {'d': D, 'w': I})
+    _tl_dots(M, ROWS[11:], x0, 5.5, {'d': D})
+    if hit >= 0 and _sf_at(cut, hit) > 0:
+        for i in range(7):
+            g = i / 7 * 2 * math.pi
+            l = _sf_at(cut, hit) / .2
+            B.oval(_sf_at(STALK, hit) + 9 * l * math.cos(g), .4 + 5.5 * l * math.sin(g), .8, .8, _GL_GOLD)
+    for i, X in enumerate(STALK):
+        s = cut[i]
+        full = _sf_part(was.q, 0, .1)
+        tall = (2.4 if s > 0 else _an_mix(2.4, 9.6, full)) * (1 if u < 0 else 1 - _sf_part(u, .02, .3))
+        y = 5.4 - tall
+        sway = .5 * math.sin(t * 3 + i * 2) * tall / 9
+        if tall > .2:
+            B.line(X, 5, X + sway, y, .7, _GL_GREEN)
+            if tall > 5:
+                for o, d, l in ((.8, 1, 3), (3, -1, 3), (5.2, 1, 2.6)):
+                    B.line(X + sway, y + o, X + sway + d * l, y + o + 1.9, .6, _ct_dim(_GL_GREEN, .75) if o > 1 else _GL_GREEN)
+        if u < 0 and s > 0 and s < .5:
+            l = s / .5
+            g = s * 17 * w
+            cx = X + w * 15 * l
+            cy = -1 - 9 * l + 15 * l * l
+            B.line(cx - 3.2 * math.sin(g), cy - 3.2 * math.cos(g), cx + 3.2 * math.sin(g), cy + 3.2 * math.cos(g), .8, _GL_GREEN)
+    return M.show(lambda x2, y: _sf_ground(x2, y))
+
+
+def _tl_robot(t, u):
+    # it can run without its head for a while
+    S = 2.7
+    top = -1.5
+
+    def hop(h, a, b, y0, y1, up):
+        l = _px_one((h - a) / (b - a))
+        return _an_mix(y0, y1, l) - up * 4 * l * (1 - l)
+
+    FLOOR = 5.3
+
+    def at(s):
+        k = s / S + .3
+        q = k - math.floor(k)
+        h = _px_one((q - .24) / .44)
+        on = h <= 0 or h >= 1
+        return _SfAt(x=_an_mix(-40, 40, q), on=on, hx=-16 * math.sin(h / .6 * math.pi / 2) if h < .6 else -16 * (1 - _sf_part(h, .6, 1)), hy=0 if on else hop(h, 0, .28, 0, FLOOR, 1.2) if h < .28 else hop(h, .28, .46, FLOOR, FLOOR, 3.6) if h < .46 else hop(h, .46, .6, FLOOR, FLOOR, 1.6) if h < .6 else hop(h, .6, 1, FLOOR, 0, 4.4), g=4 * math.pi * h)
+
+    p = at(t if u < 0 else t - u)
+    held = 0
+    run = 1
+    wave = 0
+    if u >= 0:
+        s = p
+        a = _sf_part(u, 0, .28)
+        b = _sf_part(u, .3, .46)
+        c = _sf_part(u, .5, .6)
+        held = _sf_part(u, .1, .24) * (1 - _sf_part(u, .46, .6))
+        run = 1 - _sf_part(u, .2, .3)
+        wave = _sf_part(u, .66, .78)
+        p = _SfAt(x=_an_mix(s.x, -3, a), hx=_an_mix(_an_mix(s.hx, 7.2, a), 0, b), hy=_an_mix(_an_mix(s.hy, 2.6, a), 0, b) - 1.1 * math.sin(math.pi * b), g=_an_mix(_an_mix(s.g - 4 * math.pi if s.g > 2 * math.pi else s.g, .5, a), .3, b) * (1 - c) + (.1 * math.sin(u * 5) if c else 0), on=0)
+    M = _SfPic()
+    a = t * 23
+    bob = 0
+    A = M.at(p.x, -bob, .05 * run)
+    I = _GL_GREEN
+    D = _ct_dim(_GL_GREEN, .62)
+    nx, ny = A.to(0, top)
+    blink = u > .8 and (u % 1.1) > .98
+    X = nx + p.hx
+    Y = min(ny + p.hy, 4.4)
+    H = M.at(X, Y, p.g)
+    c = math.cos(p.g)
+    n = math.sin(p.g)
+    lost = 1 if u < 0 and not p.on else 0
+    if p.on or u >= .6:
+        _tl_dots(M, tuple('gggggggggg' if blink and i == 3 else l for i, l in enumerate(_TL_HEAD)), _tc_near(p.x) - 4.5, -5.5, {'g': I})
+    else:
+        for s in (-1, 1):
+            if not blink:
+                H.eye(s * 2, -1.1, .8)
+            H.line(s * 2, -2.6, s * 3, -4, .5, I)
+
+        def draw(x, y):
+            q = (x - X) * c + (y - Y) * n
+            v = (y - Y) * c - (x - X) * n
+            return v < .2 and math.hypot(q / 5, v / 3.7) < 1
+
+        M.fill(draw, I)
+    for s in (-1, 1):
+        w = math.sin(a + (math.pi if s > 0 else 0)) * run
+        grab = max(held * (1 if s > 0 else .0), 0)
+        up = wave if s > 0 else 0
+        hx = s * 6.2 + 1.5 * w
+        hy = 2.8 - .9 * abs(w)
+        if lost:
+            hx = s * 7.8
+            hy = -.2 + 1.3 * math.sin(t * 30 + s)
+        if grab:
+            gx, gy = (p.x + p.hx + 1 - A.to(0, 0)[0], Y + 1 - A.to(0, 0)[1])
+            hx = _an_mix(hx, max(4, gx), grab)
+            hy = _an_mix(hy, gy, grab)
+        if up:
+            hx = _an_mix(hx, 8 + 1.5 * math.sin(u * 13), up)
+            hy = _an_mix(hy, -3.6, up)
+        A.line(s * 5.8, .9, hx, hy, .95, I if s > 0 else D)
+
+    def draw(x, y):
+        q = x - _tc_near(p.x)
+        v = y + bob
+        return abs(q) < 4.6 and v > .4 and v < 3.4
+
+    M.fill(draw, I)
+    for s in (-1, 1):
+        f = a + (math.pi if s > 0 else 0)
+        A.line(s * 2, 3, s * 2 + 2.6 * math.cos(f) * run, 4.7 - 1.7 * max(0, math.sin(f)) * run, .95, I if s > 0 else D)
+    if run > .5:
+        for i in range(4):
+            k = t * 3 + i / 4
+            l = k - math.floor(k)
+            M.at(0, 0).oval(p.x - 6 - 10 * l, 5 - 5 * l * (1 - l) * _el_rnd(math.floor(k), i) * 2, .75, .75, _GL_GRAY)
+    return M.show(lambda x, y: _sf_ground(x, y))
+
+
+def _tl_ghost(t, u):
+    # here, then not here, then over there. Its face is the prompt
+    S = 1.9
+
+    def at(s):
+        k = s / S + .25
+        n = math.floor(k)
+        q = k - n
+        a = (-17, 12, -4, 19, -12, 5)[n % 6]
+        b = (-1, 1)[n % 2]
+        return _SfAt(x=a + b * -9 * (q - .5), y=.7 * math.sin(q * 2 * math.pi), dir=b * -1, vis=_sf_part(q, 0, .2) * (1 - _sf_part(q, .8, 1)))
+
+    p = at(t if u < 0 else t - u)
+    boo = 0
+    out = 0
+    if u >= 0:
+        s = p
+        g = _sf_part(u, .1, .3)
+        p = _SfAt(**dict(vars(s), vis=s.vis * (1 - u / .1))) if u < .1 else _SfAt(x=-2, y=.3 * math.sin(u * 3.4), vis=g)
+        boo = _sf_part(u, .26, .36) * (1 - _sf_part(u, .72, .86))
+        out = _sf_part(u, .84, 1.1)
+    M = _SfPic()
+    A = M.at(p.x, p.y)
+    I = (188, 160, 255)
+    W = 6 + 1.2 * boo
+    wob = boo * .4 * math.sin(u * 46)
+    T = _tc_near(t * 15)
+    fx = _tc_near(p.x) - 3.5
+    fy = _tc_near(p.y) - 3.5
+    face = tuple('oo.....' if i == 4 and u >= 0 and (u % .7) > .45 else l for i, l in enumerate(_TL_PROMPT))
+
+    def inFace(x, y):
+        return _sf_at(_sf_at(face, _tc_near(y - fy)) or '', _tc_near(x - fx)) == 'o'
+
+    if boo > .3:
+        for s in (-1, 1):
+            A.oval(s * 3, -2.4, 1.2, 1.6, None)
+        A.oval(0, 1, 1.9, 1.6 * boo, None)
+    else:
+        if out < .5:
+            for s in (-1, 1):
+                x = _tc_near(p.x) + s * 2.5 + (p.dir or 0)
+                y = _tc_near(p.y) - 1.5
+                M.fill(lambda a, b, x=x, y=y: abs(a - x) < 1.1 and abs(b - y) < 1.6, None)
+    arm = boo
+    if arm > .05:
+        for s in (-1, 1):
+            A.path(((s * (W - 1), .6), (s * (W + 2 + 1.4 * arm), _an_mix(1.6, -3 + wob * 2, arm))), 1.15, I)
+
+    def shape(X, Y, k):
+        return abs(X) < W - k and (math.hypot(X / (W - k), (Y + .2) / (5.4 - k)) < 1 if Y < -.2 else Y < 4.3 - k + 1.2 * math.sin(X * 1.57 + t * 9))
+
+    def here(x2, y2):
+        return p.vis > .98 or _el_rnd(_tc_near(x2) + T * 3, _tc_near(y2) + T * 7) < p.vis
+
+    def draw(x2, y2):
+        X = x2 - _tc_near(p.x) + wob
+        Y = y2 - _tc_near(p.y)
+        return shape(X, Y, 0) and here(x2, y2) and not (out and shape(X, Y, 1.15) and _el_rnd(_tc_near(x2), _tc_near(y2)) < out * 1.1 and not (out >= .5 and inFace(x2, y2)))
+
+    M.fill(draw, I)
+    pic = M.show()
+
+    def body(x2, y2):
+        return None if p.vis < .98 and not here(x2, y2) else pic(x2, y2)
+
+    def draw1(x2, y2):
+        def draw2():
+            row = _tc_near((y2 + 3.5) / 4)
+            d = y2 + 3.5 - row * 4
+            if abs(d) > .5 or row < 0 or row > 2:
+                return None
+            near0 = abs(x2 - p.x) < 11 and p.vis > .2
+            X = _tc_near(x2) + 30
+            w = math.floor(X / 7)
+            if (X % 7) > 1 + 4.9 * _el_rnd(w, row + 5) or X > _sf_at((50, 34, 56), row) or near0 and abs(x2 - p.x) < 9.5:
+                return None
+            return (*_ct_dim(_GL_GRAY, .6), 0)
+
+        return body(x2, y2) or draw2()
+
+    return draw1
+
+
+def _tl_capybara(t, u):
+    # it is in the hot spring, and it is not getting out
+    LV = 3.7
+    x0 = -15
+    M = _SfPic()
+    B = M.at(0, 0)
+    I = (200, 126, 70)
+    BODY = (142, 86, 48)
+    FRUIT = (255, 150, 24)
+    s = t if u < 0 else t - u
+    P = 2.4
+    END = x0 + 19.5
+
+    def at(i):
+        k = s / P + i / 3 + .2
+        q = k - math.floor(k)
+        if q < .46:
+            x = _an_mix(37, END, q / .46)
+            return _SfAt(x=x, y=_an_mix(3.2, 0, _sf_part(x, 23, 18)) - 1.1 * abs(math.sin(q * 26)), q=q)
+        if q < .74:
+            l = (q - .46) / .28
+            return _SfAt(x=_an_mix(END, 24, l), y=_an_mix(0, 3.2, l * l) - 7 * l * (1 - l), q=q)
+        return _SfAt(x=24 + 13 * (q - .74) / .26, y=3.2 + .5 * math.sin(q * 40), q=q)
+
+    def fruit(x, y):
+        return _tl_dots(M, ('.cc.', 'cccc', 'cccc', '.cc.'), _tc_near((x - 2.5) / 2) * 2 + 1, _tc_near(y) - 1.5, {'c': FRUIT})
+
+    def draw(i):
+        q = at(i).q
+        return u < 0 and q > .46 and q < .53
+
+    bump = any(draw(i) for i in (0, 1, 2))
+    for x, y, rx, ry in ((-30, 5.4, 4, 2.6), (31, 5.4, 3, 2.8)):
+        B.oval(x, y, rx, ry, (122, 124, 136))
+    _tl_dots(M, ('.cccc.', 'cccccc', 'cccccc', '.cccc.'), x0 + 6, -5.5, {'c': FRUIT})
+    for i in range(3):
+        p = at(i)
+        a = _sf_part(u, .04 + i * .06, .36 + i * .06)
+        fruit(_an_mix(p.x, x0 + 19.5 + i * 6, a), _an_mix(p.y, 0, a) - 3.5 * math.sin(math.pi * a) * (1 if a < 1 else 0))
+        if u < 0 and p.q > .72 and p.q < .9:
+            l = (p.q - .72) / .18
+            for j in range(7):
+                B.oval(24 + (j - 3) * 3.2 * (.4 + l), LV - 17 * l * (1 - l) * (1 - abs(j - 3) * .2), .85, .85, _GL_CYAN)
+    shut = u > .5 or u < 0 and (t % 1.9) > 1.78
+    ear = bump or u > .9 and (u % 1.1) > .96
+    _tl_dots(M, tuple('...........cc...cc................' if i == 0 and ear else 'dccccccccccccccc..................' if shut and i == 4 else 'dodccooooccccccc..................' if shut and i == 5 else l for i, l in enumerate(_TL_CAPY)), x0, -3.5, {'c': I, 'b': BODY, 'd': (108, 64, 36)})
+    for n, x in enumerate((-26, -20, -23, 21, 27)):
+        c = t * .42 + n * .37
+        l = c - math.floor(c)
+        y = 3 - 9 * l
+        for j in range(3):
+            B.line(x + 1.3 * math.sin((y - j) * .9 + n), y - j, x + 1.3 * math.sin((y - j - 1) * .9 + n), y - j - 1, .55, _ct_dim(_GL_WHITE, .62 * (1 - .6 * l)))
+    pic = M.show()
+
+    def draw1(x, y):
+        if y > LV - 1 and abs(x) > 26:
+            c = pic(x, y)
+            if c and c[0] == 122:
+                return c
+        d = y - LV - .5 * math.sin(x * .4 + t * 3)
+        return ((*(_GL_CYAN if d < 1.1 else _ct_dim(_GL_CYAN, .6)), 0) if d < 1.1 or ((_tc_near(x) + _tc_near(y) * 2 + math.floor(t * 3)) % 4) else None) if d > 0 else pic(x, y)
+
+    return draw1
+
+
+_TL_KINDS = {'gopher': (_tl_gopher, 'Go', 'Building in Go', 'Built'), 'rabbit': (_tl_rabbit, 'RabbitMQ', 'Sending messages', 'All delivered'), 'dolphin': (_tl_dolphin, 'MySQL', 'Asking MySQL', 'Got the rows'), 'duck': (_tl_duck, 'DuckDB', 'Searching the data', 'Found it'), 'llama': (_tl_llama, 'Ollama', 'Running locally', 'It answered'), 'lobster': (_tl_lobster, 'OpenClaw', 'Agent is working', 'Agent is done'),
+             'panda': (_tl_panda, 'pandas', 'Reading the CSV', 'Table is ready'), 'robot': (_tl_robot, 'Android', 'Building the app', 'App is ready'), 'ghost': (_tl_ghost, 'Ghostty', 'Opening a shell', 'Shell is open'), 'capybara': (_tl_capybara, 'Capy', 'Running agents', 'All merged')}
+_TL_DRAWN = list(_TL_KINDS)
+TOOLS = ['gopher', 'panda', 'rabbit', 'dolphin', 'lobster', 'robot', 'duck', 'ghost', 'capybara', 'llama']
+_TL_FULL, _TL_TURN = 6, 8
+
+
+def _tl_put(s, row, kind, t, end=None, text=None, said=None, under=False):
+    draw, _, busy, done = _TL_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, _TL_DRAWN.index(kind)
+    # the picture tears now and then, and once more when it is done. After that it stays calm, but it never freezes
+    torn = u < .12 if u >= 0 else (math.floor(t * 12) + i * 5 + 7) % 19 < 2
+    _gl_paint(s, row, 0, draw(t, u), t, i + 91, torn, 60, (), .7 if u < 0 else .7 * _px_one(1.4 - u))
+    c, r = (0, row + 3) if under else (_GL_AT, row + 1)
+    if u >= _GL_DONE:
+        s.say(c, r, '✔', _GL_GREEN)
+        s.say(c + 2, r, done if said is None else said, _GL_WHITE)
+    else:
+        s.say(c, r, busy if text is None else text, _GL_WHITE)
+
+
+def tool_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """One tool animal, t seconds in: three lines, 51 wide. kind is one of TOOLS, end is when the job was done, and text and said are your own words."""
+    s = _Sheet(51, 3)
+    _tl_put(s, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+def tools_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All ten, two side by side, each with its tool. In a small window (tall=False) it is five, and then the other five."""
+    if not tall:
+        s, later = _Sheet(51, 19), t >= _TL_TURN
+        for i in range(5):
+            _tl_put(s, i * 4, TOOLS[i + 5 * later], t - _TL_TURN * later, _TL_FULL)
+        return s.lines(bg, color)
+    s = _Sheet(63, 34)
+    for i, k in enumerate(TOOLS):
+        p, row = _CtHalf(s) if i > 4 else s, i % 5 * 7
+        p.say(0, row, '{} · {}'.format(k, _TL_KINDS[k][1]), _GL_GRAY)
+        _tl_put(p, row + 2, k, t, _TL_FULL, under=True)
+    return s.lines(bg, color)
+
+
+def tool_for(args):
+    """Which animal goes with a command: (kind, text, said). None if you type into that command, so nothing should be in the way, and False if there is no animal for it."""
+    name, a = re.sub(r'\.(exe|bat|cmd)$', '', re.split(r'[\\/]', args[0] if args else '')[-1].lower()), args[1:]
+    first, done = a[0] if a else '', 'Done'
+
+    def has(pattern):
+        return any(re.search(pattern, w) for w in a)
+
+    def say(kind, *words):
+        return (kind,) + (words or _TL_KINDS[kind][2:])
+    if name == 'go':
+        return say('gopher', *{'build': (), 'test': ('Testing in Go', 'Tests passed'), 'run': ('Running in Go', done), 'get': ('Getting packages', 'Packages ready'), 'mod': ('Getting packages', 'Packages ready'), 'install': ('Installing', 'Installed')}.get(first, ('Running Go', done)))
+    if name in ('gradle', 'gradlew'):
+        return say('robot', *(('Testing the app', 'Tests passed') if has('(?i)test') else ('Installing the app', 'App installed') if has('(?i)install') else () if has('(?i)assemble|bundle|build') else ('Cleaning up', 'All clean') if has('(?i)clean') else ('Running Gradle', done)))
+    if name == 'adb':
+        return None if (first == 'shell' and len(a) < 2) or first == 'logcat' else say('robot', *{'install': ('Installing the app', 'App installed'), 'push': ('Copying files', 'Files copied'), 'pull': ('Copying files', 'Files copied')}.get(first, ('Talking to Android', done)))
+    if name in ('python', 'python3'):
+        code = ''
+        try:
+            with open(next(w for w in a if w.endswith('.py')), encoding='utf-8') as f:
+                code = f.read()
+        except (StopIteration, OSError, ValueError):
+            pass  # no script to look in
+        if not re.search(r'^\s*(import|from)\s+pandas\b', code, re.M):
+            return False
+        return say('panda') if 'read_csv' in code else say('panda', 'Running pandas', done)
+    if name == 'duckdb':
+        return say('duck') if has(r'^--?(c|s|f|command|file)$') else None
+    if name == 'mysql':
+        return say('dolphin') if has(r'^(-e|--execute)') and not has(r'^(-p|--password)$') else None
+    if name == 'mysqldump':
+        return None if has(r'^(-p|--password)$') else say('dolphin', 'Backing up MySQL', 'Backup ready')
+    if name == 'rabbitmqctl' or (name == 'rabbitmqadmin' and not has('^publish$')):
+        return say('rabbit', 'Asking RabbitMQ', 'Got an answer')
+    if name == 'rabbitmqadmin':
+        return say('rabbit')
+    if name == 'ollama':
+        if first == 'run':
+            return say('llama') if len(a) > 2 else None
+        return None if first == 'serve' else say('llama', *{'pull': ('Pulling the model', 'Model is ready'), 'create': ('Making the model', 'Model is ready')}.get(first, ('Asking Ollama', done)))
+    if name == 'openclaw':
+        return say('lobster') if first == 'agent' else None
+    if name == 'capy':
+        return None if first == 'dock' and (len(a) < 2 or a[1] == 'init') else say('capybara', 'Running Capy', done)
+    return say('ghost') if name == 'ghostty' else False
+
+
+def _tools_plain(cmd):
+    before = signal.signal(signal.SIGINT, lambda *_: None)  # Control-C is for the command
+    try:
+        code = subprocess.call(cmd)
+        return 130 if code < 0 else code
+    except OSError as e:
+        print('cli-kit tools could not run it: {}'.format(e), file=sys.stderr)
+        return 127
+    finally:
+        signal.signal(signal.SIGINT, before)
+
+
+def _tools_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Tool animals: {}.\n\n  cli-kit tools             all ten\n  cli-kit tools go build    runs it, and the gopher shows up because it is Go\n  cli-kit tools gopher      just the gopher\n  cli-kit tools gopher npm test      any animal, around any command\n  cli-kit tools gopher --say "Compiling" --done "Shipped" make build     your own words'.format(', '.join('{} ({})'.format(k, _TL_KINDS[k][1]) for k in TOOLS)))
+        return 0
+    if not args:
+        size = _tc_size()
+        tall = size[0] >= 63 and size[1] > 34
+        return _sheet_run('tools', [], 34 if tall else 19, 63 if tall else 51, 0, 8.4 if tall else _TL_TURN + 8.4, lambda t, p, end, ok, bg, color: tools_all(t, bg, color, tall))
+    word = args[0].lower()
+    animal = word if word in _TL_KINDS else next((k for k in TOOLS if _TL_KINDS[k][1].lower() == word), None) if len(args) == 1 else None
+    cmd = args[1:] if animal else args
+    tied = tool_for(cmd) if cmd else False
+    if tied is None:
+        return _tools_plain(cmd)  # you type into this one, so it gets the whole terminal
+    kind = animal or (tied and tied[0])
+    if not kind:
+        print('No tool animal for "{}" yet. There is one for each of these: {}'.format(args[0], ', '.join(_TL_KINDS[k][1] for k in TOOLS)), file=sys.stderr)
+        return 1
+    if cmd and not sys.stdin.isatty():
+        return _tools_plain(cmd)  # and so does one that gets something piped in
+    # its own tool gets its own words. Anything else says what you ran, unless you bring your own words
+    text, said = _TL_KINDS[kind][2:] if not cmd else tied[1:] if tied and tied[0] == kind else (_sheet_fit(' '.join(cmd), 19), 'Done')
+    text, said, seen = _sheet_own('text', 51) or text, _sheet_own('said', 51) or said, {}
+    code = _sheet_run('tools', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: tool_lines(kind, t, (end if ok else None) if cmd else _TL_FULL, text, said, bg, color), False, seen)
+    out = seen.get('text', '')
+    if not code and out.strip():  # the rows, or the answer
+        sys.stdout.write(('(only the end of a long output)\n' if len(out) >= 200000 else '') + out + ('' if out.endswith('\n') else '\n'))
+    return code
+
+
+# creatures: six glitch creatures. The drawings are the same as in creatures.js
+
+def _cr_bump(v, a, b):
+    return math.sin(math.pi * _px_one((v - a) / (b - a)))
+
+
+def _cr_puff(B, x, y, l, n, wide, high, ink, seed=0):
+    if l > 0 and l < 1:
+        for i in range(n):
+            s = (i + .5) / n * 2 - 1
+            k = .6 + .4 * _el_rnd(i, seed)
+            B.oval(x + s * wide * (.3 + .7 * l), y - (1 - .5 * abs(s)) * high * k * 4 * l * (1 - l), .8, .8, ink)
+
+
+def _cr_dots(M, x0, y0, rows, ink):
+    def draw(x, y):
+        r = _sf_at(rows, _tc_near(y - y0))
+        c = r and _sf_at(r, _tc_near(x - x0))
+        return bool(c) and c != '.'
+
+    return M.fill(draw, ink)
+
+
+_CR_BONES = ('..wwwwwww..', '..w..w..w..', '..wwwwwww..', '...w.w.w...', '.wwwwwwwww.', '.w...w...w.', '.w.wwwww.w.', '.w...w...w.', '...wwwww...', '...w...w...', '...w...w...', '..ww...ww..')
+_CR_SHY = ('..wwwwwww..', '..w..w..w..', '..wwwwwww..', '...w.w.w...', '.wwwwwwwww.', 'w....w....w', 'w..wwwww..w', '.w...w...w.', '..wwwwwww..', '...w...w...', '....w.w....', '..ww...ww..')
+_CR_ORANGE = (255, 146, 48)
+
+
+def _cr_zombie(t, u):
+    # up out of the ground, one after another, and off to work
+    LIFE = 3.9
+    X0 = -21
+    SKIN = (104, 222, 92)
+    SHIRT = (112, 136, 190)
+    LEGS = (150, 104, 70)
+    M = _SfPic()
+    B = M.at(0, 0)
+    s = t if u < 0 else t - u
+    for i in (0, 1, 2):
+        k = s / LIFE + i / 3 + .12
+        q = k - math.floor(k)
+        out = _sf_part(q, .09, .2)
+        w = _px_one((q - .19) / .81)
+        f = w * 30
+        x = X0 + w * 60 + .8 * math.sin(f * 2)
+        deep = 12 - 4.2 * _sf_part(q, 0, .035) - 7.8 * out
+        fall = 0 if u < 0 else _px_one((u - .03 - .06 * i) / .24) ** 2
+        sink = 0 if u < 0 else _sf_part(u, .4, .56)
+        A = M.at(x, 5 + deep - 1.5 * fall + 12 * sink, (.1 + .11 * math.sin(f)) * out * (1 - fall) - math.pi / 2 * fall)
+        nod = .35 * math.sin(f + 1)
+        wob = .6 * math.sin(f * 1.5)
+        A.eye(2.2, -8.8 + nod, .7).oval(1.2, -8.4 + nod, 2.5, 2.1, SKIN)
+        for o in (0, 1):
+            g = .9 if o else 0
+            hx = _an_mix(1.4 + o * 1.6, 6.6 - g, out)
+            hy = _an_mix(-12.6 + o * 1.8 + .5 * math.sin(t * 24 + o * 2) * (1 - out), -6.6 + o * 2.6 + wob * (-1 if o else 1), out)
+            A.path(((.4, -5.6 + g), (hx, hy), (hx + .9 * out, hy + 1.1 * out)), .72, _ct_dim(SKIN, .7) if o else SKIN)
+        A.line(0, -5.4, -.4, -3.4, 1.65, SHIRT)
+        A.path(((-.2, -2.6), (.3 + 1.4 * math.cos(f), -1.5), (2.5 * math.cos(f), -.3 - 1.3 * max(0, math.sin(f)))), .8, LEGS).path(((-.5, -2.6), (-.4 - 1.5 * math.cos(f), -1.4), (-.8 - 2.5 * math.cos(f), -.2)), .8, _ct_dim(LEGS, .7))
+        if u < 0 and q > .01 and q < .24:
+            B.oval(X0, 5, 5.5, 1.9 * _sf_part(q, .01, .05) * (1 - _sf_part(q, .2, .24)), _SF_BROWN)
+            for j in range(7):
+                c = t * 3 + j / 7
+                l = c - math.floor(c)
+                B.oval(X0 + (_el_rnd(math.floor(c), j) - .5) * 20 * l, 4 - 22 * l * (1 - l) * _el_rnd(j, math.floor(c)), .75, .75, _SF_BROWN if j % 3 else _SF_TAN)
+    if u > .53:
+        v = u - .54
+        h = _sf_part(v, 0, .12)
+        sway = 1.7 * math.sin(v * 5.2)
+        y = 11 * (1 - h)
+        H = M.at(0, y)
+        for i in range(4):
+            c = .9 * math.sin(v * 13 - i * .9)
+            H.line(sway - 2.4 + i * 1.6, -.6, sway * 1.3 - 4 + i * 2.7, -4.5 + (-.5 if i % 3 else .5) + c * .7, .62, SKIN)
+        H.line(sway + 1.6, .6, sway + 5.2, -1 + .5 * math.sin(v * 9), .7, SKIN).oval(sway, .3, 3, 1.8, SKIN).line(sway, 1, 0, 6, 1.5, SKIN)
+        B.oval(0, 5, 6.4, 1.7 * h, _SF_BROWN)
+        _cr_puff(B, 0, 4.6, v / .4, 8, 15, 6, _SF_BROWN, 3)
+    pic = M.show()
+    return lambda x, y: y < 5 and pic(x, y) or _sf_ground(x, y)
+
+
+def _cr_yeti(t, u):
+    # it scoops, it throws, and it does not miss
+    S = 2.4
+    ICE = (110, 196, 255)
+    FIST = (40, 120, 214)
+    HIT = 27
+    L = -17
+    R = -6
+    M = _SfPic()
+    B = M.at(0, 0)
+
+    def at(s):
+        k = s / S + .2
+        q = k - math.floor(k)
+        return _SfAt(q=q, x=_an_mix(L, R, q / .3) if q < .3 else R if q < .62 else _an_mix(R, L, _px_one((q - .62) / .36)), mv=1 if q < .3 or q > .62 else 0, hop=(q if q < .3 else q - .62) / .09, wind=_sf_part(q, .3, .4) * (1 - _sf_part(q, .45, .49)), fling=_sf_part(q, .45, .49) * (1 - _sf_part(q, .53, .6)), fly=(q - .47) / .1, look=1 if q < .3 or q > .96 else 1 if q < .62 else -1)
+
+    p = at(t if u < 0 else t - u)
+    beat = 0
+    if u >= 0:
+        g = _sf_part(u, 0, .24)
+        p = _SfAt(q=0, x=_an_mix(p.x, -3, g), mv=1 if u < .24 else 0, hop=u / .1, wind=0, fling=0, fly=-1, look=0)
+        beat = _sf_part(u, .26, .34)
+    step = (math.floor(p.hop * 2) % 2)
+    x0 = _tc_near((p.x - 7.5 + .5) / 2) * 2 - .5
+    cx = x0 + 7.5
+    y0 = -5.5
+    roar = beat and (u % 1.5) < 1.05
+    swing = math.sin(math.pi * p.hop) if p.mv else 0
+
+    def arm(s, hx, hy, c=_GL_WHITE):
+        return B.oval(cx + hx * s, hy, 1.9, 1.7, (*FIST, 40)).path(((cx + 6.4 * s, 1.4), (cx + (6.4 + (hx - 6.4) * .55 + 1.2) * s, _an_mix(1.4, hy, .5) + .4), (cx + hx * s, hy)), 1.35, c)
+
+    rx = 11 + 1.2 * swing
+    ry = 2.6 - 1.4 * max(0, swing)
+    lx = 11 - 1.2 * swing
+    ly = 2.6 + 1.4 * min(0, swing)
+    if u < 0:
+        rx = _an_mix(_an_mix(rx, 9.5, p.wind), 15, p.fling)
+        ry = _an_mix(_an_mix(ry, -2.4, p.wind), -.4, p.fling)
+        ly = _an_mix(ly, -1, p.fling * .5 + p.wind)
+    if beat:
+        d = .5 + .5 * math.sin(u * 21)
+        rx = _an_mix(rx, _an_mix(4.4, 11, d), beat)
+        ry = _an_mix(ry, _an_mix(3, -3.4, d), beat)
+        lx = _an_mix(lx, _an_mix(11, 4.4, d), beat)
+        ly = _an_mix(ly, _an_mix(-3.4, 3, d), beat)
+    if u < 0 and p.q > .31 and p.q < .47:
+        r = 2.6 * _sf_part(p.q, .31, .38)
+        B.oval(cx + rx + 3, max(-3, ry - 1.4), r, r, _GL_CYAN)
+    if p.fly > 0 and p.fly < 1:
+        x = _an_mix(cx + 15, HIT, p.fly)
+        y = -1.6 - 1.6 * math.sin(math.pi * p.fly)
+        B.oval(x, y, 2.6, 2.5, _GL_CYAN)
+        for i in range(1, 5):
+            B.oval(x - i * 2.6, y + (_el_rnd(i, math.floor(t * 30)) - .5) * 3, .8, .8, _GL_WHITE)
+    arm(1, rx, ry)
+    arm(-1, lx, ly)
+    blink = not roar and ((t + .7) % 2.1) > 2
+    ROWS = ['.....wwwwww.....', '...wwwwwwwwww...', '..wwwwwwwwwwww..', '..wwwwwwwwwwww..', '.ww.bbbbbbbb.ww.', 'www.bbbbbbbb.www', 'www.bbbbbbbb.www', 'www.bbbbbbbb.www', 'wwwww......wwwww' if roar else 'wwwwwwwwwwwwwwww', 'wwwww.w..w.wwwww' if roar else 'wwwwww....wwwwww', '.wwwwwwwwwwwwww.' if p.mv and step else '.wwwwww..wwwwww.', ('.bbbb...........' if step else '...........bbbb.') if p.mv else '.bbbb......bbbb.']
+
+    def draw(x, y):
+        n = _tc_near(y - y0)
+        m = _tc_near(x - x0)
+        r = _sf_at(ROWS, n)
+        c = r and _sf_at(r, m)
+        if not c or c == '.':
+            return False
+        e = m - 5 - p.look
+        f = m - 9 - p.look
+        return not ((n == 5 or n == 6) and (e > -1 and e < 2 or f > -1 and f < 2) and not (blink and n == 5))
+
+    M.fill(draw, lambda x, y: (*ICE, 3 if y - y0 < 8 else -9) if _sf_at(_sf_at(ROWS, _tc_near(y - y0)), _tc_near(x - x0)) == 'b' else _GL_WHITE)
+    if p.mv:
+        for i in range(7):
+            c = t * 3 + i / 7
+            l = c - math.floor(c)
+            B.oval(cx + (1 if i % 2 else -1) * (7 + 10 * l), 4.8 - 7 * l * (1 - l) * 2 * _el_rnd(math.floor(c), i), .8, .8, _GL_WHITE)
+    since = p.q - .57 if u < 0 else -1
+    slush = _sf_part(since, 0, .02) * (1 - _sf_part(since, .36, .42)) if since > 0 else 0
+    if since > 0 and since < .16:
+        l = since / .16
+        for i in range(11):
+            g = math.pi * (.55 + .9 * i / 10)
+            B.oval(HIT + 17 * l * math.cos(g), -2 + 8 * l * math.sin(g) + 7 * l * l, .85, .85, _GL_CYAN if i % 3 else _GL_WHITE)
+    if slush > .03:
+        B.oval(29, -2, 2.6 * slush, 3.6 * slush, _GL_CYAN)
+        for i, x in enumerate((27.5, 29.5)):
+            B.line(x, -2, x, _an_mix(-1, (2.6, 4.4)[i], _sf_part(since, .02, .3)), .9 * slush, _GL_CYAN)
+    pic = M.show()
+
+    def draw1(x, y):
+        c = pic(x, y)
+        if c:
+            return c
+        if y > 5:
+            return (*ICE, 0)
+        for i in range(16):
+            X = ((_el_rnd(i, 1) * 66 - t * (16 + 16 * _el_rnd(i, 2))) % 66) - 33
+            Y = ((_el_rnd(i, 3) * 12 + t * (3 + 4 * _el_rnd(i, 4))) % 12) - 6
+            if math.hypot(x - X, y - Y) < .7:
+                return (*_ct_dim(ICE, .8), 0)
+        return None
+
+    return draw1
+
+
+def _cr_mummy(t, u):
+    # it comes undone on the way there, and gets wrapped on the way back
+    S = 2.9
+    I = (240, 222, 180)
+    PEG = -27
+    L = -15
+    R = 20
+
+    def at(s):
+        k = s / S + .1
+        q = k - math.floor(k)
+        g = _gl_ease(q / .44) if q < .44 else 1 if q < .52 else 1 - _gl_ease((q - .52) / .48)
+        return _SfAt(g=g, dizzy=_cr_bump(q, .42, .54))
+
+    M = _SfPic()
+    B = M.at(0, 0)
+    p = at(t if u < 0 else t - u)
+    x = _an_mix(L, R, p.g)
+    bare = 0
+    gone = 0
+    if u >= 0:
+        a = _sf_part(u, 0, .26)
+        x = _an_mix(x, 9, a)
+        p = _SfAt(g=_an_mix(p.g, 1, a), dizzy=0)
+        bare = u > .24
+        gone = _sf_part(u, .24, .6)
+    turn = x * .36 + 3.9 + (0 if u < 0 else u * 22)
+    wide = 1 - .25 * p.g
+    lean = .16 * math.sin(t * 15) * p.dizzy
+    drop = gone ** 2
+    face = math.cos(turn)
+    side = math.sin(turn)
+    if bare:
+        v = u - .24
+        shake = _tc_near(.8 * math.sin(v * 44) * _px_one(1.2 - v)) if v < .9 else _tc_near(.55 * math.sin(v * 16))
+        look = -1 if v > .2 and v < .42 else 1 if v > .42 and v < .64 else 0
+        rows = _CR_SHY if v > .7 else _CR_BONES
+        x0 = 3.5
+        _cr_dots(M, x0 + (look if v > .2 else shake), -5.5, rows[:4], _GL_WHITE)
+        _cr_dots(M, x0 + shake * (1 if v < .2 else 0), -1.5, rows[4:9], _GL_WHITE)
+        _cr_dots(M, x0 + shake, 3.5, rows[9:], _GL_WHITE)
+    else:
+        x0 = _tc_near((x - 5) / 2) * 2 - .5
+        out = _px_one(abs(side) * 1.4 - .2)
+        long = _tc_near(5 * out)
+        e0 = _tc_near(side * 1.4)
+        eyes = face > .1
+        WRAP = ('...cccccc...', '..cccccccc..', '..cccccccc..', '..cccccccc..', '...cccccc...', '.cccccccccc.', 'cccccccccccc', '..cccccccc..' if out > .3 else 'cc.cccccc.cc', '..cccccccc..' if out > .3 else 'cc.cccccc.cc', '..cccccccc..', '...cccccc...', '...ccc.ccc..')
+
+        def draw(X, Y):
+            n = _tc_near(Y + 5.5)
+            m = _tc_near(X - x0 - (1.2 * math.sin(t * 15) * p.dizzy if p.dizzy and n < 5 else 0))
+            if n < 0 or n > 11:
+                return False
+            if (n == 5 or n == 6) and out > .3 and m > -1 - long and m < 12 + long:
+                return m < 1 or m > 10 or n == 6 or ((m + turn * 3) % 5) > .9
+            if _sf_at(WRAP[n], m) != 'c':
+                return False
+            if n < 5:
+                return not (eyes and (n == 2 or n == 3) and (m > 2 + e0 and m < 5 + e0 or m > 6 + e0 and m < 9 + e0))
+            return m < 2 or m > 9 or ((m * .5 + n + turn * 3) % 3.5) > .95
+
+        M.fill(draw, (*I, 20))
+    end = _an_mix(x - 2, -14, gone) if bare else x - 3 * wide
+    y1 = _an_mix(1, 4.3, drop) if bare else 1.4
+    n = 22
+    for i in range(n):
+        a = i / n
+        b = (i + 1) / n
+
+        def Y(v):
+            return _an_mix(-1.6, y1, v) + (1.5 * math.sin(v * 11 - t * 13) + 1.6) * math.sin(math.pi * v) * (1 - .8 * drop)
+
+        B.line(_an_mix(PEG, end, a), Y(a), _an_mix(PEG, end, b), Y(b), .5 + .5 * abs(math.cos(a * 9 - t * 7)), _ct_dim(I, .72))
+    B.line(PEG, -3.4, PEG, 5, 1, _SF_BROWN)
+    if not bare:
+        for i in range(5):
+            c = t * 3.4 + i / 5
+            l = c - math.floor(c)
+            B.oval(x + (_el_rnd(math.floor(c), i) - .5) * 24 * (.4 + l), 4.8 - 4 * l * _el_rnd(i, math.floor(c)), .7, .7, _SF_TAN)
+    return M.show(lambda X, Y: _sf_ground(X, Y))
+
+
+def _cr_cyclops(t, u):
+    # whatever lands in front of it is lunch
+    HOP = .46
+    P = (-20, -6, 8, 22, 8, -6)
+    INK = (_GL_CYAN, _GL_GREEN, _GL_RED, _GL_GOLD, (255, 120, 190))
+    M = _SfPic()
+    B = M.at(0, 0)
+    s = t if u < 0 else t - u
+    k = s / HOP + .1
+    n = math.floor(k)
+    q = k - n
+
+    def spot(i):
+        return P[i % 6]
+
+    I = _CR_ORANGE
+    p = _px_one((q - .2) / .8)
+    to = ((spot(n + 1) - spot(n) > 0) - (spot(n + 1) - spot(n) < 0))
+    since = (q + (0 if u < 0 else 9)) * HOP
+    x = _an_mix(spot(n), spot(n + 1), p)
+    h = 2.4 * math.sin(math.pi * p)
+    sq = 1 if q > .02 and q < .14 else 0
+    mouth = 2 if p > .15 and p < .97 else 0
+    look = 2 * to
+    fat = 0
+    shut = False
+    if u >= 0:
+        g = _px_one(u / .24)
+        v = u - .24
+        x = _an_mix(x, -4, _gl_ease(g))
+        h = h * (1 - g) + 2 * math.sin(math.pi * g)
+        look = _tc_near(_an_mix(look, 0, g))
+        mouth = 0
+        sq = 1 if v > 0 and v < .1 else 0
+        fat = 1 if v > .02 and v < .36 else 0
+        if v > .34 and v < .74:
+            mouth = 1
+            shut = True
+        if v > .84:
+            look = _tc_near(2.3 * math.sin((v - .84) * 5))
+            shut = (v % .8) > .72
+    x0 = _tc_near((x - 7) / 2) * 2 - .5 + .0
+    air = h > .9
+    y0 = -3.5 - (2 if air else 0)
+    ROWS = ['.tt..........tt.', '.ttt........ttt.' if air else '.ttt.cccccc.ttt.', '.cc..wwwwww..cc.', 'ccc.wwwwwwww.ccc', 'ccc.wwwwwwww.ccc', 'ccc..wwwwww..ccc', _sf_at(('cccccccccccccccc', 'cccccc....cccccc', 'cccc........cccc'), mouth), _sf_at(('cccc........cccc', 'cccccc....cccccc', 'cccc........cccc'), mouth), '.cccccccccccccc.', '..cccc....cccc..' if air else '...ccc....ccc...']
+    if shut:
+        ROWS[2] = '.cccccccccccccc.'
+        ROWS[3] = 'cccccccccccccccc'
+        ROWS[4] = 'ccc..........ccc'
+        ROWS[5] = 'cccccccccccccccc'
+
+    def draw(X, Y):
+        r = _tc_near(Y - y0)
+        m = _tc_near(X - x0)
+        c = _sf_at(ROWS, r) and _sf_at(_sf_at(ROWS, r), m)
+        if fat and (m == -1 or m == 16) and r > 3 and r < 8:
+            return True
+        if not c or c == '.':
+            return False
+        return shut or not ((r == 3 or r == 4) and m > 6 + look and m < 9 + look)
+
+    def draw1(X, Y):
+        c = _sf_at(_sf_at(ROWS, _tc_near(Y - y0)) or '', _tc_near(X - x0))
+        return (*_GL_WHITE, 2) if c == 'w' else (255, 226, 160) if c == 't' else I
+
+    M.fill(draw, draw1)
+
+    def block(i, y):
+        bx = _tc_near(spot(i) / 2) * 2
+        by = _tc_near(y)
+        M.fill(lambda X, Y: abs(X - bx) < 3.1 and abs(Y - by) < 2.1, INK[i % 5])
+
+    if u < 0:
+        block(n + 1, 3)
+        f = _px_one((q - .2) / .7)
+        if f > 0:
+            block(n + 2, _an_mix(-8, 3, f * f))
+        if since < .3:
+            for i in range(9):
+                l = since / .3
+                g = math.pi * (1.05 + .9 * i / 8)
+                B.oval(spot(n) + 19 * l * math.cos(g), 2 + 10 * l * math.sin(g) + 9 * l * l, .9, .9, INK[n % 5])
+    else:
+        if u < .2:
+            block(n + 1, 3 + 20 * u)
+    if u > .54 and u < 1.6:
+        for i in range(6):
+            l = (u - .56 - i * .07) / .6
+            if l > 0 and l < 1:
+                B.oval(x + 9 + 19 * l, 2.4 - 6 * l + 1.1 * math.sin(l * 9 + i), 1.5 * (1 - l) + .5, 1.4 * (1 - l) + .5, _GL_GREEN)
+    return M.show(lambda X, Y: _sf_ground(X, Y))
+
+
+def _cr_monster(t, u):
+    # one swing, one bug
+    P = 1.05
+    CX = -16
+    HIT = 11
+    SKIN = (255, 78, 62)
+    HORN = (255, 226, 160)
+    HAIR = (150, 98, 62)
+    CLUB = _SF_TAN
+    M = _SfPic()
+    B = M.at(0, 0)
+    k = (t if u < 0 else t - u) / P + .55
+    n = math.floor(k)
+    q = k - n
+    v = u - .3
+    up = _sf_part(q, .24, .46) * (1 - _px_one((q - .88) / .12) ** 2)
+    since = q * P
+    flat = 0
+    if u >= 0:
+        up *= 1 - _px_one(u / .16) ** 2
+        flat = _sf_part(u, .2, .36)
+        since = q * P + u if q < .3 and u < .16 else u - .16
+    hit = since >= 0 and since < .14
+    x0 = _tc_near((CX - 9 + (2 * (1 if (math.floor(t * 30) % 2) else 0) if hit else 0)) / 2) * 2 - 1.5 + 0
+    bx = 40 if v < 0 else _an_mix(36, 3, v) if v < 1 else 3 + 7 * (.5 - .5 * math.cos((v - 1) * 4))
+    seen = v > .3
+    look = 1 if u < 0 or not seen else 1 if bx < 8 else 2
+    open = q < .3 or q > .86 if u < 0 else u < .5
+    ROWS = ['.tt..............tt.', '.ttt............ttt.', '..tt.rrrrrrrrrr.tt..', '....rrrrrrrrrrrr....', 'hhrrrrrrrrrrrrrrrrhh', 'hhrrrrrrrrrrrrrrrrhh', 'hhrrrrrrrrrrrrrrrrhh', 'hhrrrrrrrrrrrrrrrrhh', 'hhrr............rrhh', '.hrr..ww....ww..rrh.' if open else '.hrrrrwwrrrrwwrrrrh.', '..rr..ww....ww..rr..' if open else '..rrrrwwrrrrwwrrrr..', '...rrrwwrrrrwwrrr...']
+    EYES = ((4, 4, 5), (5, 4, 7), (6, 5, 7))
+
+    def draw(X, Y):
+        r = _sf_at(ROWS, _tc_near(Y + 5.5))
+        m = _tc_near(X - x0)
+        c = r and _sf_at(r, m)
+        g = look - 1
+        if not c or c == '.':
+            return False
+        return not any(_tc_near(Y + 5.5) == n2 and (m >= l + g and m <= h + g or m >= 19 - h + g and m <= 19 - l + g) for (n2, l, h) in EYES)
+
+    def draw1(X, Y):
+        c = _sf_at(_sf_at(ROWS, _tc_near(Y + 5.5)), _tc_near(X - x0))
+        return (*_GL_WHITE, 9) if c == 'w' else (*HORN, 8) if c == 't' else (*HAIR, 7) if c == 'h' else (*SKIN, 5)
+
+    M.fill(draw, draw1)
+    hx = CX + 13
+    hy = _an_mix(_an_mix(1.6, -.4, up), 3.6, flat)
+    a = _an_mix(_an_mix(.13, -.9, up), 0, flat)
+    L = _an_mix(17, 7, up)
+    wob = .5 * math.sin(t * 40) if up > .9 else 0
+    tx = hx + L * math.cos(a)
+    ty = hy + L * math.sin(a) * .8 + wob
+    B.oval(hx, hy, 2.1, 1.9, (*SKIN, 6))
+    for s, o in ((.5, -1), (.66, 1), (.82, -1), (.98, 1)):
+        g = .9 + up * .4
+        M.fill((lambda p, q2: lambda X, Y: abs(X - p) < .6 and abs(Y - q2) < .6)(_tc_near(_an_mix(hx, tx, s) - .5) + .5, _tc_near(_an_mix(hy, ty, s) + o * g - .5) + .5), None)
+    B.path(tuple((_an_mix(hx, tx, s), _an_mix(hy, ty, s)) for s in (0, .3, .55, 1)), lambda i: (.8, 1.5, 2.1)[i] + up * .7, (*CLUB, 4))
+    step = (math.floor(t * 14) % 2)
+    BUG = ('g..g....', '.gg.ggg.', 'gggggggg', 'g.g..g.g' if step else '.g.gg.g.')
+
+    def bug(x, y):
+        b0 = _tc_near((x - 4) / 2) * 2 + .5
+        _cr_dots(M, b0, y, BUG, (*_GL_GREEN, 9))
+
+    if u < 0:
+        bug(_an_mix(34, HIT, _px_one(q / .98)), 2.5)
+    else:
+        if v > 0:
+            bug(bx, 2.5 if bx > 15 else -1.5)
+    if since >= 0 and since < .34:
+        l = since / .34
+        for i in range(11):
+            g = math.pi * (1.06 + .88 * i / 10)
+            B.oval(HIT + 17 * l * math.cos(g), 3 + 19 * l * math.sin(g) + 15 * l * l, .85, .85, _GL_GREEN if i % 3 else _SF_TAN)
+    if u < 0 and q < .62:
+        B.oval(HIT, 4.9, 6 * (1 - _sf_part(q, .4, .62)), .9, _GL_GREEN)
+    return M.show(lambda X, Y: _sf_ground(X, Y))
+
+
+def _cr_devil(t, u):
+    # everybody said wait until Monday
+    P = 1.3
+    SPOT = (-14, 8, -5, 4)
+    I = (178, 98, 255)
+    D = _ct_dim(I, .7)
+    FORK = (255, 70, 84)
+    M = _SfPic()
+    k = (t if u < 0 else t - u) / P + .3
+    n = math.floor(k)
+    q = k - n
+    cx = SPOT[n % 4]
+    out = _sf_part(q, 0, .17) * (1 - _sf_part(q, .76, .94))
+    jab = _cr_bump(q, .24, .44) + _cr_bump(q, .46, .66)
+    glee = 1 if q > .2 and q < .74 else 0
+    surge = jab
+    v = -1
+    if u >= 0:
+        v = u - .3
+        if v < 0:
+            out *= 1 - _sf_part(u, 0, .16)
+        else:
+            cx = -3
+            out = _sf_part(v, 0, .2)
+        jab = _cr_bump(v, .1, .4) if v > 0 else 0
+        glee = 1 if v > .15 else 0
+        surge = 1.5 * _cr_bump(u, 0, .6)
+    ha = glee and (t % .2) < .1 and not (v > .9 and (v % 1.6) > 1.1)
+    x0 = _tc_near((cx - 8) / 2) * 2 + .5
+    y0 = -5.5 + 13 * (1 - out)
+    wink = v > .55 and ((v - .55) % 1.7) < .4
+    mid = x0 + 7.5
+    ROWS = ['vv............vv', 'vvv..........vvv', '.vvv.vvvvvv.vvv.', '..vvvvvvvvvvvv..', '.vv.vvvvvvvv.vv.', '.vvv..vvvvvvvvv.' if wink else '.vvv..vvvv..vvv.', '.vvv..vvvv....v.' if wink else '.vvv..vvvv..vvv.', '.vvvvvvvvvvvvvv.', *(('.vv..........vv.', '.vvv........vvv.', '..vvv......vvv..') if ha else ('.vv.vvvvvvvv.vv.', '.vvv........vvv.', '..vvvv....vvvv..')), '...vvvvvvvvvv...']
+    _cr_dots(M, x0, _tc_near(y0 + .5) - .5, ROWS, (*I, 6))
+    B = M.at(0, 0)
+    fx = x0 + 19
+    fy = y0 - 2.4 * jab + 1
+    F = ('f..ff..f', 'f..ff..f', 'f..ff..f', 'ffffffff', '.ffffff.', '...ff...', '...ff...', '...ff...', '...ff...', '...ff...', '...ff...', '...ff...', '...ff...')
+    if out > .02:
+        _cr_dots(M, fx, _tc_near(fy + .5) - .5, F, (*FORK, 5))
+        w = math.sin(t * 7)
+        B.line(mid - 13.6, y0 + 3.6 + w, mid - 13.6, y0 + 4 + w, 1.3, I).path(((mid - 5, y0 + 10), (mid - 10.5, y0 + 10), (mid - 13.4, y0 + 5 + w)), .7, D)
+    pic = M.show()
+    T = t * 7
+    low = 1 if u < 0 else _an_mix(1, .75, _sf_part(u, .4, .8))
+
+    def flame(X):
+        near_ = 1 - .95 * out * _px_one(2.3 - abs(X - mid - 4) / 9)
+        w = .5 + .5 * math.sin(X * .62 + T * .9) * math.sin(X * .23 - T * .6)
+        z = .5 + .5 * math.sin(X * 1.25 - T * 1.7)
+        return (1.6 + (4.6 * w + 1.5 * z) * (1 + .8 * surge)) * near_ * low
+
+    def draw(X, Y):
+        h = flame(X)
+        y = 6 - Y
+        if y < h:
+            return (*_GL_GOLD, 61) if y < h * .5 - .9 else (*_GL_RED, 60) if y > 4.6 and y > h * .62 else (*_CR_ORANGE, 62)
+        c = pic(X, Y)
+        if c:
+            return c
+        for i in range(9):
+            c2 = t * 1.5 + i / 9
+            l = c2 - math.floor(c2)
+            sx = (_el_rnd(math.floor(c2), i + 30) - .5) * 58 + 1.5 * math.sin(l * 8 + i)
+            if math.hypot(X - sx, Y - 4 + 10 * l) < .75:
+                return (*(_CR_ORANGE if i % 2 else _GL_RED), 0)
+        return None
+
+    return draw
+
+
+_CR_KINDS = {'zombie': (_cr_zombie, 'Killing zombies', 'Processes stopped'), 'yeti': (_cr_yeti, 'Freezing versions', 'Versions locked'), 'mummy': (_cr_mummy, 'Unpacking files', 'Files unpacked'), 'cyclops': (_cr_cyclops, 'Clearing the cache', 'Cache cleared'), 'monster': (_cr_monster, 'Smashing bugs', 'Bugs fixed'), 'devil': (_cr_devil, 'Deploying on Friday', 'Deployed')}
+CREATURES = list(_CR_KINDS)
+
+
+def _cr_put(s, row, kind, t, end=None, text=None, said=None):
+    draw, busy, done = _CR_KINDS[kind]
+    u, i = t - end if end is not None and t >= end else -1, CREATURES.index(kind)
+    torn = u < .12 if u >= 0 else (math.floor(t * 12) + i * 5 + 8) % 19 < 2
+    _gl_paint(s, row, 0, draw(t, u), t, i + 111, torn, 60, (), .7 if u < 0 else .7 * _px_one(1.4 - u))
+    if u >= _GL_DONE:
+        s.say(_GL_AT, row + 1, '✔', _GL_GREEN)
+        s.say(_GL_AT + 2, row + 1, done if said is None else said, _GL_WHITE)
+    else:
+        s.say(_GL_AT, row + 1, busy if text is None else text, _GL_WHITE)
+
+
+def creature_lines(kind, t, end=None, text=None, said=None, bg=(40, 40, 40), color=True):
+    """One glitch creature, t seconds in: three lines, 51 wide. kind is one of CREATURES, end is when the job was done, and text and said are your own words."""
+    s = _Sheet(51, 3)
+    _cr_put(s, 0, kind, t, end, text, said)
+    return s.lines(bg, color)
+
+
+def creatures_all(t, bg=(40, 40, 40), color=True, tall=True):
+    """All six, one under the other, each with its name on top if the window is tall enough. They stop together."""
+    s = _Sheet(51, 35 if tall else 23)
+    for i, k in enumerate(CREATURES):
+        row = i * (6 if tall else 4)
+        if tall:
+            s.say(0, row, k, _GL_GRAY)
+        _cr_put(s, row + (2 if tall else 0), k, t, _TL_FULL)
+    return s.lines(bg, color)
+
+
+def _creatures_main(args):
+    if args[:1] in (['--help'], ['-h']):
+        print('Six glitch creatures: {}.\n\n  cli-kit creatures                     all six\n  cli-kit creatures zombie npm test     runs it, and the zombies drop when it is done'.format(', '.join(CREATURES)))
+        return 0
+    if not args:
+        tall = _tc_size()[1] > 35
+        return _sheet_run('creatures', [], 35 if tall else 23, 51, 0, 8.4, lambda t, p, end, ok, bg, color: creatures_all(t, bg, color, tall))
+    kind, cmd = args[0], args[1:]
+    if kind not in _CR_KINDS:
+        print('No creature called "{}" here. Try one of these: {}'.format(kind, ', '.join(CREATURES)), file=sys.stderr)
+        return 1
+    return _sheet_run('creatures', cmd, 3, 51, 1.8, 8.4, lambda t, p, end, ok, bg, color: creature_lines(kind, t, (end if ok else None) if cmd else _TL_FULL, _sheet_own('text', 51), _sheet_own('said', 51), bg, color), False)
 
 
 # bones: one skeleton, six agent jobs
@@ -16679,7 +18139,7 @@ def _bones_main(args):
     if kind not in _BN_KINDS:
         print('There is no "{}". Try one of these: {}'.format(kind, ', '.join(BONES)), file=sys.stderr)
         return 1
-    return _sheet_run('bones', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: bones_lines(kind, t, (end if ok else None) if cmd else _BN_FULL, None, None, bg, color), False)
+    return _sheet_run('bones', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: bones_lines(kind, t, (end if ok else None) if cmd else _BN_FULL, _sheet_own('text', 47), _sheet_own('said', 47), bg, color), False)
 
 
 # working: what your agent is doing, in the glitch style
@@ -16960,7 +18420,7 @@ def _working_main(args):
     if kind not in _WK_KINDS:
         print('There is no "{}". Try one of these: {}'.format(kind, ', '.join(WORKING)), file=sys.stderr)
         return 1
-    return _sheet_run('working', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: working_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, None, None, bg, color), False)
+    return _sheet_run('working', cmd, 3, 47, 1.8, 8, lambda t, p, end, ok, bg, color: working_lines(kind, t, (end if ok else None) if cmd else _GL_FULL, _sheet_own('text', 47), _sheet_own('said', 47), bg, color), False)
 
 
 # press: six controls in the glitch style
@@ -19265,6 +20725,16 @@ def main():
         return _limits_main(args[1:])
     if args[:1] == ['press']:
         return _press_main(args[1:])
+    if args[:1] and args[0] in ('tools', 'creatures', 'animals', 'critters', 'safari', 'glitch', 'working', 'bones'):
+        try:
+            args = args[:1] + _sheet_words(args[1:])
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+    if args[:1] == ['tools']:
+        return _tools_main(args[1:])
+    if args[:1] == ['creatures']:
+        return _creatures_main(args[1:])
     if args[:1] == ['working']:
         return _working_main(args[1:])
     if args[:1] == ['bones']:

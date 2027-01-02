@@ -786,7 +786,7 @@ In code, `toolLines('gopher', seconds, { end, text, said })` gives the three lin
 
 ### Glitch creatures
 
-Six creatures with a job to do: `zombie`, `yeti`, `mummy`, `cyclops`, `monster`, and `devil`. The zombies are processes that will not stop, the yeti freezes your versions, and the devil deploys on Friday.
+Six creatures with a job to do: `zombie`, `yeti`, `mummy`, `cyclops`, `monster`, and `devil`. The zombies are processes that will not stop, the yeti freezes your versions, and the devil starts your daemon.
 
 ```bash
 cli-kit creatures

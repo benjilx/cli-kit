@@ -17547,7 +17547,7 @@ def _cr_cyclops(t, u):
     # whatever lands in front of it is lunch
     HOP = .46
     P = (-20, -6, 8, 22, 8, -6)
-    INK = (_GL_CYAN, _GL_GREEN, _GL_RED, _GL_GOLD, (255, 120, 190))
+    INK = (_GL_CYAN, _CR_ORANGE, _GL_RED, _GL_GOLD, (255, 120, 190))
     M = _SfPic()
     B = M.at(0, 0)
     s = t if u < 0 else t - u
@@ -17558,7 +17558,7 @@ def _cr_cyclops(t, u):
     def spot(i):
         return P[i % 6]
 
-    I = _CR_ORANGE
+    I = (176, 222, 44)
     p = _px_one((q - .2) / .8)
     to = ((spot(n + 1) - spot(n) > 0) - (spot(n + 1) - spot(n) < 0))
     since = (q + (0 if u < 0 else 9)) * HOP
@@ -17716,7 +17716,7 @@ def _cr_monster(t, u):
 
 
 def _cr_devil(t, u):
-    # everybody said wait until Monday
+    # a program that runs in the background is called a daemon
     P = 1.3
     SPOT = (-14, 8, -5, 4)
     I = (178, 98, 255)
@@ -17786,7 +17786,7 @@ def _cr_devil(t, u):
     return draw
 
 
-_CR_KINDS = {'zombie': (_cr_zombie, 'Killing zombies', 'Processes stopped'), 'yeti': (_cr_yeti, 'Freezing versions', 'Versions locked'), 'mummy': (_cr_mummy, 'Unpacking files', 'Files unpacked'), 'cyclops': (_cr_cyclops, 'Clearing the cache', 'Cache cleared'), 'monster': (_cr_monster, 'Smashing bugs', 'Bugs fixed'), 'devil': (_cr_devil, 'Deploying on Friday', 'Deployed')}
+_CR_KINDS = {'zombie': (_cr_zombie, 'Stopping processes', 'Processes stopped'), 'yeti': (_cr_yeti, 'Freezing versions', 'Versions frozen'), 'mummy': (_cr_mummy, 'Unpacking files', 'Files unpacked'), 'cyclops': (_cr_cyclops, 'Clearing cache', 'Cache cleared'), 'monster': (_cr_monster, 'Fixing errors', 'Errors fixed'), 'devil': (_cr_devil, 'Starting daemon', 'Daemon running')}
 CREATURES = list(_CR_KINDS)
 
 

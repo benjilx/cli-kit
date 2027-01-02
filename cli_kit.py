@@ -3278,22 +3278,27 @@ def _allow(args):
 
 
 def _ask_wrap(s, n):
-    out, line = [], ''
-    for w in [x for x in str(s).split(' ') if x]:
-        word = w[:n]
-        if line and len(line) + 1 + len(word) > n:
-            out.append(line)
-            line = word
-        else:
+    """The question on as many lines as it needs. Its own line breaks stay, and a word wider than the card goes on to the next line."""
+    out = []
+    for para in re.split(r'\r\n|\r|\n', str(s)):
+        line = ''
+        for word in [x for x in re.split(r'[ \t]+', para) if x]:
+            if line and len(line) + 1 + len(word) > n:
+                out.append(line)
+                line = ''
+            while len(word) > n:
+                out.append(word[:n])
+                word = word[n:]
             line = line + ' ' + word if line else word
-    if line or not out:
         out.append(line)
+    while len(out) > 1 and not out[-1]:
+        out.pop()
     return out
 
 
 def _ask_pieces(question='', options=(), at=0, text='', width=41):
     """The picture as rows of (text, tone): 0 is plain, 1 is dim, 'green' is green."""
-    W, options = max(30, int(width)), [str(o) for o in options]
+    W, options = max(30, int(width)), [re.sub(r'[\r\n\t]+', ' ', str(o)) for o in options]  # a choice stays on one line
     inner, n = W - 2, len(options)
     sel = max(0, min(n, int(math.floor(at))))
 
